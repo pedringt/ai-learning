@@ -17,7 +17,9 @@ const PROJECTS={
   state:{repo:'pedringt/ai-learning',vercelProjectId:'prj_zQtHJg96oM7Ol4qTapiwk1mV8iRl',slug:'state',branches:{production:'main',staging:'staging'}},
   tastemake:{repo:'pedringt/tastemake',vercelProjectId:'prj_UWguNtKhGJkLr0X3jswk2rgBKLGu',slug:'tastemake',branches:{production:'main'}},
   narc:{repo:'pedringt/narc',vercelProjectId:'prj_SKJS8qSkSAiceK5qZ4GkcZEbI41H',slug:'narc',branches:{production:'main'}},
-  'authority-lab':{repo:'pedringt/authority-lab',vercelProjectId:'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69',slug:'authority-lab',branches:{production:'main'}}
+  'authority-lab':{repo:'pedringt/authority-lab',vercelProjectId:'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69',slug:'authority-lab',branches:{production:'main'}},
+  // Cloudflare-hosted: failed GitHub checks can be investigated, Vercel deployments cannot.
+  'please-rewind':{repo:'pedringt/please-rewind',host:'cloudflare',slug:'please-rewind',branches:{production:'main'}}
 };
 // Eval jobs come from the dashboard's project list so the two can never disagree.
 function evalCheckNamesFor(project){return MODEL_PROJECTS.PROJECTS.find(item=>item.repo===project.repo)?.evalCheckNames||[];}
@@ -291,7 +293,7 @@ module.exports=async function handler(req,res){
   const project=PROJECTS[String(body.project||'').toLowerCase()];
   const environment=String(body.environment||'production').toLowerCase();
   const signalType=String(body.signalType||'');
-  if(!project||!project.branches[environment]||!['vercel','github-check'].includes(signalType))return response(res,400,{detail:'Unsupported project, environment, or signal.'});
+  if(!project||!project.branches[environment]||!['vercel','github-check'].includes(signalType)||(signalType==='vercel'&&!project.vercelProjectId))return response(res,400,{detail:'Unsupported project, environment, or signal.'});
   if(!process.env.ANTHROPIC_API_KEY||!process.env.VERCEL_TOKEN)return response(res,503,{configured:false,detail:'The server-side model and Vercel read connections are not configured.'});
   // DEC-012 (Nov 12, Paige): one investigation per project, environment and signal per window, whatever commit
   // is named; the claim comes before any GitHub or Vercel read, so a refused request costs nothing.

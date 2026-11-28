@@ -25,6 +25,12 @@ const PROJECTS={
   'authority-lab':{
     vercelProjectId:'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69',
     aiTelemetry:{kind:'none'}
+  },
+  // Cloudflare-hosted, no runtime AI. Its own analytics (PostHog, Cloudflare Web Analytics) are not read here.
+  'please-rewind':{
+    host:'cloudflare',
+    aiTelemetry:{kind:'none'},
+    analyticsNote:'The game has its own anonymous analytics (PostHog and Cloudflare Web Analytics); Project Health does not read them yet.'
   }
 };
 
@@ -103,6 +109,7 @@ function analyticsSignal(currentPayload,recentResult){
 }
 
 async function vercelAnalytics(project){
+  if(!project.vercelProjectId) return {configured:false,reason:'Not hosted on Vercel',detail:project.analyticsNote||null};
   const token=process.env.VERCEL_TOKEN;
   if(!token) return {configured:false,reason:'VERCEL_TOKEN not configured'};
   const until=new Date();

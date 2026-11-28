@@ -12,7 +12,9 @@ const PROJECTS={
   state:{vercelProjectId:'prj_zQtHJg96oM7Ol4qTapiwk1mV8iRl',slug:'state'},
   tastemake:{vercelProjectId:'prj_UWguNtKhGJkLr0X3jswk2rgBKLGu',slug:'tastemake'},
   narc:{vercelProjectId:'prj_SKJS8qSkSAiceK5qZ4GkcZEbI41H',slug:'narc'},
-  'authority-lab':{vercelProjectId:'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69',slug:'authority-lab'}
+  'authority-lab':{vercelProjectId:'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69',slug:'authority-lab'},
+  // Hosted on Cloudflare: no Vercel project, and Project Health has no Cloudflare connection yet.
+  'please-rewind':{host:'cloudflare',slug:'please-rewind'}
 };
 
 async function timedJson(url,options={}){
@@ -81,6 +83,7 @@ function summarizeDeployments(items){
 }
 
 async function loadActivity(project){
+  if(!project.vercelProjectId)return {configured:false,reason:'Hosted on Cloudflare; deploy activity is not connected to Project Health.'};
   const token=process.env.VERCEL_TOKEN;
   if(!token)return {configured:false,reason:'VERCEL_TOKEN not configured'};
   const headers={Authorization:'Bearer '+token,Accept:'application/json'};
@@ -140,4 +143,4 @@ module.exports=async function handler(req,res){
   });
 };
 
-module.exports._test={PROJECTS,DEPLOYMENTS_TIMEOUT_MS,RUNTIME_NOT_MONITORED_NOTE,safeText,isIgnoredBuildSkip,summarizeDeployments};
+module.exports._test={PROJECTS,loadActivity,DEPLOYMENTS_TIMEOUT_MS,RUNTIME_NOT_MONITORED_NOTE,safeText,isIgnoredBuildSkip,summarizeDeployments};

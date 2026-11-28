@@ -4,7 +4,7 @@
 // summary text. Outcomes pass Paige's decision-log key through in a header; the State API checks it, so the key is
 // never stored here. Production uses the production State API; previews and staging use the staging one.
 const {stateApiBase}=require('./_project-health-claims.js');
-const PROJECTS=new Set(['state','tastemake','narc','authority-lab']);
+const PROJECTS=new Set(['state','tastemake','narc','authority-lab','please-rewind']);
 const OUTCOMES=new Set(['awaiting_evidence','investigating','accepted_limitation','resolved']);
 const MAX_BODY_BYTES=2000;
 

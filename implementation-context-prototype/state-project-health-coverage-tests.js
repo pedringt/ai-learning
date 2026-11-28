@@ -86,7 +86,7 @@ assert.match(authorityRows.pill,/^<span class="status-pill partial" title="Healt
 const stateRows=cardRows(M.cardMarkup(stateHealthy,true));
 assert.strictEqual(stateRows.stage,null);
 assert.strictEqual(stateRows.pill,'<span class="status-pill healthy">Healthy</span>');
-for(const id of ['state','tastemake','narc','authority-lab']){
+for(const id of ['state','tastemake','narc','authority-lab','please-rewind']){
   const loading=M.loadingCardMarkup(project(id),id==='state');
   const rows=cardRows(loading);
   assert.strictEqual(rows.name,project(id).name);

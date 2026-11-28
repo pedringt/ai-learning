@@ -22,13 +22,13 @@ from db import connect
 from product_analytics import MODEL_PRICING_AS_OF, _estimated_model_cost
 
 OPERATION_PREFIX = "project_health_investigation:"
-PROJECTS = ("state", "tastemake", "narc", "authority-lab")
+PROJECTS = ("state", "tastemake", "narc", "authority-lab", "please-rewind")
 
 
 class ProjectHealthUsageInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    project: Literal["state", "tastemake", "narc", "authority-lab"]
+    project: Literal["state", "tastemake", "narc", "authority-lab", "please-rewind"]
     provider: Literal["anthropic"] = "anthropic"
     model_identifier: str = Field(min_length=1, max_length=160)
     duration_ms: int = Field(ge=0, le=600_000)

@@ -4,9 +4,55 @@ const fs=require('fs');
 const H=require('../project-health.js');
 const RUN_API=require('../api/project-health-run.js')._test;
 
-assert.deepStrictEqual(H.PROJECTS.map(p=>p.id),['state','tastemake','narc','authority-lab']);
+assert.deepStrictEqual(H.PROJECTS.map(p=>p.id),['state','tastemake','narc','authority-lab','please-rewind']);
 assert.strictEqual(H.PROJECTS[3].stageLabel,'v1 released');
 assert.ok(H.PROJECTS[3].noRuntimeAi);
+// Please Rewind (Nov 28): live, no runtime AI, Cloudflare-hosted, no quality or run-workflow connection yet.
+{
+  const pr=H.PROJECTS[4];
+  assert.strictEqual(pr.stageLabel,'Live');
+  assert.ok(pr.noRuntimeAi&&pr.noQualitySource&&pr.noRunWorkflow);
+  assert.strictEqual(pr.host,'cloudflare');
+  assert.strictEqual(pr.links.live,'https://pleaserewindgame.com');
+  assert.strictEqual(pr.links.vercel,undefined);
+  assert.ok(pr.context.live.length&&pr.context.inProgress.length&&pr.context.builtBy&&pr.context.evidenceGap);
+  // Plain-language copy: no em dashes anywhere in the entry.
+  assert.ok(!/\u2014/.test(JSON.stringify(pr)));
+  const delivery=H.deliveryHealth({name:'main',commit:{sha:'a'.repeat(40),commit:{message:'x'}}},{statuses:[]},{check_runs:[]},pr);
+  assert.deepStrictEqual([delivery.vercel.kind,delivery.vercel.label],['unknown','Cloudflare deploys not connected']);
+  const attention=H.deliveryAttention(delivery,pr);
+  assert.strictEqual(attention.kind,'warn');
+  assert.match(attention.detail,/Cloudflare/);
+  assert.doesNotMatch(attention.detail,/Vercel/);
+  assert.match(H.analyticsGapDetail({configured:false,detail:'Own analytics, not read here.'}),/^Own analytics/);
+  assert.strictEqual(H.analyticsGapDetail({configured:false}),'Not connected yet. This limits trend and adoption context.');
+  // Project Health sees no deploys or runtime for a Cloudflare host, so it must not say "No delivery or runtime problems".
+  const M=require("../project-health-model.js");
+  // Paige, Nov 28: the repo stays private. No GitHub links, and code activity is off until githubAccess is switched on.
+  assert.strictEqual(pr.repoPublic,false);
+  assert.strictEqual(pr.githubAccess,false);
+  assert.strictEqual(M.githubConnected(pr),false);
+  const off={project:pr,fresh:true,pending:new Set(),failures:[],delivery:null,activity:{configured:false},timings:{}};
+  const offStatus=M.projectStatus(off);
+  // Label confirmed by Paige, Nov 28.
+  assert.deepStrictEqual([offStatus.label,offStatus.shortLabel,offStatus.kind],['Live \u00b7 limited monitoring','Limited monitoring','good']);
+  assert.doesNotMatch(offStatus.label,/Healthy|Incomplete/);
+  const offCard=M.cardMarkup(off,false);
+  assert.match(offCard,/Code activity not connected/);
+  assert.doesNotMatch(offCard,/Healthy|Incomplete|error|No delivery or runtime problems/i);
+  assert.match(M.healthySummary(off).headline,/live site only/);
+  assert.ok(!M.allAttentionSignals(off).length,'a switched-off GitHub source raises no delivery warning');
+  const pipeline=M.deliveryAttentionForData(off);
+  assert.deepStrictEqual([pipeline.kind,pipeline.title,!!pipeline.notConnected],['unknown','Code activity not connected',true]);
+  // With access switched on, only GitHub is connected, and the copy says so.
+  const on={...off,project:{...pr,githubAccess:true},delivery};
+  assert.strictEqual(M.projectStatus(on).label,'Live \u00b7 limited monitoring');
+  assert.match(M.healthySummary(on).headline,/Only code changes on GitHub are connected/);
+  assert.doesNotMatch(M.cardMarkup(on,false),/No delivery or runtime problems/);
+  // Other no-quality-source projects keep their label.
+  const al={...off,project:{...H.PROJECTS[3],noQualitySource:true},delivery};
+  assert.strictEqual(M.projectStatus(al).label,'Healthy \u00b7 quality not measured');
+}
 assert.strictEqual(H.pageEnvironment({location:{hostname:'ai-learning-git-staging-cairn10.vercel.app',search:''}}),'staging');
 assert.strictEqual(H.pageEnvironment({location:{hostname:'ai-learning-b19hocddc-cairn10.vercel.app',search:''}}),'production');
 assert.strictEqual(H.pageEnvironment({location:{hostname:'www.contextswitch.tech',search:'?env=staging'}}),'staging');
