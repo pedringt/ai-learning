@@ -83,6 +83,10 @@
     // please-rewind repo's README, docs/PRODUCT.md, docs/MONETIZATION.md and docs/ANALYTICS.md as of Nov 28.
     {
       id:'please-rewind',name:'Please Rewind',stageLabel:'Live',noRuntimeAi:true,noQualitySource:true,noRunWorkflow:true,host:'cloudflare',
+      // Paige, Nov 28: the repo stays private, so no GitHub links are shown (repoPublic:false). githubAccess is the
+      // switch for reading code activity: false means Project Health never calls GitHub for this project. Set it to
+      // true once the production dashboard's GitHub token has read-only access to the repo.
+      repoPublic:false,githubAccess:false,
       description:'Daily movie-puzzle browser game. Answers are checked against stored film data, with no AI at runtime.',
       repo:'pedringt/please-rewind',branch:'main',
       focus:'Keep every daily puzzle fair and accurate, with AI-drafted content entering the game only after Paige approves it.',
@@ -214,6 +218,7 @@
     return {kind:'good',title:'AI evals are healthy',detail:'The latest recorded checks reported no failures in high-severity scenarios.'};
   }
   function deliveryAttention(d,project){
+    if(!d&&project&&!githubConnected(project)) return {kind:'unknown',notConnected:true,title:'Code activity not connected',detail:'Project Health does not read this project\u2019s code on GitHub, so it has no release data.'};
     if(!d) return {kind:'warn',title:'Delivery status is unavailable',detail:'Project Health could not confirm the latest release status.'};
     if(d.vercel.kind==='bad') return {kind:'bad',title:'The latest version did not deploy',detail:'The existing production version should still be available while engineering reviews the failed release.'};
     // The deploy and its checks are separate signals: a check can fail on a commit that deployed fine (Oct 20:
@@ -326,7 +331,7 @@
   function allAttentionSignals(data){
     const pending=pendingSet(data),signals=[];
     if(data.delivery) signals.push(deliveryAttentionForData(data));
-    else if(data.fresh&&!pending.has('Delivery')) signals.push(deliveryAttentionForData(data));
+    else if(data.fresh&&!pending.has('Delivery')&&githubConnected(data.project)) signals.push(deliveryAttentionForData(data));
     if(data.quality) signals.push(qualityAttention(data.quality,data));
     const external=externalQualityAttention(data.externalQuality);if(external) signals.push(external);
     const infra=infrastructureAttention(data.platform);if(infra) signals.push(infra);
@@ -354,7 +359,7 @@
     if(infra?.kind==='bad') return infra;
     const unchecked=uncheckedSignals(data);
     if(unchecked.length) return incompleteAttention(unchecked);
-    if(qualityNotMeasured(data)) return {kind:'good',qualityNotMeasured:true,title:QUALITY_NOT_MEASURED_LABEL,detail:qualityNotMeasuredDetail(data)};
+    if(qualityNotMeasured(data)) return {kind:'good',qualityNotMeasured:true,title:hostNotConnected(data)?LIMITED_MONITORING_LABEL:QUALITY_NOT_MEASURED_LABEL,detail:qualityNotMeasuredDetail(data)};
     const unmeasured=unmeasuredQuality(data);
     if(unmeasured.length) return {kind:'good',qualityNotMeasured:true,partialQuality:true,title:PARTLY_MEASURED_LABEL,detail:'No delivery, runtime, or measured-quality problems. '+unmeasuredText(unmeasured)};
     return {kind:'good',title:'Healthy',detail:'No current incident or product-quality action needs attention.'};
@@ -367,8 +372,16 @@
   // Nov 28: a project whose host Project Health cannot read (Please Rewind, on Cloudflare) has no delivery or runtime
   // signal either, so it must not claim "No delivery or runtime problems". It sees only code changes and checks on GitHub.
   function hostNotConnected(data){const host=data?.project?.host;return !!host&&host!=='vercel';}
-  const HOST_NOT_CONNECTED_DETAIL='No problems Project Health can see. Only code changes on GitHub are connected; deploys, runtime and quality are not.';
-  function qualityNotMeasuredDetail(data){return hostNotConnected(data)?HOST_NOT_CONNECTED_DETAIL:QUALITY_NOT_MEASURED_DETAIL;}
+  // githubAccess:false (Please Rewind, private repo): Project Health does not read code activity either.
+  function githubConnected(project){return project?.githubAccess!==false;}
+  // Proposed Nov 28, awaiting Paige's confirmation: a project with this little monitoring is not called "Healthy".
+  const LIMITED_MONITORING_LABEL='Live \u00b7 limited monitoring';
+  function limitedMonitoringText(data){
+    return githubConnected(data?.project)
+      ?{detail:'No problems Project Health can see. Only code changes on GitHub are connected; deploys, runtime and quality are not.',row:'Nothing needs action that Project Health can see, but here it can only read code changes on GitHub.',card:'Only GitHub changes are connected'}
+      :{detail:'Project Health shows this project\u2019s live site only. Code activity, deploys, runtime and quality are not connected.',row:'Code activity isn\u2019t connected, so Project Health has nothing to judge this project on yet.',card:'Code activity not connected'};
+  }
+  function qualityNotMeasuredDetail(data){return hostNotConnected(data)?limitedMonitoringText(data).detail:QUALITY_NOT_MEASURED_DETAIL;}
   // Paige, Oct 27: plain "Healthy" needs the project's product quality to be measured. A project lists the quality areas
   // no check covers (unmeasuredQuality in PROJECTS); while any remain it reads "Healthy on what's measured". Platform
   // gaps such as server-error history stay under "What we cannot confirm" and do not block the label.
@@ -426,7 +439,7 @@
   function healthySummary(data){
     const unmeasured=unmeasuredQuality(data);
     if(!qualityNotMeasured(data)&&unmeasured.length) return {qualityNotMeasured:true,partialQuality:true,headline:'Nothing needs action in what Project Health measures.',rowTitle:PARTLY_MEASURED_LABEL,rowDetail:unmeasuredText(unmeasured),meta:'Partly measured'};
-    if(qualityNotMeasured(data)) return {qualityNotMeasured:true,headline:qualityNotMeasuredDetail(data),rowTitle:'Quality not measured',rowDetail:hostNotConnected(data)?'Nothing needs action that Project Health can see, but here it can only read code changes on GitHub.':'Nothing needs action, but Project Health can only confirm delivery and runtime here.',meta:'Not measured'};
+    if(qualityNotMeasured(data)) return {qualityNotMeasured:true,headline:qualityNotMeasuredDetail(data),rowTitle:'Quality not measured',rowDetail:hostNotConnected(data)?limitedMonitoringText(data).row:'Nothing needs action, but Project Health can only confirm delivery and runtime here.',meta:'Not measured'};
     return {qualityNotMeasured:false,headline:'Everything looks healthy right now.',rowTitle:'Nothing needs attention right now',rowDetail:'No current incident or product-quality action is open.',meta:'Healthy'};
   }
   function projectStatus(data){
@@ -436,6 +449,7 @@
     if(att.kind==='bad') return {key:'action',label:'Needs attention',kind:'bad'};
     if(att.kind==='warn') return {key:'watch',label:'Watch',kind:'warn'};
     if(att.partialQuality) return {key:'partial',label:PARTLY_MEASURED_LABEL,shortLabel:'Partly measured',kind:'good'};
+    if(att.qualityNotMeasured&&hostNotConnected(data)) return {key:'partial',label:LIMITED_MONITORING_LABEL,shortLabel:'Limited monitoring',kind:'good'};
     if(att.qualityNotMeasured) return {key:'partial',label:QUALITY_NOT_MEASURED_LABEL,shortLabel:'Not measured',kind:'good'};
     return {key:'healthy',label:'Healthy',kind:'good'};
   }
@@ -1856,7 +1870,7 @@
       ?'Checking project health…'
       :status.kind==='good'&&activityStillLoading(data)
       ?'Checking deployment activity…'
-      :(status.key==='partial'?(attention.partialQuality?unmeasuredText(unmeasuredQuality(data)):hostNotConnected(data)?'Only GitHub changes are connected':'No delivery or runtime problems'):status.kind==='good'?'No current product-quality action':attention.title);
+      :(status.key==='partial'?(attention.partialQuality?unmeasuredText(unmeasuredQuality(data)):hostNotConnected(data)?limitedMonitoringText(data).card:'No delivery or runtime problems'):status.kind==='good'?'No current product-quality action':attention.title);
     // A shortened pill keeps the full label as its tooltip and as the text screen readers hear.
     const pill=status.shortLabel
       ?'<span class="status-pill '+esc(status.key)+'" title="'+esc(status.label)+'"><span aria-hidden="true">'+esc(status.shortLabel)+'</span><span class="visually-hidden">'+esc(status.label)+'</span></span>'
@@ -2367,5 +2381,5 @@
     };
   }
 
-  return {evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
+  return {evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
 });

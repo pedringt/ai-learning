@@ -27,12 +27,31 @@ assert.ok(H.PROJECTS[3].noRuntimeAi);
   assert.match(H.analyticsGapDetail({configured:false,detail:'Own analytics, not read here.'}),/^Own analytics/);
   assert.strictEqual(H.analyticsGapDetail({configured:false}),'Not connected yet. This limits trend and adoption context.');
   // Project Health sees no deploys or runtime for a Cloudflare host, so it must not say "No delivery or runtime problems".
-  const prData={project:pr,fresh:true,pending:new Set(),failures:[],delivery,activity:{configured:false}};
   const M=require("../project-health-model.js");
-  const ok=M.healthySummary(prData);
-  assert.match(ok.headline,/Only code changes on GitHub are connected/);
-  assert.doesNotMatch(ok.headline+ok.rowDetail,/No delivery or runtime problems|confirm delivery and runtime/);
-  assert.doesNotMatch(M.cardMarkup(prData,false),/No delivery or runtime problems/);
+  // Paige, Nov 28: the repo stays private. No GitHub links, and code activity is off until githubAccess is switched on.
+  assert.strictEqual(pr.repoPublic,false);
+  assert.strictEqual(pr.githubAccess,false);
+  assert.strictEqual(M.githubConnected(pr),false);
+  const off={project:pr,fresh:true,pending:new Set(),failures:[],delivery:null,activity:{configured:false},timings:{}};
+  const offStatus=M.projectStatus(off);
+  // Proposed label, awaiting Paige's confirmation.
+  assert.deepStrictEqual([offStatus.label,offStatus.shortLabel,offStatus.kind],['Live \u00b7 limited monitoring','Limited monitoring','good']);
+  assert.doesNotMatch(offStatus.label,/Healthy|Incomplete/);
+  const offCard=M.cardMarkup(off,false);
+  assert.match(offCard,/Code activity not connected/);
+  assert.doesNotMatch(offCard,/Healthy|Incomplete|error|No delivery or runtime problems/i);
+  assert.match(M.healthySummary(off).headline,/live site only/);
+  assert.ok(!M.allAttentionSignals(off).length,'a switched-off GitHub source raises no delivery warning');
+  const pipeline=M.deliveryAttentionForData(off);
+  assert.deepStrictEqual([pipeline.kind,pipeline.title,!!pipeline.notConnected],['unknown','Code activity not connected',true]);
+  // With access switched on, only GitHub is connected, and the copy says so.
+  const on={...off,project:{...pr,githubAccess:true},delivery};
+  assert.strictEqual(M.projectStatus(on).label,'Live \u00b7 limited monitoring');
+  assert.match(M.healthySummary(on).headline,/Only code changes on GitHub are connected/);
+  assert.doesNotMatch(M.cardMarkup(on,false),/No delivery or runtime problems/);
+  // Other no-quality-source projects keep their label.
+  const al={...off,project:{...H.PROJECTS[3],noQualitySource:true},delivery};
+  assert.strictEqual(M.projectStatus(al).label,'Healthy \u00b7 quality not measured');
 }
 assert.strictEqual(H.pageEnvironment({location:{hostname:'ai-learning-git-staging-cairn10.vercel.app',search:''}}),'staging');
 assert.strictEqual(H.pageEnvironment({location:{hostname:'ai-learning-b19hocddc-cairn10.vercel.app',search:''}}),'production');

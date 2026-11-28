@@ -6,7 +6,7 @@
   'use strict';
   // Data and pure analysis live in project-health-model.js (#452).
   const PROJECT_HEALTH_MODEL=(typeof module==='object'&&module.exports&&typeof require==='function')?require('./project-health-model.js'):globalThis.PROJECT_HEALTH_MODEL;
-  const {evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,vercelFromStatus,deliveryHealth,normalizeQuality,percent,failureReason,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,coreStatusKnown,activityStillLoading,productOpenItems,allAttentionSignals,overallAttention,projectStatus,healthySummary,actionNotes,RUN_COOLDOWN_MINUTES,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,fmtDate,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsSignal,analyticsLabel,projectQualityLabel,paidRunSpendText,investigationSpendText,loadingCardMarkup,cardMarkup,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,scenarioPassRate,cardScore,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,stateEvalHistory,mockSparkline,investigationResultHtml,evalRunComplete,externalQualityRunComplete,progressText,quickProjectCheck,qualityInvestigation,projectHandoff,failureStory,evalScenarioCountsNote,qualityProvenance,staleFailureContext,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice}=PROJECT_HEALTH_MODEL;
+  const {evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,githubConnected,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,vercelFromStatus,deliveryHealth,normalizeQuality,percent,failureReason,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,coreStatusKnown,activityStillLoading,productOpenItems,allAttentionSignals,overallAttention,projectStatus,healthySummary,actionNotes,RUN_COOLDOWN_MINUTES,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,fmtDate,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsSignal,analyticsLabel,projectQualityLabel,paidRunSpendText,investigationSpendText,loadingCardMarkup,cardMarkup,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,scenarioPassRate,cardScore,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,stateEvalHistory,mockSparkline,investigationResultHtml,evalRunComplete,externalQualityRunComplete,progressText,quickProjectCheck,qualityInvestigation,projectHandoff,failureStory,evalScenarioCountsNote,qualityProvenance,staleFailureContext,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice}=PROJECT_HEALTH_MODEL;
   function pageEnvironment(root){
     const host=String(root?.location?.hostname||'');
     const params=new URLSearchParams(String(root?.location?.search||''));
@@ -43,6 +43,7 @@
     throw error;
   }
   async function loadGitHubProject(project,root,data,which='delivery'){
+    if(!githubConnected(project))return null;
     const summary=await githubSummary(project,root,data);
     return githubPart(summary?.[which],which==='staging'?'Staging delivery':'Delivery');
   }
@@ -215,6 +216,7 @@
   // A failed GitHub fetch is a failed "Open work" refresh, not an empty list; otherwise a refresh where every source
   // failed reads as "Partly refreshed" (#597 follow-up, Nov 3).
   async function loadOpenPullRequests(project,root,data){
+    if(!githubConnected(project))return [];
     const summary=await githubSummary(project,root,data);
     const pulls=summary?.openPullRequests?.ok?summary.openPullRequests.value:[];
     return Array.isArray(pulls)?pulls:[];
@@ -284,7 +286,7 @@
     // runs alongside the core signals but does not hold back the project's core status.
     const activityTask=run('Activity',loadActivity(project),value=>{data.activity=value;data.activityLoadedAt=new Date().toISOString();});
     const core=[
-      run('Delivery',loadGitHubProject(project,root,data),value=>{data.delivery=value;data.deliveryLoadedAt=new Date().toISOString();}),
+      run('Delivery',loadGitHubProject(project,root,data),value=>{data.delivery=value;data.deliveryLoadedAt=new Date().toISOString();}).then(githubConnected(project)?()=>{}:notAttempted('Delivery')),
       run('Run controls',loadRunInfo(project,root),value=>{data.runInfo=value;}).then(project.noRunWorkflow?notAttempted('Run controls'):()=>{})
     ];
     if(project.id==='state'){
@@ -308,11 +310,12 @@
     if(!data||data.detailLoaded||data.detailLoading)return data;
     data.detailLoading=true;
     const project=data.project,run=makeRunner(data,onUpdate);
+    const notAttemptedDetail=label=>()=>{delete data.timings[label];};
     const tasks=[
       run('Analytics',loadPlatformSignal(project,'analytics'),value=>{data.platform=mergePlatform(data.platform,value);data.analyticsLoadedAt=new Date().toISOString();}),
       run('AI operations',loadPlatformSignal(project,'ai-telemetry'),value=>{data.platform=mergePlatform(data.platform,value);}),
       run('Neon',loadPlatformSignal(project,'neon'),value=>{data.platform=mergePlatform(data.platform,value);}),
-      run('Open work',loadOpenPullRequests(project,root,data),value=>{data.openPullRequests=Array.isArray(value)?value:[];})
+      run('Open work',loadOpenPullRequests(project,root,data),value=>{data.openPullRequests=Array.isArray(value)?value:[];}).then(githubConnected(project)?()=>{}:notAttemptedDetail('Open work'))
     ];
     if(project.id==='state'){
       tasks.push(
@@ -380,7 +383,8 @@
       detailHeaderStatus.textContent=status.label;
     }
     // "Live site" and "GitHub" links beside the title; a project without one of the URLs omits that link.
-    for(const [id,url] of [['detailLiveLink',p.links?.live||''],['detailRepoLink',p.repo?repoUrl(p.repo):'']]){
+    // A private repo (repoPublic:false) gets no GitHub link: visitors could not open it.
+    for(const [id,url] of [['detailLiveLink',p.links?.live||''],['detailRepoLink',p.repo&&p.repoPublic!==false?repoUrl(p.repo):'']]){
       const link=doc.getElementById(id);
       if(!link)continue;
       link.hidden=!url;
@@ -964,16 +968,18 @@
     const pipeline=deliveryAttentionForData(data);
     const deliveryKind=pipeline.kind||'unknown';
     const rawPreviewFailure=d?.vercel?.kind==='bad'&&deliveryKind==='good';
-    const pipelineText=rawPreviewFailure?'No active production release failure':deliveryKind==='good'?'Latest production release is healthy':pipeline.checkFailed?(d?.vercel?.kind==='good'?'Latest production release deployed; a check failed':'A check failed on the latest production release'):deliveryKind==='bad'?'Latest production release attempt did not deploy':deliveryKind==='warn'?'Latest production release attempt is still finishing':'Release status is unavailable';
+    const pipelineText=rawPreviewFailure?'No active production release failure':deliveryKind==='good'?'Latest production release is healthy':pipeline.checkFailed?(d?.vercel?.kind==='good'?'Latest production release deployed; a check failed':'A check failed on the latest production release'):deliveryKind==='bad'?'Latest production release attempt did not deploy':deliveryKind==='warn'?'Latest production release attempt is still finishing':pipeline.notConnected?'Code activity not connected':'Release status is unavailable';
     const deliveryClass=deliveryKind==='bad'?'bad':deliveryKind==='warn'?'warn':'';
     const runtime=productionRuntime(data);
     const environmentBlock=(label,item)=>{
-      if(!item)return'<div class="delivery-environment"><div class="delivery-environment-head"><strong>'+esc(label)+'</strong><span>Unavailable</span></div></div>';
+      if(!item)return'<div class="delivery-environment"><div class="delivery-environment-head"><strong>'+esc(label)+'</strong><span>'+(githubConnected(p)?'Unavailable':'Not connected')+'</span></div></div>';
+      // Private repo: release names and commits as plain text, since visitors could not open the links.
+      const privateRepo=p.repoPublic===false;
       const status=item.vercel?.kind==='good'?'Healthy':item.vercel?.kind==='bad'?'Needs attention':item.vercel?.kind==='warn'?'Watch':'Unknown';
       const vercelTarget=(item.vercel?.contexts||[]).map(context=>context?.target_url).find(url=>/^https:\/\/vercel\.com\//.test(String(url||'')))||p.links?.vercel;
       return '<div class="delivery-environment"><div class="delivery-environment-head"><div><strong>'+esc(label)+'</strong><span class="branch-label">'+esc(item.branch)+'</span></div><span class="delivery-status '+esc(item.vercel?.kind||'unknown')+'">'+esc(status)+'</span></div>'+
-        '<a class="delivery-release" href="'+esc(changeUrl(p.repo,item)||repoUrl(p.repo))+'" target="_blank" rel="noopener noreferrer">'+esc(commitTitle(item.message))+'</a>'+
-        '<div class="delivery-meta"><span>Updated '+esc(fmtDate(item.updatedAt))+'</span><span>'+githubLink(shortSha(item.sha),githubCommitUrl(p.repo,item.sha))+'</span><span>'+esc(item.vercel?.label||'Deployment status unavailable')+'</span>'+(item.failedChecks||[]).slice(0,3).map(check=>'<span>Check failed: '+(check.url?githubLink(check.name,check.url):esc(check.name))+'</span>').join('')+(vercelTarget?'<span>'+githubLink('Open in Vercel ↗',vercelTarget)+'</span>':'')+'</div></div>';
+        (privateRepo?'<span class="delivery-release">'+esc(commitTitle(item.message))+'</span>':'<a class="delivery-release" href="'+esc(changeUrl(p.repo,item)||repoUrl(p.repo))+'" target="_blank" rel="noopener noreferrer">'+esc(commitTitle(item.message))+'</a>')+
+        '<div class="delivery-meta"><span>Updated '+esc(fmtDate(item.updatedAt))+'</span><span>'+(privateRepo?esc(shortSha(item.sha)):githubLink(shortSha(item.sha),githubCommitUrl(p.repo,item.sha)))+'</span><span>'+esc(item.vercel?.label||'Deployment status unavailable')+'</span>'+(item.failedChecks||[]).slice(0,3).map(check=>'<span>Check failed: '+(check.url&&!privateRepo?githubLink(check.name,check.url):esc(check.name))+'</span>').join('')+(vercelTarget?'<span>'+githubLink('Open in Vercel ↗',vercelTarget)+'</span>':'')+'</div></div>';
     };
     const prodInvestigate=deliveryKind==='bad'&&!pipeline.checkFailed?investigateButton('vercel','production','Investigate deployment'):'';
     const checkInvestigate=Array.isArray(d?.failedChecks)&&d.failedChecks.length?investigateButton('github-check','production','Investigate failed check'):'';
@@ -1020,7 +1026,7 @@
     // Connections and coverage gaps are setup context, so they stay behind the Systems & connections disclosure.
     const ai=platform?.aiTelemetry;
     const connections=[];
-    connections.push({label:'Code + deployments',value:d?'Connected':'Unavailable'});
+    connections.push({label:'Code + deployments',value:d?'Connected':githubConnected(p)?'Unavailable':'Not connected'});
     connections.push({label:'Backend health',value:r?.configured?'Connected':(p.id==='state'?'Unavailable':'Not used')});
     connections.push({label:'Site analytics',value:analyticsConnectionValue(platform,pending.has('Analytics'))});
     connections.push({label:'Database health',value:n?.available?'Connected':(p.id==='state'?'Not connected':'Not used')});
