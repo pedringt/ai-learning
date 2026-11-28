@@ -374,7 +374,7 @@
   function hostNotConnected(data){const host=data?.project?.host;return !!host&&host!=='vercel';}
   // githubAccess:false (Please Rewind, private repo): Project Health does not read code activity either.
   function githubConnected(project){return project?.githubAccess!==false;}
-  // Proposed Nov 28, awaiting Paige's confirmation: a project with this little monitoring is not called "Healthy".
+  // Paige confirmed Nov 28: a project with this little monitoring is not called "Healthy".
   const LIMITED_MONITORING_LABEL='Live \u00b7 limited monitoring';
   function limitedMonitoringText(data){
     return githubConnected(data?.project)

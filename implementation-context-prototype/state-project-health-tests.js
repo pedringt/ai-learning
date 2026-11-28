@@ -34,7 +34,7 @@ assert.ok(H.PROJECTS[3].noRuntimeAi);
   assert.strictEqual(M.githubConnected(pr),false);
   const off={project:pr,fresh:true,pending:new Set(),failures:[],delivery:null,activity:{configured:false},timings:{}};
   const offStatus=M.projectStatus(off);
-  // Proposed label, awaiting Paige's confirmation.
+  // Label confirmed by Paige, Nov 28.
   assert.deepStrictEqual([offStatus.label,offStatus.shortLabel,offStatus.kind],['Live \u00b7 limited monitoring','Limited monitoring','good']);
   assert.doesNotMatch(offStatus.label,/Healthy|Incomplete/);
   const offCard=M.cardMarkup(off,false);
