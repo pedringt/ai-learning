@@ -277,12 +277,15 @@
   async function loadProject(project,root,onUpdate,seed){
     const data=emptyProjectData(project,seed);
     const run=makeRunner(data,onUpdate);
+    // A signal the project has no source for by design is never fetched, so it is not a refresh attempt either:
+    // otherwise a refresh where every real source failed reads as "Partly refreshed" (Please Rewind, Nov 28).
+    const notAttempted=label=>()=>{delete data.timings[label];};
     // Deployment activity is the slowest call (a Vercel deployment list plus a bounded log read). It
     // runs alongside the core signals but does not hold back the project's core status.
     const activityTask=run('Activity',loadActivity(project),value=>{data.activity=value;data.activityLoadedAt=new Date().toISOString();});
     const core=[
       run('Delivery',loadGitHubProject(project,root,data),value=>{data.delivery=value;data.deliveryLoadedAt=new Date().toISOString();}),
-      run('Run controls',loadRunInfo(project,root),value=>{data.runInfo=value;})
+      run('Run controls',loadRunInfo(project,root),value=>{data.runInfo=value;}).then(project.noRunWorkflow?notAttempted('Run controls'):()=>{})
     ];
     if(project.id==='state'){
       core.push(run('Production backend',loadPlatformSignal(project,'production-render'),value=>{data.platform=mergePlatform(data.platform,value);}));
@@ -290,7 +293,7 @@
     }
     const qualityTask=project.quality==='state'
       ? run('Quality',loadStateQuality(root),value=>{data.quality=value;data.qualityCheckedAt=new Date().toISOString();if(data.qualityBehaviorUpdatedAt)data.quality.behaviorUpdatedAt=data.qualityBehaviorUpdatedAt;if(data.qualityContractUpdatedAt)data.quality.contractUpdatedAt=data.qualityContractUpdatedAt;})
-      : run('Quality',loadExternalQuality(project),value=>{data.externalQuality=value;data.qualityCheckedAt=new Date().toISOString();});
+      : run('Quality',loadExternalQuality(project),value=>{data.externalQuality=value;data.qualityCheckedAt=new Date().toISOString();}).then(project.noQualitySource?notAttempted('Quality'):()=>{});
     data.qualityPromise=qualityTask;
     await Promise.all([...core,qualityTask]);
     data.fresh=true;
@@ -352,6 +355,16 @@
       '<h4>'+esc(staleFailures&&failed.length&&!liveFailure?staleFailures.heading:'What failed')+'</h4>'+(failed.length?'<ul>'+failed.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>'+(staleFailures&&!liveFailure?'<p class="footnote">'+esc(staleFailures.note)+'</p>':''):'<p>No specific current failure is recorded.</p>')+
       '<h4>Recommended next look</h4><p>'+esc(operationalNextDecision(data))+'</p>'+
       '<p class="footnote">Built by rules from the signals on this page. No AI model was called.</p></div>';
+  }
+  // Optional project context (Please Rewind, Nov 28): what is live, what is still in progress, and who did what.
+  function projectContextMarkup(context){
+    if(!context)return'';
+    const list=items=>'<ul class="focus-list">'+(items||[]).map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>';
+    return '<div class="focus-grid focus-context">'+
+      (context.live?.length?'<div class="focus-block"><strong>Live now</strong>'+list(context.live)+'</div>':'')+
+      (context.inProgress?.length?'<div class="focus-block"><strong>In progress, not live</strong>'+list(context.inProgress)+'</div>':'')+
+      (context.builtBy||context.evidenceGap?'<div class="focus-block">'+(context.builtBy?'<strong>Who did what</strong><p>'+esc(context.builtBy)+'</p>':'')+(context.evidenceGap?'<strong class="focus-subhead">Evidence gap</strong><p>'+esc(context.evidenceGap)+'</p>':'')+'</div>':'')+
+      '</div>';
   }
   function renderDetail(data,doc){
     const p=data.project,d=data.delivery,s=data.staging,q=data.quality,externalQ=data.externalQuality,platform=data.platform,run=data.runInfo,activity=data.activity;
@@ -471,7 +484,8 @@
       '<div class="focus-block"><strong>Current goal</strong><p>'+esc(p.focus)+'</p></div>'+
       '<div class="focus-block"><strong>Watching</strong><div class="evidence-list">'+p.evidence.map(item=>'<span class="evidence-chip">'+esc(item)+'</span>').join('')+'</div></div>'+
       '<div class="focus-block decision-now"><strong>Next decision</strong><p>'+esc(nextDecision)+'</p></div>'+
-      '</div><div class="focus-followup"><strong>'+(reviewIsDependency?'Waiting on':'Next review')+'</strong><span>'+esc(p.nextReview)+'</span></div>';
+      '</div><div class="focus-followup"><strong>'+(reviewIsDependency?'Waiting on':'Next review')+'</strong><span>'+esc(p.nextReview)+'</span></div>'+
+      projectContextMarkup(p.context);
 
     const riskItems=releaseRiskChecklist(data);
     const regression=regressionSignal(data);
@@ -725,7 +739,7 @@
             ?'<div class="empty compact-empty">Site analytics unavailable.</div><p class="section-retained-note" role="status">'+esc(analyticsNotice.text)+'</p>'
             :a?.available
             ?'<div class="mock-analytics-signal"><span class="mock-analytics-dot '+esc(aSignal.kind)+'" aria-hidden="true"></span><div><strong>'+esc(aSignal.status)+'</strong><p>'+esc(aSignal.detail)+'</p></div></div>'
-            :'<div class="empty compact-empty">'+esc(pending.has('Analytics')?'Checking site analytics…':a?.configured===false?'Site analytics are not connected for this environment.':a?.configured?analyticsGapDetail(a):'Site analytics could not be checked. Refresh to try again.')+'</div>')+
+            :'<div class="empty compact-empty">'+esc(pending.has('Analytics')?'Checking site analytics…':a?.configured===false?(a.detail||'Site analytics are not connected for this environment.'):a?.configured?analyticsGapDetail(a):'Site analytics could not be checked. Refresh to try again.')+'</div>')+
         '</section>'+
         '<section class="mock-dashboard-section mock-quality-detail">'+
           '<div class="mock-quality-detail-head"><div><h3>Quality and evaluation details</h3><span class="mock-refreshing-evals'+(previousLook?' previous':'')+'">'+esc(previousLook?(provenance.previous?provenance.label:'Previous results · rerun needed')+' · '+(provenance.resultAt?'recorded '+fmtDate(provenance.resultAt):'recording time unknown'):provenance.label)+'</span></div><button class="button small" type="button" data-tab-target="ai-quality">'+(p.id==='state'?'View all evaluations':'View all checks')+' →</button></div>'+

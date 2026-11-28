@@ -6,7 +6,29 @@ const projectQuality=require('../api/project-health-project-quality.js')._test;
 const activity=require('../api/project-health-activity.js')._test;
 const stateQuality=require('../api/project-health-state-quality.js')._test;
 
-assert.deepStrictEqual(Object.keys(platform.PROJECTS),['state','tastemake','narc','authority-lab']);
+assert.deepStrictEqual(Object.keys(platform.PROJECTS),['state','tastemake','narc','authority-lab','please-rewind']);
+assert.strictEqual(platform.PROJECTS['please-rewind'].vercelProjectId,undefined);
+assert.strictEqual(platform.PROJECTS['please-rewind'].aiTelemetry.kind,'none');
+// A Cloudflare-hosted project never queries Vercel: analytics and deploy activity say "not connected" instead.
+// Runs after platformFetchTest, since both stub global.fetch.
+const noVercelTest=async()=>{
+  const originalFetch=global.fetch,originalToken=process.env.VERCEL_TOKEN;
+  let fetched=0;global.fetch=async()=>{fetched++;throw new Error('no network in tests');};
+  process.env.VERCEL_TOKEN='test-token';
+  try{
+    const analytics=await platform.vercelAnalytics(platform.PROJECTS['please-rewind']);
+    assert.strictEqual(analytics.configured,false);
+    assert.match(analytics.detail,/PostHog and Cloudflare Web Analytics/);
+    const activityApi=require('../api/project-health-activity.js')._test;
+    const activity=await activityApi.loadActivity(activityApi.PROJECTS['please-rewind']);
+    assert.strictEqual(activity.configured,false);
+    assert.match(activity.reason,/Cloudflare/);
+    assert.strictEqual(fetched,0);
+  }finally{
+    global.fetch=originalFetch;
+    if(originalToken===undefined)delete process.env.VERCEL_TOKEN;else process.env.VERCEL_TOKEN=originalToken;
+  }
+};
 assert.strictEqual(platform.PROJECTS['authority-lab'].vercelProjectId,'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69');
 assert.strictEqual(platform.PROJECTS['authority-lab'].aiTelemetry.kind,'none');
 assert.strictEqual(platform.PROJECTS.state.vercelProjectId,'prj_zQtHJg96oM7Ol4qTapiwk1mV8iRl');
@@ -57,7 +79,7 @@ const platformFetchTest=(async()=>{
 // Oct 11: the run GET reports the newest workflow run's start (last_run_started_at) from the same lookup the POST
 // cooldown uses, so the page can show "Available in N min" for runs started by any visitor.
 // Runs after the platform test: both swap global.fetch, and overlapping swaps would restore the wrong fetch.
-platformFetchTest.then(async()=>{
+platformFetchTest.then(noVercelTest).then(async()=>{
   const runHandler=require('../api/project-health-run.js');
   const fs=require('fs');
   const originalFetch=global.fetch;

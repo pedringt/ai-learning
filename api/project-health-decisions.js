@@ -3,7 +3,7 @@
 // header; the State API checks it against PROJECT_HEALTH_DECISION_KEY, so the key is never stored here.
 // Production writes to the production State API; previews and staging write to the staging one, which re-seeds on deploy.
 const STATE_API={production:'https://state-api-6waw.onrender.com',other:'https://state-api-staging.onrender.com'};
-const PROJECTS=new Set(['state','tastemake','narc','authority-lab']);
+const PROJECTS=new Set(['state','tastemake','narc','authority-lab','please-rewind']);
 const TYPES=new Set(['decision','change','experiment']);
 const MAX_BODY_BYTES=4000;
 

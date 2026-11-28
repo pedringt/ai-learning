@@ -21,7 +21,7 @@ from db import connect
 from project_health_decisions_api import _require_key as _require_decision_key
 from project_health_usage_api import _require_usage_key
 
-ProjectId = Literal["state", "tastemake", "narc", "authority-lab"]
+ProjectId = Literal["state", "tastemake", "narc", "authority-lab", "please-rewind"]
 Outcome = Literal["awaiting_evidence", "investigating", "accepted_limitation", "resolved"]
 OPEN_OUTCOMES = (None, "awaiting_evidence", "investigating")
 MAX_RECORDS = 20

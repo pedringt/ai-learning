@@ -77,6 +77,41 @@
         vercel:'https://vercel.com/cairn10/authority-lab',
         quality:'https://github.com/pedringt/authority-lab/actions/workflows/test.yml'
       }
+    },
+    // Added Nov 28 (draft for Paige's review). Hosted on Cloudflare, not Vercel (host), so Project Health reads its
+    // code and checks from GitHub but has no deploy, analytics or quality connection yet. Facts come from the
+    // please-rewind repo's README, docs/PRODUCT.md, docs/MONETIZATION.md and docs/ANALYTICS.md as of Nov 28.
+    {
+      id:'please-rewind',name:'Please Rewind',stageLabel:'Live',noRuntimeAi:true,noQualitySource:true,noRunWorkflow:true,host:'cloudflare',
+      description:'Daily movie-puzzle browser game. Answers are checked against stored film data, with no AI at runtime.',
+      repo:'pedringt/please-rewind',branch:'main',
+      focus:'Keep every daily puzzle fair and accurate, with AI-drafted content entering the game only after Paige approves it.',
+      evidence:['Puzzle fairness review','Valid answers rejected','Puzzle completion','Next-day return'],
+      nextDecision:'Decide on a full case study once there are 2 to 4 weeks of player data and Review Desk cycles.',
+      nextReview:'After the first weeks of anonymous player data.',
+      owner:'Product',
+      qualityLabel:'Game Quality',
+      // context: shown only for this project so far. What is live, what is still in progress, and who did what.
+      context:{
+        live:[
+          'The Missing Tapes daily puzzle and the endless After Hours mode, at pleaserewindgame.com (Cloudflare static assets).',
+          'Deterministic answer checking against film data built from Wikidata. No AI service is called during play.',
+          'Anonymous analytics (PostHog and Cloudflare Web Analytics) with an in-game opt-out.',
+          'Privacy and terms pages, a published consent message for when ads are turned on, and Amazon Associates links.',
+          'Production deploys only from main, each with Paige’s OK.'
+        ],
+        inProgress:[
+          'Accessibility: audit done (19 findings), first batch of fixes on a branch.',
+          'A local Review Desk where the scheduler only accepts puzzles with a current, fingerprinted human approval.',
+          'Deterministic route and QA reports for draft puzzles.',
+          'A draft-only time-loop “plot link” pilot.'
+        ],
+        builtBy:'Paige set the product direction, made the fairness and editorial calls, playtested, and approves content. Claude Code sessions wrote the code, drafted the puzzles and did the research.',
+        evidenceGap:'No reportable player data yet: no player counts, completion or retention numbers.'
+      },
+      links:{
+        live:'https://pleaserewindgame.com'
+      }
     }
   ];
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -118,6 +153,10 @@
     return {kind:'unknown',label:'Vercel status unclear',contexts:matches};
   }
 
+  // A Cloudflare-hosted project (Please Rewind) posts no Vercel status, and Project Health has no Cloudflare connection,
+  // so its deploy result is unknown by design rather than "No Vercel status found".
+  function cloudflareDeployStatus(){return {kind:'unknown',label:'Cloudflare deploys not connected',contexts:[]};}
+
   // A check counts by its latest run only (a later green re-run clears an earlier failure), and a
   // project's eval jobs (evalCheckNames) are quality evidence shown elsewhere, never a release check.
   function currentCheckRuns(checkRuns,evalCheckNames=[]){
@@ -137,7 +176,7 @@
       .filter(item=>['failure','timed_out','action_required','startup_failure'].includes(String(item.conclusion||'').toLowerCase()))
       .slice(0,10)
       .map(item=>({name:String(item.name||'Failed check').slice(0,120),conclusion:String(item.conclusion||'').slice(0,40),title:String(item.output?.title||'').slice(0,160),url:/^https:\/\/github\.com\//.test(String(item.html_url||item.details_url||''))?(item.html_url||item.details_url):null}));
-    return {branch:branch?.name||'Unknown',sha:commit.sha||null,vercel:vercelFromStatus(status),failedChecks,updatedAt:commit.commit?.committer?.date||commit.commit?.author?.date||null,message:commit.commit?.message||''};
+    return {branch:branch?.name||'Unknown',sha:commit.sha||null,vercel:project?.host==='cloudflare'?cloudflareDeployStatus(status):vercelFromStatus(status),failedChecks,updatedAt:commit.commit?.committer?.date||commit.commit?.author?.date||null,message:commit.commit?.message||''};
   }
 
   function normalizeQuality(payload){
@@ -174,7 +213,7 @@
     if(stateEvalFreshnessUnknown(q,data)) return {kind:'unknown',title:'Can\u2019t confirm these AI eval results still apply',detail:'The latest recorded checks reported no failures in high-severity scenarios, but Project Health couldn\u2019t load what has changed in State since they ran.'};
     return {kind:'good',title:'AI evals are healthy',detail:'The latest recorded checks reported no failures in high-severity scenarios.'};
   }
-  function deliveryAttention(d){
+  function deliveryAttention(d,project){
     if(!d) return {kind:'warn',title:'Delivery status is unavailable',detail:'Project Health could not confirm the latest release status.'};
     if(d.vercel.kind==='bad') return {kind:'bad',title:'The latest version did not deploy',detail:'The existing production version should still be available while engineering reviews the failed release.'};
     // The deploy and its checks are separate signals: a check can fail on a commit that deployed fine (Oct 20:
@@ -186,10 +225,11 @@
     }
     if(d.vercel.kind==='warn') return {kind:'warn',title:'A deployment is still finishing',detail:'No action is needed unless it stays pending longer than expected.'};
     if(d.vercel.kind==='good') return {kind:'good',title:'Delivery is healthy',detail:'The latest release completed successfully.'};
+    if(project?.host==='cloudflare') return {kind:'warn',title:'Deployment status is not connected',detail:'Project Health can see the latest change on main but cannot read Cloudflare deploy results yet.'};
     return {kind:'warn',title:'Deployment status is not connected',detail:'Project Health can see the latest change but cannot confirm its Vercel result.'};
   }
   function deliveryAttentionForData(data){
-    const fallback=deliveryAttention(data?.delivery);
+    const fallback=deliveryAttention(data?.delivery,data?.project);
     const activity=data?.activity;
     if(!activity?.available) return fallback;
     const liveDeployment=activityReviewItems(data).find(item=>item.kind==='deployment'&&!item.resolved);
@@ -314,7 +354,7 @@
     if(infra?.kind==='bad') return infra;
     const unchecked=uncheckedSignals(data);
     if(unchecked.length) return incompleteAttention(unchecked);
-    if(qualityNotMeasured(data)) return {kind:'good',qualityNotMeasured:true,title:QUALITY_NOT_MEASURED_LABEL,detail:QUALITY_NOT_MEASURED_DETAIL};
+    if(qualityNotMeasured(data)) return {kind:'good',qualityNotMeasured:true,title:QUALITY_NOT_MEASURED_LABEL,detail:qualityNotMeasuredDetail(data)};
     const unmeasured=unmeasuredQuality(data);
     if(unmeasured.length) return {kind:'good',qualityNotMeasured:true,partialQuality:true,title:PARTLY_MEASURED_LABEL,detail:'No delivery, runtime, or measured-quality problems. '+unmeasuredText(unmeasured)};
     return {kind:'good',title:'Healthy',detail:'No current incident or product-quality action needs attention.'};
@@ -324,6 +364,11 @@
   // "Incomplete", which means a signal we do request failed to load.
   const QUALITY_NOT_MEASURED_LABEL='Healthy · quality not measured';
   const QUALITY_NOT_MEASURED_DETAIL='No delivery or runtime problems. Quality checks aren\u2019t connected for this project.';
+  // Nov 28: a project whose host Project Health cannot read (Please Rewind, on Cloudflare) has no delivery or runtime
+  // signal either, so it must not claim "No delivery or runtime problems". It sees only code changes and checks on GitHub.
+  function hostNotConnected(data){const host=data?.project?.host;return !!host&&host!=='vercel';}
+  const HOST_NOT_CONNECTED_DETAIL='No problems Project Health can see. Only code changes on GitHub are connected; deploys, runtime and quality are not.';
+  function qualityNotMeasuredDetail(data){return hostNotConnected(data)?HOST_NOT_CONNECTED_DETAIL:QUALITY_NOT_MEASURED_DETAIL;}
   // Paige, Oct 27: plain "Healthy" needs the project's product quality to be measured. A project lists the quality areas
   // no check covers (unmeasuredQuality in PROJECTS); while any remain it reads "Healthy on what's measured". Platform
   // gaps such as server-error history stay under "What we cannot confirm" and do not block the label.
@@ -381,7 +426,7 @@
   function healthySummary(data){
     const unmeasured=unmeasuredQuality(data);
     if(!qualityNotMeasured(data)&&unmeasured.length) return {qualityNotMeasured:true,partialQuality:true,headline:'Nothing needs action in what Project Health measures.',rowTitle:PARTLY_MEASURED_LABEL,rowDetail:unmeasuredText(unmeasured),meta:'Partly measured'};
-    if(qualityNotMeasured(data)) return {qualityNotMeasured:true,headline:QUALITY_NOT_MEASURED_DETAIL,rowTitle:'Quality not measured',rowDetail:'Nothing needs action, but Project Health can only confirm delivery and runtime here.',meta:'Not measured'};
+    if(qualityNotMeasured(data)) return {qualityNotMeasured:true,headline:qualityNotMeasuredDetail(data),rowTitle:'Quality not measured',rowDetail:hostNotConnected(data)?'Nothing needs action that Project Health can see, but here it can only read code changes on GitHub.':'Nothing needs action, but Project Health can only confirm delivery and runtime here.',meta:'Not measured'};
     return {qualityNotMeasured:false,headline:'Everything looks healthy right now.',rowTitle:'Nothing needs attention right now',rowDetail:'No current incident or product-quality action is open.',meta:'Healthy'};
   }
   function projectStatus(data){
@@ -1734,7 +1779,7 @@
   }
   function analyticsGapDetail(analytics){
     const a=analytics||{};
-    if(a.configured===false)return'Not connected yet. This limits trend and adoption context.';
+    if(a.configured===false)return a.detail||'Not connected yet. This limits trend and adoption context.';
     if([401,403].includes(Number(a.status)))return'Vercel rejected the dashboard token for this project. Update the token scope or permissions.';
     if(Number(a.status)===404)return'Vercel could not return this project’s Web Analytics dataset. Verify project access and analytics availability.';
     if(analyticsNotEnabled(a))return'Web Analytics not enabled. Vercel Web Analytics is not turned on for this project, so no page views are recorded.';
@@ -1811,7 +1856,7 @@
       ?'Checking project health…'
       :status.kind==='good'&&activityStillLoading(data)
       ?'Checking deployment activity…'
-      :(status.key==='partial'?(attention.partialQuality?unmeasuredText(unmeasuredQuality(data)):'No delivery or runtime problems'):status.kind==='good'?'No current product-quality action':attention.title);
+      :(status.key==='partial'?(attention.partialQuality?unmeasuredText(unmeasuredQuality(data)):hostNotConnected(data)?'Only GitHub changes are connected':'No delivery or runtime problems'):status.kind==='good'?'No current product-quality action':attention.title);
     // A shortened pill keeps the full label as its tooltip and as the text screen readers hear.
     const pill=status.shortLabel
       ?'<span class="status-pill '+esc(status.key)+'" title="'+esc(status.label)+'"><span aria-hidden="true">'+esc(status.shortLabel)+'</span><span class="visually-hidden">'+esc(status.label)+'</span></span>'

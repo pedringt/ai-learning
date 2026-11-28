@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from db import connect
 
-ProjectId = Literal["state", "tastemake", "narc", "authority-lab"]
+ProjectId = Literal["state", "tastemake", "narc", "authority-lab", "please-rewind"]
 MAX_ENTRIES = 30
 
 
