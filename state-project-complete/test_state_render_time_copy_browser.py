@@ -76,7 +76,8 @@ def page():
 
 
 def test_ask_launcher_has_exactly_one_sparkle(page):
-    assert page.inner_text('#askStateLauncher').strip() == '✦ Ask State'
+    # The copy, not its rendering: V3.1 shows the launcher in capitals with CSS text-transform (#729).
+    assert page.text_content('#askStateLauncher').strip() == '✦ Ask State'
 
 
 def test_help_dialog_says_people_authorize(page):

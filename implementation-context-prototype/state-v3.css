@@ -1,0 +1,123 @@
+/* State V3.1: shared tokens and component styles (#729, DEC-035, Phase 2).
+ *
+ * Loaded last, after state-app.css, so it wins the cascade without editing the older layers.
+ * Styling only: no selector here changes what is shown, only how it looks.
+ * Principle: authoritative information is calm and stable; anything that needs a person interrupts that calm.
+ * Colour roles: blue = interaction, pink = needs a person, lime = treated as true. Colour never carries meaning alone:
+ * every marker sits beside a text label, and lime/pink fills always get an ink border (they are 1.0:1 and 1.9:1 on paper).
+ * Source tokens: docs/design/state-v3.1/tokens.css. Screen layouts come in Phases 3 and 4.
+ */
+
+:root{
+  --v3-ink:#14172B; --v3-paper:#F1F3F0; --v3-white:#FFFFFF;
+  --v3-blue:#2740D8; --v3-pink:#FF8FB1; --v3-pink-bg:#FFE9F0; --v3-lime:#D8FF3E;
+  --v3-muted:#3C4160; --v3-rule:#B7BBC9;
+  --v3-font-head:'Archivo',ui-sans-serif,system-ui,sans-serif;
+  --v3-font-body:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;
+  --v3-font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --v3-border:1.5px solid var(--v3-ink);
+
+  /* Remap the older layers' shared variables onto the V3.1 roles. */
+  --ink:var(--v3-ink); --muted:var(--v3-muted); --line:var(--v3-rule); --border:var(--v3-rule);
+  --bg:var(--v3-paper); --surface:var(--v3-white); --surface2:var(--v3-paper); --soft:var(--v3-paper);
+  --accent:var(--v3-blue); --accent-soft:var(--v3-paper); --shadow:none;
+  --state-ink:var(--v3-ink); --state-muted:var(--v3-muted); --state-line:var(--v3-rule);
+  --state-blue:var(--v3-blue); --state-blue-soft:var(--v3-paper);
+  --mock-blue:var(--v3-blue); --mock-blue-soft:var(--v3-paper); --mock-blue-line:var(--v3-rule);
+  --mock-canvas:var(--v3-paper); --mock-surface:var(--v3-white);
+  --review:var(--v3-ink); --review-soft:var(--v3-pink-bg); --blocker:var(--v3-ink); --blocker-soft:var(--v3-pink-bg);
+  --question:var(--v3-blue); --history-soft:var(--v3-paper);
+}
+
+/* ---- Type and page ---- */
+html,body{background:var(--v3-paper)!important;color:var(--v3-ink)!important}
+body,button,input,select,textarea{font-family:var(--v3-font-body)!important}
+.software-shell,.software-shell .app-sidebar,.software-shell main,.software-shell>section,.software-shell .content{background:var(--v3-paper)!important}
+.software-shell h1,.software-shell h2,.dialog h2,.ask-state-drawer-head h2,
+.project-section-sticky h3,.project-outline-section>h3{font-family:var(--v3-font-head)!important;font-weight:800!important;letter-spacing:-.04em!important;color:var(--v3-ink)!important}
+.software-shell h3{font-family:var(--v3-font-body);color:var(--v3-ink)}
+.eyebrow:not(:has(*)),.meta-label,.result-label,.state-date-line,.open-question-meta,.note-date,.note-source{font-family:var(--v3-font-mono)!important;letter-spacing:.04em}
+.software-shell p,.dialog p{color:inherit}
+.project-heading p,.page-head p,.dialog p,.project-outline-description{color:var(--v3-muted)!important}
+
+/* Secondary text: the older layers hard-code light greys (3.2-3.9:1 on white) for meta lines, dates and chevrons. */
+body:not(.v88-dark) .open-question-meta,body:not(.v88-dark) .note-date,body:not(.v88-dark) .history-entry-date,
+html body .open-items-page .open-question-meta,html body .history-page .history-entry-date,body .review-source-meta,body .quiet-meta,body .blocking-detail,
+body:not(.v88-dark) .question-card-chevron,body:not(.v88-dark) .state-help-copy span{color:var(--v3-muted)!important}
+
+/* ---- Links and text buttons (blue = interaction) ---- */
+.software-shell a,.dialog a,.text-button{color:var(--v3-blue)!important;text-underline-offset:3px}
+.text-button{text-decoration:underline;font-weight:600!important}
+.software-shell a:hover,.dialog a:hover,.text-button:hover{background:var(--v3-lime);color:var(--v3-ink)!important}
+
+/* ---- Buttons ---- */
+.btn,.software-shell .btn{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;font-weight:600!important;letter-spacing:0!important;
+  min-height:44px;padding:10px 16px!important;border-radius:0!important;border:var(--v3-border)!important;
+  background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:none!important}
+.btn.primary,.software-shell .btn.primary,.software-shell .overview-heading-row .overview-add{background:var(--v3-blue)!important;border-color:var(--v3-blue)!important;color:var(--v3-white)!important}
+.btn.small{min-height:36px;padding:7px 11px!important;font-size:11.5px!important}
+.btn:not([disabled]):hover{filter:brightness(.94)}
+.btn:not([disabled]):active{transform:translate(1px,1px)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+
+/* ---- Focus (3px blue ring; buttons add a lime halo) ---- */
+/* Element selectors match state-shell.css's purple ring rule so this one outranks it. */
+:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[role="button"]:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--v3-blue)!important;outline-offset:2px!important}
+button:focus-visible,.btn:focus-visible{box-shadow:0 0 0 5px var(--v3-lime)!important}
+input:focus,textarea:focus,select:focus,.dialog-input:focus{border-color:var(--v3-blue)!important;box-shadow:none!important}
+
+/* ---- Form controls ---- */
+.software-shell input[type=text],.software-shell input[type=search],.software-shell select,.software-shell textarea,
+.dialog input[type=text],.dialog select,.dialog textarea,.dialog-input{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+
+/* ---- Tags and labels: mono, uppercase, square. Pink = needs a person; ink = blocking. ---- */
+.open-item-label,.attention-kind,.recheck-chip,.note-status,.ask-record-badge,.history-source-badge,.baseline-draft-badge{
+  font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;
+  text-transform:uppercase;border-radius:0!important}
+.open-item-label.review,.open-item-label.recheck-label,.recheck-chip,.recheck-entry .open-item-label,.attention-kind{
+  display:inline-flex;width:max-content;padding:3px 8px!important;background:var(--v3-pink)!important;color:var(--v3-ink)!important;border:0!important}
+.open-item-label.blocking,.attention-item.blocker .attention-kind{display:inline-flex;width:max-content;padding:3px 8px!important;background:var(--v3-ink)!important;color:var(--v3-white)!important;border:0!important}
+/* Every Review row's label carries the class "blocking" for historical reasons (context-open-items-view.js); a Review
+   needs a person, so it is pink. Only Blocking Question labels stay ink. */
+.review-record .open-item-label.blocking,.compact-review .open-item-label.blocking{background:var(--v3-pink)!important;color:var(--v3-ink)!important}
+.open-items-section-count{font-family:var(--v3-font-mono)!important;border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+.open-item-label.blocking::before,.open-item-label.recheck-label::before{content:none!important}
+.open-item-label.question,.open-item-label.answered{color:var(--v3-muted)!important;background:transparent!important}
+.note-status,.ask-record-badge,.history-source-badge,.baseline-draft-badge{padding:3px 8px!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;border:1px solid var(--v3-ink)!important}
+.count-badge,.nav-count{font-family:var(--v3-font-mono)!important;font-weight:600!important;border-radius:0!important;background:var(--v3-pink)!important;color:var(--v3-ink)!important;padding:1px 6px!important}
+.nav-count[hidden],.count-badge[hidden]{display:none!important}
+
+/* ---- Product bar ---- */
+.prototype-productbar{background:var(--v3-paper)!important;border-bottom:var(--v3-border)!important;color:var(--v3-ink)!important}
+.prototype-productbar .product-mark{color:var(--v3-blue)!important}
+.prototype-productbar .product-name{font-family:var(--v3-font-head)!important;font-weight:800!important;letter-spacing:-.04em!important;color:var(--v3-blue)!important;font-size:20px!important}
+.prototype-productbar .product-divider{color:var(--v3-muted)!important}
+.prototype-productbar .product-tagline{font-family:var(--v3-font-mono)!important;color:var(--v3-muted)!important}
+.prototype-productbar .product-case-study{font-family:var(--v3-font-mono)!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+
+/* ---- Sidebar (structure kept, DEC-035) ---- */
+/* The older layers scope many rules as body:not(.v88-dark) X, so these repeat that prefix to outrank them. */
+body:not(.v88-dark) .software-shell .app-sidebar{background:var(--v3-paper)!important;border-right:var(--v3-border)!important}
+.project-switcher{font-family:var(--v3-font-mono)!important;border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+.project-menu{border:var(--v3-border)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--v3-ink)!important}
+.sidebar-nav .nav-item{border-radius:0!important;color:var(--v3-ink)!important;font-weight:500!important}
+.sidebar-nav .nav-item:hover{background:var(--v3-white)!important}
+.sidebar-nav .nav-item.active{background:var(--v3-blue)!important;color:var(--v3-white)!important}
+.sidebar-nav .nav-item.active .nav-icon svg{stroke:var(--v3-white)!important}
+.project-subnav button{border-radius:0!important;color:var(--v3-ink)!important}
+.project-subnav button.active{background:var(--v3-white)!important;box-shadow:inset 3px 0 0 var(--v3-lime)!important;font-weight:600}
+.state-help-card{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important}
+.mobile-primary-nav .nav-item,.mobile-subnav button{border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;border:1px solid var(--v3-ink)!important}
+.mobile-primary-nav .nav-item.active,.mobile-subnav button.active{background:var(--v3-blue)!important;color:var(--v3-white)!important;border-color:var(--v3-blue)!important}
+
+/* ---- Raised surfaces: square, ink border, hard offset shadow ---- */
+.dialog{border-radius:0!important;border:var(--v3-border)!important;box-shadow:8px 8px 0 var(--v3-ink)!important;background:var(--v3-white)!important}
+.overlay{background:rgba(20,23,43,.55)!important}
+.dialog-close{border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+.empty-state,.review-card,.history-list article,.draft{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;box-shadow:none!important}
+
+/* ---- Ask launcher: ink with lime text, offset blue shadow ---- */
+.ask-state-launcher{font-family:var(--v3-font-mono)!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.04em;
+  border-radius:0!important;background:var(--v3-ink)!important;color:var(--v3-lime)!important;border:var(--v3-border)!important;box-shadow:4px 4px 0 var(--v3-blue)!important;min-height:44px}
+
+@media (prefers-reduced-motion:reduce){.btn:not([disabled]):active{transform:none}}

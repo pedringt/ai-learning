@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>State, Ask drawer v3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:focus-visible{outline:3px solid #2740D8;outline-offset:2px}
+button:focus-visible{outline-color:#2740D8;box-shadow:0 0 0 5px #D8FF3E}
+input[type=checkbox]:checked{outline:2px solid #14172B}
+a{color:#2740D8;text-underline-offset:3px}a:hover{background:#D8FF3E;color:#14172B}
+button:not([disabled]):hover{filter:brightness(0.94)}
+button:not([disabled]):active{transform:translate(1px,1px)}
+</style>
+
+<div style="position:relative;width:1280px;height:800px;background:#F1F3F0;font-family:'IBM Plex Sans',sans-serif;color:#14172B;overflow:hidden"><div style="position:absolute;inset:0;background:rgba(20,23,43,0.45)"></div>
+<aside role="dialog" aria-label="Ask State" style="position:absolute;right:0;top:0;bottom:0;width:480px;background:#fff;border-left:1.5px solid #14172B;padding:28px;display:flex;flex-direction:column;gap:18px;overflow:auto">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-family:'Archivo',sans-serif;font-weight:800;font-size:28px;letter-spacing:-0.04em">Ask State</h2><span style="font:500 13px 'IBM Plex Mono',monospace">Close ✕</span></div>
+<div style="padding:10px 14px;background:#F1F3F0;border-left:4px solid #2740D8;font-size:14px;line-height:1.5"><b>Asking never changes Current State.</b> Answers are read-only.</div>
+<div><div style="border:1.5px solid #14172B;padding:12px 14px;font-size:15px">What do we know about data retention?</div><div style="font:500 11px 'IBM Plex Mono',monospace;color:#3C4160;margin-top:6px">One question at a time</div></div>
+<div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160">ANSWER</div>
+<div style="border:1.5px solid #14172B;border-left:6px solid #D8FF3E;padding:14px 16px;font-size:16px;line-height:1.6">Retention terms for pilot prompts and outputs are not settled. A vendor described a 30-day deletion window<sup style="font:600 11px 'IBM Plex Mono',monospace;color:#2740D8">[1]</sup>, but Security and Legal have not confirmed it<sup style="font:600 11px 'IBM Plex Mono',monospace;color:#2740D8">[2]</sup>.</div>
+<div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160;border-top:1.5px solid #14172B;padding-top:14px">SOURCES</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;gap:12px;border:1.5px solid #14172B;background:#F1F3F0;padding:12px 14px"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#2740D8">[1]</span><div><div style="font-weight:600;font-size:14px">Vendor email</div><div style="font:500 12px 'IBM Plex Mono',monospace;color:#3C4160;margin-top:3px">Evidence · Sep 1</div></div></div>
+<div style="display:flex;gap:12px;border:1.5px solid #14172B;background:#F1F3F0;padding:12px 14px"><span style="font:600 12px 'IBM Plex Mono',monospace;color:#2740D8">[2]</span><div><div style="font-weight:600;font-size:14px">Security &amp; data</div><div style="font:500 12px 'IBM Plex Mono',monospace;color:#3C4160;margin-top:3px">Current State</div></div></div></div>
+<div style="margin-top:auto;display:flex;gap:10px"><button style="font:600 12px 'IBM Plex Mono',monospace;background:#2740D8;color:#fff;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">Ask another question</button></div></aside></div>
+
+</body>
+</html>

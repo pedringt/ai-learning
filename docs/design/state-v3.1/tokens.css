@@ -1,0 +1,19 @@
+/* State V3.1 design tokens (from mockups) */
+:root{
+  --ink:#14172B; --paper:#F1F3F0; --white:#FFFFFF;
+  --blue:#2740D8;   /* interaction, brand, primary action, nav */
+  --pink:#FF8FB1;   /* needs a person / attention (always with a text label) */
+  --pink-bg:#FFE9F0;
+  --lime:#D8FF3E;   /* treated as true (square markers, highlighter swipe) */
+  --muted:#3C4160;  /* secondary text */
+  --rule:#B7BBC9;   /* decorative dividers only */
+  --font-head:'Archivo',sans-serif;            /* 700/800, tight tracking (-0.04em) */
+  --font-body:'IBM Plex Sans',sans-serif;      /* 400/500/600 */
+  --font-mono:'IBM Plex Mono',monospace;       /* labels, tags, meta */
+  --border:1.5px solid var(--ink);
+}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:focus-visible{box-shadow:0 0 0 5px var(--lime)}
+/* Marker: 9px square, lime fill, 1.5px ink border. Attention marker: same, pink. */
+/* Tags (REVIEW, RE-CHECK, NEEDS RE-CHECK = pink; BLOCKING = ink): mono 11px, uppercase. */
+/* Hard offset shadows (4-8px ink) on raised cards; min tap target 44px. */

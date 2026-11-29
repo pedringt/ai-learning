@@ -65,7 +65,12 @@
     // Layer styles that the context-*.js scripts used to inject at runtime (#450). Must stay after
     // context-tool.css and the inline styles above so the cascade order is unchanged.
     document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-app.css?v=9">');
+    // V3.1 shared tokens and component styles (#729, DEC-035). Last, so it wins the cascade.
+    document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-v3.css?v=1">');
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 </head>
 <body>
   <div class="prototype-productbar"><span class="product-mark" aria-hidden="true">◆</span><button type="button" class="product-name product-home" data-view="overview" aria-label="Return to Workspace">State</button><span class="product-divider" aria-hidden="true">·</span><span class="product-tagline">Maintained project understanding, not reconstructed history.</span><a class="product-case-study" href="https://www.contextswitch.tech/implementation-context" target="_blank" rel="noopener noreferrer">Case study</a></div>

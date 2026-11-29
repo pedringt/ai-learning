@@ -53,8 +53,10 @@ def test_final_feedback_layer_is_loaded_by_real_state_entrypoint():
         assert injected == []
         bg = page.locator(".prototype-productbar").evaluate("e => getComputedStyle(e).backgroundColor")
         border = page.locator(".prototype-productbar").evaluate("e => getComputedStyle(e).borderBottomColor")
-        assert bg == "rgb(251, 252, 253)"
-        assert border == "rgb(216, 225, 235)"
+        # V3.1 (#729, DEC-035): paper product bar with an ink rule (docs/design/state-v3.1/tokens.css).
+        assert page.locator('link[href*="state-v3.css"]').count() == 1
+        assert bg == "rgb(241, 243, 240)"
+        assert border == "rgb(20, 23, 43)"
     finally:
         browser.close(); pw.stop()
 
@@ -121,7 +123,7 @@ def test_add_evidence_modal_uses_neutral_surface_and_blue_action():
         bg = dialog.evaluate("e => getComputedStyle(e).backgroundColor")
         primary = page.locator('[data-action="save-info"]').evaluate("e => getComputedStyle(e).backgroundColor")
         assert bg == "rgb(255, 255, 255)"
-        assert primary == "rgb(23, 105, 232)"
+        assert primary == "rgb(39, 64, 216)"  # V3.1 interaction blue (#729)
     finally:
         browser.close(); pw.stop()
 
