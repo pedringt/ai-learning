@@ -775,3 +775,31 @@ Paige asked for it after seeing a preview on the live site. It reverses #428's "
 
 **How it is built**
 `site-theme.js` (loaded in `<head>` before the stylesheets, so there is no light flash) sets `html[data-theme]` and adds the toggle. `site-dark.css` (last in `<head>`) remaps the colour tokens by hand; `tools/dark_css.py` generates the rest from every colour literal the pages apply, scoped with `:where()` so the light cascade still decides which rule wins. After changing portfolio CSS colours, re-run the generator (`python3 tools/dark_css.py <local server>`; `--check` reports whether it is stale).
+
+### DEC-035 — The V3.1 visual redesign restyles State; the live product model stays (#729)
+
+**Status:** Decided (Paige, Nov 29); not built. Phase 1 (a read-only check of the live app against the V3.1 mockups) is done; each later phase needs Paige's go-ahead.
+**Date:** 2026-11-29
+**Related:** #729, DEC-021, DEC-026, DEC-027
+
+**Decision**
+The V3.1 mockups set the visual direction (calm for authoritative information, interruption where a person must decide; blue = interaction, pink = needs a person, lime = treated as true; Archivo / IBM Plex Sans / IBM Plex Mono). Where a mockup differed from the live app, Paige chose:
+- **Current State reading view:** keep DEC-026 (prose per area, one "N items in this area need a re-check" line). The mockup's one-row-per-statement layout with inline re-check controls is not used.
+- **Desktop navigation:** keep the left sidebar, "Need help?" link and quick tour; the mockup's top tab bar is not used.
+- **Ask:** keep DEC-021's claims with authority labels and the withheld line, restyled; promote "Asking never changes Current State". No inline [n] source numbering.
+- **Phone navigation:** three tabs plus a "More" menu (Notes, History, Settings); keep the floating Ask button and Workspace's Add Evidence button. No fixed bottom bar.
+- **Workspace (behavior change):** three count tiles (Awaiting review, Re-check, Blocking) from the existing counts, and "Next in line" shows 3 rows: 2 Reviews and 1 Blocking Question (replacing the 2-row list where Reviews take every slot).
+- **Settings:** every live section in the new layout; the mockup's "Members" section is dropped (State has no logins).
+- **Notes and Add Evidence:** every live control, filter, status badge and the file upload stays.
+- **Wording:** the Open Items section heading becomes "Needs your attention"; each Review gets a "Your decision" block with a question above its buttons (behavior/copy change). Everything else keeps the live wording ("Show dates", "items", the Open Items intro, "What the evidence says").
+
+**Why**
+The mockups were drawn without every live constraint. Several would have reversed settled decisions (DEC-021, DEC-026), dropped working features, or shown things State does not have (members, per-person History).
+
+**Rejected / deferred**
+- The mockup layouts listed above as not used.
+- Still unapproved product proposals from the bundle: Add Evidence processing / submitted / failure states, the "Submitting does not change Current State" strip, Ask answer categories, any new statement-level metadata.
+- The "Your decision" question for Review kinds beyond the mockup's two (tracking a concern; a proposed addition) is open and comes back to Paige in Phase 4.
+
+**Revisit when**
+A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.
