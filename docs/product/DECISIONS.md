@@ -821,5 +821,11 @@ The buttons, their labels and what they do are unchanged. A Review with no sourc
 - The Current State sub-links and the phone More menu use the same mono labels. The phone's four primary tabs keep the sans font: in mono they need about 373px and don't fit on one row at 375px (found in testing; flagged to Paige).
 - Rejected: square-edged icons (B) and square markers (C).
 
+**Amendment (Paige, Nov 29, staging review feedback).**
+- The Workspace re-check tile keeps the big number 1, because it is the one bundled entry and keeps the tiles adding up to the total and the Open Items badge (DEC-026). Its line now leads with the items: "1 entry · 2 items to re-check". This replaces "One grouped entry covering 2 Current State items due for a re-check."
+- The Open Items intro becomes "Review what State thinks new information means, then decide what it changes, if anything." A tracked-concern Review leaves Current State unchanged, so "decide what happens to Current State" did not fit it. This reverses the Nov 29 choice to keep the live intro.
+- The phone Current State section strip keeps scrolling sideways, with a stronger edge fade: the last 64px fade fully to the background (it was 44px at 25%). This is the same approach as #612, made visible against V3.1's bordered buttons.
+- Fixed with no product change: an older hover rule turned the active sidebar item pale, with white text, while the pointer rested on it.
+
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.

@@ -331,3 +331,17 @@ def test_v31_long_unbroken_text_wraps_instead_of_widening_the_page(width):
         assert max(overflow) <= 1, overflow
     finally:
         browser.close(); pw.stop()
+
+
+def test_v31_active_sidebar_item_stays_blue_while_hovered():
+    """Staging review (Nov 29): an older hover rule turned the active item pale with white text while the pointer
+    rested on it, e.g. right after clicking Current State."""
+    pw, browser, page = _page(1280, 860)
+    try:
+        page.click('.sidebar-nav [data-view="project-overview"]')
+        page.hover('.sidebar-nav .project-nav-toggle')
+        page.wait_for_timeout(200)
+        colours = page.evaluate("() => { const c=getComputedStyle(document.querySelector('.sidebar-nav .project-nav-toggle')); return [c.backgroundColor, c.color]; }")
+        assert colours == ["rgb(39, 64, 216)", "rgb(255, 255, 255)"], colours
+    finally:
+        browser.close(); pw.stop()

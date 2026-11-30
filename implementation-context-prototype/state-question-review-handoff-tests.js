@@ -133,7 +133,7 @@ const renderedOpenItems=openItems.render({
 // state.md #107: short, embedded education copy replaces the older, longer
 // top-of-page explanation -- still appears exactly once, not per-Review.
 check('Open Items keeps the short #107 explanation once at the top of the page',
-  renderedOpenItems.includes('Review what State thinks new information means, then decide what happens to Current State.'));
+  renderedOpenItems.includes('Review what State thinks new information means, then decide what it changes, if anything.'));
 check('Open Items puts the full decision breakdown behind a hover reveal, not inline',
   renderedOpenItems.includes('class="review-help-panel"') && renderedOpenItems.includes('What do these decisions mean?'));
 check('Open Items removes repeated section descriptions and old hierarchy copy',

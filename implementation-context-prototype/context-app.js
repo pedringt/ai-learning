@@ -206,7 +206,7 @@
     const tile=(kind,label,count,line)=>`<li class="attention-tile ${kind}${count?'':' is-zero'}"><span class="attention-tile-label">${label}</span><strong class="attention-tile-count">${count}</strong><span class="attention-tile-line">${line}</span></li>`;
     const tiles=`<ul class="attention-tiles" aria-label="Items that need attention, by kind">${
       tile('review','Awaiting review',reviews.length,'Evidence State has interpreted, waiting on a decision.')
-    }${tile('recheck','Re-check',recheckItems?1:0,recheckItems?`One grouped entry covering ${recheckItems} Current State ${recheckItems===1?'item':'items'} due for a re-check.`:'Current State items past their re-check interval appear here as one entry.')
+    }${tile('recheck','Re-check',recheckItems?1:0,recheckItems?`1 entry · ${recheckItems} ${recheckItems===1?'item':'items'} to re-check`:'Current State items past their re-check interval appear here as one entry.')
     }${tile('blocker','Blocking questions',blockers.length,'Questions that block downstream work until answered.')}</ul>`;
     const legend='<p class="v3-legend" aria-hidden="true"><span class="v3-legend-item is-true">Treated as true</span><span class="v3-legend-item is-attention">Needs attention</span></p>';
     const rowAction=item=>item.kind==='review'?`data-action="open-specific-review" data-review-id="${esc(item.id)}"`:item.kind==='recheck'?'data-action="open-recheck-items"':`data-action="go-open-question" data-question-id="${esc(item.id)}"`;

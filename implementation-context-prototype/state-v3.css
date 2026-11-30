@@ -570,3 +570,12 @@ html body .sidebar-nav .nav-item .nav-count{margin-left:auto!important;font-size
 html body .project-subnav button{font-family:var(--v3-font-mono)!important;font-size:12px!important;padding:8px 12px 8px 14px!important}
 /* Phone: the four primary tabs keep the sans font; in mono they need ~373px and don't fit beside each other at 375px. */
 html body .mobile-subnav button,html body .mobile-more-menu .nav-item{font-family:var(--v3-font-mono)!important;font-weight:500!important}
+
+/* Staging review feedback (Paige, Nov 29). */
+/* #1: the active item stays blue while hovered; state-app.css's body:not(.v88-dark) hover rule used to win. */
+body:not(.v88-dark) .sidebar-nav .nav-item:not(.active):hover{background:var(--v3-white)!important;color:var(--v3-ink)!important}
+body:not(.v88-dark) .sidebar-nav .nav-item.active,body:not(.v88-dark) .sidebar-nav .nav-item.active:hover{background:var(--v3-blue)!important;color:var(--v3-white)!important}
+html body .sidebar-nav .nav-item{transition:none!important}
+/* #2: the phone section strip's fade is visible against bordered buttons (same approach as #612, stronger). */
+.mobile-subnav.has-more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent)!important;mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent)!important}
+@media (max-width:760px){html body .mobile-subnav{margin-right:0!important;padding-right:24px!important}}

@@ -99,7 +99,7 @@ api.renderOverview();html=stub.innerHTML;
 check('the re-check row sits after the Reviews and before blocking questions',
   rowKinds(html).join()==='review,recheck,blocker', rowKinds(html).join());
 check('the re-check tile counts the bundled entry once and names how many items it covers',
-  tileCount(html,'recheck')===1 && html.includes('covering 2 Current State items'), html);
+  tileCount(html,'recheck')===1 && html.includes('1 entry · 2 items to re-check'), html);
 check('the three tiles add up to the header total',
   (tileCount(html,'review')+tileCount(html,'recheck')+tileCount(html,'blocker'))===workspaceTotal(), html);
 
