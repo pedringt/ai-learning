@@ -839,3 +839,29 @@ The buttons, their labels and what they do are unchanged. A Review with no sourc
 
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.
+
+### DEC-036 — A note is always saved when analysis can't run, and resubmitting it is duplicate-safe (#731)
+
+**Status:** Decided (Paige, Nov 30)
+**Date:** 2026-11-30
+**Related:** #731, DEC-001, DEC-006, DEC-009, DEC-014, R-026
+
+**Decision**
+- **Always save the note.** On every Evidence intake route (`POST /api/evidence`, `/api/evidence/upload`, `/api/baseline/evidence` and its upload), the note is stored before anything can refuse it. When analysis can't run (no model provider configured, or State's daily spend cap from DEC-014), the row is kept and marked failed (`processing_status = failed`) the same way a provider failure is, and the error carries its `evidence_id`. The person sees "Saved, but not analyzed" with Retry. No provider returns 503; the daily cap stays 429 with the existing budget message.
+- **Plain message only.** No response shows configuration text such as a missing-key message. Analysis that can't run uses the existing provider-failure message, and the frontend never shows a raw 503 detail that has no `evidence_id`.
+- **Duplicate-safe resubmits.** The browser sends an idempotency key with each submission and reuses it when the same note (or file) is submitted again before one succeeds, for example after a client timeout or "Couldn't analyze". The key is stored with the Evidence (migration 027, unique per project). A key already stored returns that Evidence and its current status instead of a second row, and doesn't analyze it again. A submission with no key behaves as before.
+
+**Unchanged**
+- DEC-001: saving a note never changes Current State.
+- DEC-006 governs Review, not intake.
+- DEC-009: nothing retries automatically. A replayed key returns the saved row's status (a failed note stays failed until the person presses Retry).
+- DEC-014's cap still refuses Ask, Retry and Baseline finish before any model work. The intake routes now check it after saving.
+
+**Why**
+Before this, a note was lost when no provider was configured or the daily cap was reached, the person saw raw configuration text or a bare 500, and resubmitting after a timeout created a second row. Keeping the note matches Evidence immutability and the async Baseline path, which already stored first.
+
+**Risk**
+Unanalyzed notes can accumulate: with no key or no budget, every note is saved as failed and Retry keeps failing. A failed note gets no consequentiality check until it's retried, so a consequential note can sit in Evidence without becoming a Review (R-026). Demo visitors may see more "not analyzed" notes.
+
+**Revisit when**
+Unanalyzed notes pile up in practice, or the Add Evidence states from the V3.1 bundle (DEC-035, deferred) are designed.
