@@ -6,7 +6,22 @@ _Last updated: November 30, 2026, Pacific time. One dated current-state section,
 
 ## Current state (Nov 30, 2026)
 
-- **Latest release:** `main` is `758283a` (PR #739, merged Nov 30), the **Nov 30 bug batch**:
+- **Latest release:** `main` is `2eac77b` (PR #752, merged Nov 30), the **Nov 30 production-review batch**. These are Paige's triage decisions on an outside review of production, recorded as a DEC-035 amendment:
+  - #741: small headings get their word gaps back.
+  - #742: Workspace has no stage line.
+  - #743: the bulk-bar note about concerns.
+  - #746: Slack channels show only while Slack is connected.
+  - #747: 44px phone tap areas.
+  - #748: sentence-case source labels.
+  - #749: the view heading is the h1, plus per-view tab titles, a skip link and favicon.ico.
+  - #750: the Ask Blockers card lists up to 3 Questions.
+  - #751: Add Evidence submit is disabled until there is a note.
+  - #732: at 1024px and below, the Ask button hides while scrolling down.
+
+  Checks: qa-fast 1781 passed, Deep QA 17/17 (run 46521812480), both Vercel projects deployed, `state-api` `/health` verified at `2eac77b`, and a read-only live smoke test. There was no schema change and no backup.
+
+  Open from the review: #744 (Settings loading, couldn't reproduce) and #745 (project renaming), both in Backlog. The Slack channel PATCH endpoint has no auth (noted on #746; awaits Paige's risk call). Next: the paid State eval rerun for Project Health.
+- **Previous release:** `758283a` (PR #739, merged Nov 30), the **Nov 30 bug batch**:
   - #723: a different question replaces one still loading.
   - #716: "the <Name> folks/team…" names the other project.
   - #717: re-check synonyms.
@@ -16,7 +31,7 @@ _Last updated: November 30, 2026, Pacific time. One dated current-state section,
   - #721: portfolio contrast, the /state-evals header and meta, the tracing credit line, and /state-testing-debugging redirected to /debugging-ai-systems.
 
   Checks: staging Deep QA 17/17 and qa-fast 1781 passed. After the merge, both Vercel projects deployed and `state-api` `/health` was verified at `758283a`. Backup taken first: `state-pre-027.db`. Follow-up: #738.
-- **Previous release:** `642fc18` (PR #737, merged Nov 30) shipped the **State V3.1 visual redesign** (#729, DEC-035 and its Nov 29–30 amendments):
+- **Release before that:** `642fc18` (PR #737, merged Nov 30) shipped the **State V3.1 visual redesign** (#729, DEC-035 and its Nov 29–30 amendments):
   - New tokens and fonts across every screen.
   - Workspace count tiles with "Next in line".
   - The Current State restyle, keeping DEC-026's reading view.
@@ -43,7 +58,7 @@ _Last updated: November 30, 2026, Pacific time. One dated current-state section,
 - **Release checks:** `make qa-fast` (free, no model calls) and `make qa-release` (paid on model-sensitive changes). Deep QA on staging is the browser gate. CI runs on Linux: check its result after every staging push, because two V3.1 tests passed on macOS and failed there.
 - **Open from V3.1 (Backlog unless noted):**
   - #731 (closed): the bundle's Add Evidence states are still to be designed; there is no card for them yet.
-  - #732: phone and tablet Ask placement.
+  - #732: phone and tablet Ask placement (released in #752: hides on scroll down).
   - #733: Ask answer categories.
   - #734: Current State item metadata.
   - #735: Current State prose scanning.
