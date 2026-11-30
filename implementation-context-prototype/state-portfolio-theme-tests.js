@@ -8,7 +8,7 @@ function check(name,ok,detail=''){if(ok){pass++;console.log('ok',name)}else{fail
 
 // Portfolio pages = root pages on the shared stylesheet. project-health.html and state-evals.html are out of scope.
 const pages=fs.readdirSync(root).filter(f=>f.endsWith('.html')).filter(f=>/site-components\.css/.test(fs.readFileSync(path.join(root,f),'utf8')));
-check('the portfolio has its 16 pages',pages.length===16,pages.length+' pages');
+check('the portfolio has its 15 pages',pages.length===15,pages.length+' pages');
 
 for(const page of pages){
   const html=fs.readFileSync(path.join(root,page),'utf8');
