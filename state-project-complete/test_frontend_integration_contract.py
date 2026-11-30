@@ -159,10 +159,12 @@ def test_open_items_action_count_includes_reviews_blockers_and_one_recheck_entry
     # workspaceAttentionHtml()'s own comment and
     # state-attention-breakdown-tests.js for the regression this guards.
     assert "more in Open Items" not in OPEN_ITEMS_VIEW_JS
-    assert "const shownReviews=" in JS and "const shownBlockers=" in JS, (
-        "the attention breakdown must describe what's actually rendered in "
-        "items, not the uncapped reviews/blockers totals"
+    # V3.1 (#729, DEC-035): the breakdown line became three count tiles with the full totals, and the rows are
+    # labelled "Next in line", so a shorter row list is never presented as the total.
+    assert "attention-tile" in JS and ">Next in line<" in JS, (
+        "the attention banner must give full totals in tiles and label the rows as the next ones, not the whole"
     )
+    assert "const shownReviews=" not in JS
 
 
 def test_provider_failure_retry_reuses_saved_evidence():

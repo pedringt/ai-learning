@@ -189,30 +189,29 @@
     const blockers=openQuestions().filter(q=>q.blocking);
     const recheckItems=PROJECT_VIEW.recheckCount(state.data.knowledge||[]);
     const items=[];
-    reviews.slice(0,2).forEach(r=>items.push({kind:'review',id:r.id,label:'Review',title:r.summary||r.title,detail:r.whyConsequential||r.proposed||'New evidence may change Current State.'}));
-    // Same order as Open Items: the re-check entry sits after the Reviews, before blocking Questions.
-    if(items.length<2&&recheckItems) items.push({kind:'recheck',label:'Re-check',title:`${recheckItems} Current State ${recheckItems===1?'item needs':'items need'} a re-check`,detail:'Review in Current State.'});
-    if(items.length<2) blockers.slice(0,2-items.length).forEach(q=>items.push({kind:'blocker',id:q.id,label:'Blocking question',title:q.text,detail:q.blocks?`Blocks ${q.blocks}`:'A concrete dependency is waiting on this answer.'}));
+    // V3.1 (#729, DEC-035): "Next in line" shows up to 3 rows, and one row is kept for a blocking Question when
+    // there is one (2 Reviews + 1 Blocking on Northstar). Other slots follow the Open Items order: Reviews, the
+    // re-check entry, then blocking Questions.
+    const ROWS=3, keepForBlocker=blockers.length?1:0;
+    reviews.slice(0,ROWS-keepForBlocker).forEach(r=>items.push({kind:'review',id:r.id,label:'Review',title:r.summary||r.title,detail:r.whyConsequential||r.proposed||'New evidence may change Current State.'}));
+    if(items.length<ROWS-keepForBlocker&&recheckItems) items.push({kind:'recheck',label:'Re-check',title:`${recheckItems} Current State ${recheckItems===1?'item needs':'items need'} a re-check`,detail:'Review in Current State.'});
+    blockers.slice(0,ROWS-items.length).forEach(q=>items.push({kind:'blocker',id:q.id,label:'Blocking question',title:q.text,detail:q.blocks?`Blocks ${q.blocks}`:'A concrete dependency is waiting on this answer.'}));
     const total=reviews.length+(recheckItems?1:0)+blockers.length;
     if(!items.length){
       return `<section class="workspace-attention is-clear"><div class="workspace-attention-head"><div><span class="attention-head-icon mock-icon">${workspaceIcon('alert')}</span><span class="eyebrow">Needs your attention</span><h3>You're caught up</h3><p>Nothing currently needs a decision and no questions are blocking progress.</p></div><button class="text-button" data-view="open-items">Open Items →</button></div></section>`;
     }
-    // Describe exactly what's rendered in `items` below, never the uncapped
-    // reviews/blockers totals -- those can outnumber the 2 row slots, and a
-    // breakdown claiming "3 blocking questions" while only 1 (or 0) blocker
-    // row actually renders is the exact silent mismatch this guards against.
-    const shownReviews=items.filter(i=>i.kind==='review').length;
-    const shownBlockers=items.filter(i=>i.kind==='blocker').length;
-    const shownRecheck=items.some(i=>i.kind==='recheck');
-    const hiddenCount=total-items.length;
-    const breakdownParts=[];
-    if(shownReviews) breakdownParts.push(`${shownReviews} review${shownReviews===1?'':'s'}`);
-    if(shownRecheck) breakdownParts.push('1 re-check');
-    if(shownBlockers) breakdownParts.push(`${shownBlockers} blocking question${shownBlockers===1?'':'s'}`);
-    if(hiddenCount>0) breakdownParts.push(`+${hiddenCount} more in Open Items`);
+    // V3.1 (#729, DEC-035): three count tiles give the full totals (the same numbers as the Open Items badge), and
+    // the rows below are labelled "Next in line", so a row list shorter than the totals is never read as the whole.
+    // The 2026-09-07 bug this replaces: a breakdown line that claimed totals the rows did not show.
+    const tile=(kind,label,count,line)=>`<li class="attention-tile ${kind}"><span class="attention-tile-label">${label}</span><strong class="attention-tile-count">${count}</strong><span class="attention-tile-line">${line}</span></li>`;
+    const tiles=`<ul class="attention-tiles" aria-label="Items that need attention, by kind">${
+      tile('review','Awaiting review',reviews.length,'Evidence State has interpreted, waiting on a decision.')
+    }${tile('recheck','Re-check',recheckItems?1:0,recheckItems?`One grouped entry covering ${recheckItems} Current State ${recheckItems===1?'item':'items'} due for a re-check.`:'Current State items past their re-check interval appear here as one entry.')
+    }${tile('blocker','Blocking questions',blockers.length,'Questions that block downstream work until answered.')}</ul>`;
+    const legend='<p class="v3-legend" aria-hidden="true"><span class="v3-legend-item is-true">Treated as true</span><span class="v3-legend-item is-attention">Needs attention</span></p>';
     const rowAction=item=>item.kind==='review'?`data-action="open-specific-review" data-review-id="${esc(item.id)}"`:item.kind==='recheck'?'data-action="open-recheck-items"':`data-action="go-open-question" data-question-id="${esc(item.id)}"`;
     const rows=items.map(item=>`<button class="attention-item ${item.kind}" ${rowAction(item)}><span class="attention-item-copy"><span class="attention-row-icon ${item.kind==='blocker'?'blocker':'review'} mock-icon">${workspaceIcon(item.kind==='blocker'?'question':'review')}</span><span class="attention-kind">${esc(item.label)}</span><strong>${esc(item.title)}</strong><span>${esc(item.detail)}</span></span><span class="attention-arrow" aria-hidden="true">→</span><span class="attention-kind">${esc(item.label)}</span></button>`).join('');
-    return `<section class="workspace-attention"><div class="workspace-attention-head"><div><span class="attention-head-icon mock-icon">${workspaceIcon('alert')}</span><span class="eyebrow">Needs your attention</span><h3>${total===1?'1 item is waiting on you':`${total} items are waiting on you`}</h3><p class="attention-intro-text">${esc(breakdownParts.join(' · '))}</p></div><button class="text-button" data-view="open-items">Open Items →</button></div><div class="attention-list">${rows}</div></section>`;
+    return `<section class="workspace-attention"><div class="workspace-attention-head"><div><span class="attention-head-icon mock-icon">${workspaceIcon('alert')}</span><span class="eyebrow">Needs your attention</span><h3>${total===1?'1 item is waiting on you':`${total} items are waiting on you`}</h3></div><button class="text-button" data-view="open-items">Open Items →</button></div>${tiles}${legend}<h4 class="attention-next-head">Next in line</h4><div class="attention-list">${rows}</div></section>`;
   }
   // Answers "What actually changed?" -- up to 3 meaningful recent decisions,
   // led by the substance of the change (history's `after` text), not a

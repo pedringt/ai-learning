@@ -47,7 +47,8 @@ ATTENTION_JS = """() => {
   const a = document.querySelector('.workspace-attention');
   return a ? {
     title: a.querySelector('h3')?.textContent || '',
-    line: a.querySelector('.attention-intro-text')?.textContent || '',
+    // V3.1 (#729, DEC-035): the count tiles replaced the breakdown line; they must not be rewritten after Evidence.
+    line: a.querySelector('.attention-tiles')?.textContent || '',
     rows: a.querySelectorAll('.attention-item').length,
   } : null;
 }"""
@@ -79,7 +80,8 @@ def test_attention_line_stays_capped_after_evidence(tmp_path, note):
                 page.wait_for_function("document.querySelectorAll('.workspace-attention .attention-item').length > 0")
                 page.wait_for_timeout(500)
                 before = page.evaluate(ATTENTION_JS)
-                assert "more in Open Items" in before["line"], before
+                assert "Awaiting review" in before["line"] and "Blocking questions" in before["line"], before
+                assert before["rows"] == 3, before  # 2 Reviews + 1 blocking Question on Northstar (DEC-035)
 
                 page.click(".overview-add")
                 page.locator("#dialogBody textarea").first.fill(note)
