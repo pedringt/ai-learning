@@ -12,6 +12,94 @@
   const BASELINE_POLL_MAX_MS = 300000;
   let baselinePollGeneration = 0;
 
+  // #731 / DEC-036: the plain message every provider failure already uses. A 503 without an evidence_id never
+  // shows its raw detail (it could be configuration text from an older backend).
+  const ANALYSIS_FAILED_MESSAGE = 'The analysis service could not complete this request. Please try again.';
+
+  // #731 / DEC-036: duplicate-safe resubmission. Each distinct submission (project, source type, and the note's
+  // text or the file's name/size/date) gets one idempotency key, kept until that submission succeeds. Resubmitting
+  // the same note after a timeout or "Couldn't analyze" sends the same key, so the API returns the Evidence it
+  // already saved instead of adding a second row. Keys are kept in sessionStorage (a hash of the submission,
+  // never its text) so they survive the refresh the timeout message asks for; storage errors fall back to memory.
+  const IDEMPOTENCY_STORE = 'state.evidenceIdempotency.v1';
+  const IDEMPOTENCY_MAX_ENTRIES = 50;
+  const IDEMPOTENCY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  let memoryKeys = {};
+
+  function hashText(text) {
+    // cyrb53: a fast, stable 53-bit string hash; this only needs to tell submissions apart, not secure them.
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + ':' + text.length.toString(36);
+  }
+
+  function newIdempotencyKey() {
+    try { if (window.crypto?.randomUUID) return window.crypto.randomUUID(); } catch (_) { /* fall through */ }
+    return `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  }
+
+  function readKeys() {
+    try {
+      const raw = window.sessionStorage?.getItem(IDEMPOTENCY_STORE);
+      if (raw) return JSON.parse(raw) || {};
+    } catch (_) { /* storage unavailable: memory only */ }
+    return {...memoryKeys};
+  }
+
+  function writeKeys(keys) {
+    const now = Date.now();
+    const kept = Object.entries(keys)
+      .filter(([, entry]) => entry && now - (entry.at || 0) < IDEMPOTENCY_MAX_AGE_MS)
+      .sort((a, b) => (b[1].at || 0) - (a[1].at || 0))
+      .slice(0, IDEMPOTENCY_MAX_ENTRIES);
+    memoryKeys = Object.fromEntries(kept);
+    try { window.sessionStorage?.setItem(IDEMPOTENCY_STORE, JSON.stringify(memoryKeys)); } catch (_) { /* memory only */ }
+  }
+
+  function submissionIdentity(parts) {
+    return hashText([currentProjectId(), ...parts].map(part => String(part ?? '')).join('\u0000'));
+  }
+
+  function idempotencyKeyFor(identity) {
+    const keys = readKeys();
+    const existing = keys[identity];
+    if (existing?.key) return existing.key;
+    const key = newIdempotencyKey();
+    keys[identity] = {key, at: Date.now()};
+    writeKeys(keys);
+    return key;
+  }
+
+  function settleIdempotencyKey(identity) {
+    const keys = readKeys();
+    if (!(identity in keys)) return;
+    delete keys[identity];
+    writeKeys(keys);
+  }
+
+  // An older backend refuses the unknown field with a 422 validation list; resend once without it (as Ask does
+  // for client_date), so a frontend deployed first keeps working.
+  function rejectedIdempotencyField(error) {
+    const detail = error?.payload?.detail;
+    return error?.status === 422 && Array.isArray(detail)
+      && detail.some(item => Array.isArray(item?.loc) && item.loc.includes('idempotency_key'));
+  }
+
+  // Runs one submission with its key; the key is dropped only after the submission succeeds, so any failure
+  // (timeout, network error, "Saved, but not analyzed") leaves it in place for a resubmit.
+  async function withIdempotencyKey(identity, send) {
+    const key = idempotencyKeyFor(identity);
+    const payload = await send(key);
+    settleIdempotencyKey(identity);
+    return payload;
+  }
+
   function currentProjectId() {
     return document.getElementById('projectSwitcher')?.dataset?.projectId || '';
   }
@@ -51,7 +139,8 @@
     if (!response.ok) {
       if (prior.noteProjectUnavailable?.(payload)) throw prior.projectUnavailableError(payload.detail.project_id);
       const detail = payload?.detail;
-      const message = detail?.error_details?.error_message || detail?.code || (typeof detail === 'string' ? detail : null) || `API error ${response.status}`;
+      let message = detail?.error_details?.error_message || detail?.code || (typeof detail === 'string' ? detail : null) || `API error ${response.status}`;
+      if (response.status === 503 && !detail?.evidence_id && !detail?.error_details?.error_message) message = ANALYSIS_FAILED_MESSAGE;
       const error = new Error(message);
       error.status = response.status;
       error.payload = payload;
@@ -112,43 +201,57 @@
     return payload;
   }
 
-  async function submitEvidence(content, sourceType = 'manual_note') {
-    if (baselineIsActive()) {
-      try {
-        const payload = await request('/api/baseline/evidence', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({content, source_type: sourceType}),
-        }, BASELINE_ACK_TIMEOUT_MS);
-        return afterBaselineAck(payload);
-      } catch (error) {
-        if (!isBaselineRouteMismatch(error)) throw error;
-      }
-    }
-    return request('/api/evidence', {
+  async function postJsonEvidence(path, content, sourceType, key, timeoutMs) {
+    const send = withKey => request(path, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({content, source_type: sourceType}),
+      body: JSON.stringify({content, source_type: sourceType, ...(withKey ? {idempotency_key: key} : {})}),
+    }, timeoutMs);
+    try {
+      return await send(true);
+    } catch (error) {
+      if (!rejectedIdempotencyField(error)) throw error;
+      return send(false);
+    }
+  }
+
+  async function submitEvidence(content, sourceType = 'manual_note') {
+    return withIdempotencyKey(submissionIdentity(['text', sourceType, content]), async key => {
+      if (baselineIsActive()) {
+        try {
+          const payload = await postJsonEvidence('/api/baseline/evidence', content, sourceType, key, BASELINE_ACK_TIMEOUT_MS);
+          return afterBaselineAck(payload);
+        } catch (error) {
+          if (!isBaselineRouteMismatch(error)) throw error;
+        }
+      }
+      return postJsonEvidence('/api/evidence', content, sourceType, key);
     });
   }
 
   async function uploadEvidence(file) {
-    if (baselineIsActive()) {
-      const baselineBody = new FormData();
-      baselineBody.append('file', file);
-      try {
-        const payload = await request('/api/baseline/evidence/upload', {
-          method: 'POST',
-          body: baselineBody,
-        }, BASELINE_ACK_TIMEOUT_MS);
-        return afterBaselineAck(payload);
-      } catch (error) {
-        if (!isBaselineRouteMismatch(error)) throw error;
+    // Form fields the backend doesn't declare are ignored, so an older backend needs no fallback here.
+    const identity = submissionIdentity(['file', file?.name, file?.size, file?.lastModified]);
+    return withIdempotencyKey(identity, async key => {
+      if (baselineIsActive()) {
+        const baselineBody = new FormData();
+        baselineBody.append('file', file);
+        baselineBody.append('idempotency_key', key);
+        try {
+          const payload = await request('/api/baseline/evidence/upload', {
+            method: 'POST',
+            body: baselineBody,
+          }, BASELINE_ACK_TIMEOUT_MS);
+          return afterBaselineAck(payload);
+        } catch (error) {
+          if (!isBaselineRouteMismatch(error)) throw error;
+        }
       }
-    }
-    const body = new FormData();
-    body.append('file', file);
-    return request('/api/evidence/upload', {method: 'POST', body});
+      const body = new FormData();
+      body.append('file', file);
+      body.append('idempotency_key', key);
+      return request('/api/evidence/upload', {method: 'POST', body});
+    });
   }
 
   function retryEvidenceAnalysis(evidenceId) {
@@ -168,5 +271,7 @@
     BASELINE_POLL_INTERVAL_MS,
     BASELINE_POLL_MAX_MS,
     baselineIsActive,
+    ANALYSIS_FAILED_MESSAGE,
+    submissionIdentity,
   });
 })();

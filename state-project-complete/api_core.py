@@ -18,7 +18,7 @@ import secrets
 import uuid
 import time
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.responses import RedirectResponse, StreamingResponse
@@ -33,6 +33,11 @@ from project_scope import ProjectUnavailableError, project_unavailable_http, sco
 from product_analytics import ProductEventInput, _insert_event, review_conflict_kind
 from spend_guard import AI_BUDGET_MESSAGE, DailySpendCapReached, check_daily_budget, is_ai_budget_exhausted
 from extension_points import ExtensionPoint
+from evidence_intake import (
+    IDEMPOTENCY_KEY_MAX_LENGTH, clean_idempotency_key, failed_analysis_exception,
+    latest_interpretation_record_id, linked_review_ids, not_analyzed_exception, record_analysis_not_run,
+    store_evidence,
+)
 from interpretation_pipeline_integrated import InterpretationProvider, new_id
 from interpretation_pipeline_integrated import process_evidence as _pipeline_process_evidence
 from openai_provider import OpenAIProvider
@@ -446,13 +451,19 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
         r"^/api/(ask|ask/stream|evidence|evidence/upload|evidence/[^/]+/reanalyze|"
         r"baseline/evidence|baseline/evidence/upload|baseline/finish)$"
     )
+    # #731 / DEC-036: Evidence intake routes save the note first and check the cap themselves, so a capped
+    # submission is kept as "Saved, but not analyzed" (429 with its evidence_id) instead of being refused here.
+    _INTAKE_ROUTES = re.compile(r"^/api/(evidence|evidence/upload|baseline/evidence|baseline/evidence/upload)$")
 
     @app.middleware("http")
     async def daily_spend_cap_middleware(request: Request, call_next):
         if request.method == "POST" and _MODEL_CALL_ROUTES.match(request.url.path):
+            enforce_cap = not _INTAKE_ROUTES.match(request.url.path)
+
             def check_budget() -> None:
                 with get_connection() as connection:
-                    check_daily_budget(connection)
+                    if enforce_cap:
+                        check_daily_budget(connection)
             try:
                 await run_in_threadpool(check_budget)
             except DailySpendCapReached as exc:
@@ -625,54 +636,58 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
                 raise HTTPException(status_code=404, detail="Draft note not found") from exc
             return {"draft_id": draft_id, "status": "deleted"}
 
-    def _submit_evidence(request: Request, content: str, source_type: str, source_name: str | None = None) -> dict:
+    def _submit_evidence(
+        request: Request,
+        content: str,
+        source_type: str,
+        source_name: str | None = None,
+        *,
+        idempotency_key: str | None = None,
+        response: Response | None = None,
+    ) -> dict:
         """Insert one Evidence row and run it through the normal interpretation
         pipeline. Shared by the manual-paste and file-upload intake paths so
         an upload gets the exact same authority/consequentiality treatment as
         typed Evidence -- see interpret_evidence and upload_evidence below.
+
+        #731 / DEC-036: the note is saved before anything else can refuse it. When analysis cannot run (no
+        provider, or State's daily spend cap) the saved row is marked failed and the error carries its
+        evidence_id, so the person sees "Saved, but not analyzed" with Retry. A repeated idempotency key
+        returns the Evidence already stored under it, with its current status, and inserts nothing.
         """
-        evidence_id = new_id("evidence")
-        selected_provider = request.app.state.provider
-        if selected_provider is None:
-            try:
-                selected_provider = _provider_from_env(settings)
-            except RuntimeError as exc:
-                raise HTTPException(status_code=503, detail=str(exc)) from exc
+        idempotency_key = clean_idempotency_key(idempotency_key)
         with get_connection() as connection:
-            connection.execute(
-                "INSERT INTO evidence(id, content, source_type, source_name, project_id) VALUES (?, ?, ?, ?, ?)",
-                (evidence_id, content, source_type, source_name, connection.project_id),
+            evidence_id, created = store_evidence(
+                connection, project_id=connection.project_id, content=content, source_type=source_type,
+                source_name=source_name, idempotency_key=idempotency_key,
             )
-            connection.commit()
+            if not created:
+                if response is not None:
+                    response.status_code = 200
+                return _existing_evidence_result(connection, evidence_id)
+
+            # The cap is checked first, as the middleware did before #731, so a capped day reads as the budget.
+            try:
+                check_daily_budget(connection)
+            except DailySpendCapReached:
+                record_id = record_analysis_not_run(connection, evidence_id, budget=True)
+                raise not_analyzed_exception(evidence_id, record_id, budget=True) from None
+            selected_provider = request.app.state.provider
+            if selected_provider is None:
+                try:
+                    selected_provider = _provider_from_env(settings)
+                except RuntimeError:
+                    # The reason (for example a missing key) is configuration; it is logged, never returned.
+                    logger.warning("Evidence %s saved but not analyzed: no model provider is available", evidence_id,
+                                   exc_info=True)
+                    record_id = record_analysis_not_run(connection, evidence_id)
+                    raise not_analyzed_exception(evidence_id, record_id) from None
+
             result = process_evidence(connection, evidence_id=evidence_id, provider=selected_provider)
             reviews = list_reviews(connection, "open")
             created_reviews = [item for item in reviews if item["id"] in result.review_ids]
             if result.processing_status == "failed":
-                record = connection.execute(
-                    "SELECT error_code, structured_result FROM interpretation_records WHERE id=?", (result.interpretation_record_id,)
-                ).fetchone()
-                error_code = record["error_code"]
-                error_details = None
-                try:
-                    error_details = json.loads(record["structured_result"]) if record["structured_result"] else None
-                except (json.JSONDecodeError, TypeError):
-                    pass
-                # Contract/semantic failures are client-visible 422s; provider
-                # transport/timeouts/refusals are service failures and should
-                # not masquerade as invalid Evidence.
-                status_code = 503 if error_code == "provider_error" else 422
-                public_error_details = error_details
-                if error_code == "provider_error":
-                    public_error_details = {
-                        "error_message": AI_BUDGET_MESSAGE if is_ai_budget_exhausted(record["structured_result"])
-                        else "The analysis service could not complete this request. Please try again."
-                    }
-                raise HTTPException(status_code=status_code, detail={
-                    "code": error_code,
-                    "evidence_id": evidence_id,
-                    "interpretation_record_id": result.interpretation_record_id,
-                    "error_details": public_error_details,
-                })
+                raise failed_analysis_exception(connection, evidence_id, result.interpretation_record_id)
             return {
                 "evidence_id": evidence_id,
                 "interpretation_record_id": result.interpretation_record_id,
@@ -680,9 +695,32 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
                 "reviews": created_reviews,
             }
 
+    def _existing_evidence_result(connection, evidence_id: str) -> dict:
+        """#731: a resubmission with a known idempotency key gets the first submission's outcome back."""
+        row = connection.execute(
+            "SELECT processing_status FROM evidence WHERE id=? AND project_id=?", (evidence_id, connection.project_id)
+        ).fetchone()
+        status = row["processing_status"] if row is not None else "pending"
+        record_id = latest_interpretation_record_id(connection, evidence_id)
+        if status == "failed":
+            raise failed_analysis_exception(connection, evidence_id, record_id)
+        linked = linked_review_ids(connection, evidence_id) if status == "processed" else set()
+        reviews = [item for item in list_reviews(connection, "open") if item["id"] in linked] if linked else []
+        return {
+            "evidence_id": evidence_id,
+            "interpretation_record_id": record_id if status == "processed" else None,
+            # Same vocabulary as a fresh submission's response (the interpretation outcome, not the column).
+            "processing_status": "succeeded" if status == "processed" else status,
+            "reviews": reviews,
+            "idempotent_replay": True,
+        }
+
     @app.post("/api/evidence", status_code=201)
-    def interpret_evidence(payload: EvidenceInput, request: Request) -> dict:
-        return _submit_evidence(request, payload.content.strip(), payload.source_type)
+    def interpret_evidence(payload: EvidenceInput, request: Request, response: Response) -> dict:
+        return _submit_evidence(
+            request, payload.content.strip(), payload.source_type,
+            idempotency_key=payload.idempotency_key, response=response,
+        )
 
     # Issue #140: the simplest reliable upload set -- plain text and Markdown,
     # matching what the product goal called for first. docx/pdf extraction
@@ -694,7 +732,12 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
     # extraction approach and failure modes; adding them unexamined would
     # risk silently-bad Evidence rather than a clear "not supported" error.
     @app.post("/api/evidence/upload", status_code=201)
-    async def upload_evidence(request: Request, file: UploadFile = File(...)) -> dict:
+    async def upload_evidence(
+        request: Request,
+        response: Response,
+        file: UploadFile = File(...),
+        idempotency_key: str | None = Form(default=None, max_length=IDEMPOTENCY_KEY_MAX_LENGTH),
+    ) -> dict:
         filename = (file.filename or "").strip()
         extension = filename[filename.rfind("."):].lower() if "." in filename else ""
         if extension not in _UPLOAD_EXTENSIONS:
@@ -725,7 +768,12 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
             )
         if len(content) > 100_000:
             content = content[:100_000]
-        return await run_in_threadpool(_submit_evidence, request, content, "uploaded_note", source_name=filename or None)
+        return await run_in_threadpool(
+            lambda: _submit_evidence(
+                request, content, "uploaded_note", source_name=filename or None,
+                idempotency_key=idempotency_key, response=response,
+            )
+        )
 
     def _reanalyze(request: Request, evidence_id: str, *, user_requested_maintenance: bool = False, failure_message: str) -> dict:
         selected_provider = request.app.state.provider
@@ -733,8 +781,15 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
             try:
                 selected_provider = _provider_from_env(settings)
                 request.app.state.provider = selected_provider
-            except RuntimeError as exc:
-                raise HTTPException(status_code=503, detail=str(exc)) from exc
+            except RuntimeError:
+                # #731: never return configuration text (for example a missing-key message) to the browser.
+                logger.warning("Reanalysis of %s refused: no model provider is available", evidence_id, exc_info=True)
+                raise HTTPException(status_code=503, detail={
+                    "code": "provider_error",
+                    "evidence_id": evidence_id,
+                    "interpretation_record_id": None,
+                    "error_details": {"error_message": failure_message},
+                }) from None
         with get_connection() as connection:
             # Blank-project bug report (2026-09-15) pattern repeated: this
             # existence check used to be unscoped by project, so an

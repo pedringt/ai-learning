@@ -10,6 +10,8 @@ class EvidenceInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     content: str = Field(min_length=1, max_length=100_000)
     source_type: str = Field(default="manual_note", min_length=1, max_length=80)
+    # #731 / DEC-036: client key that makes resubmitting the same note duplicate-safe.
+    idempotency_key: str | None = Field(default=None, max_length=200)
 
     @field_validator("content")
     @classmethod

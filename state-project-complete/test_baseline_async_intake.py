@@ -62,13 +62,15 @@ class BaselineAsyncIntakeTests(unittest.TestCase):
 
     def test_pending_evidence_is_saved_before_analysis_and_blocks_confirmation(self):
         content = "State is a project-understanding prototype."
-        evidence_id = _store_pending_evidence(
+        # #731: the helper now also reports whether it inserted a row (False for a repeated idempotency key).
+        evidence_id, created = _store_pending_evidence(
             self.settings,
             self.project["id"],
             content,
             "manual_note",
             None,
         )
+        self.assertTrue(created)
 
         connection = connect(self.settings.connection_url())
         try:

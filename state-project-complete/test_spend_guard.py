@@ -96,11 +96,22 @@ class SpendCapApiTests(unittest.TestCase):
 
     def test_model_routes_return_429_with_a_readable_message_once_capped(self) -> None:
         self._spend(60)
-        for path, body in (("/api/ask", {"query": "Are we ready?"}), ("/api/evidence", {"content": "x", "source_type": "manual_note"})):
-            response = self.client.post(path, json=body, headers={"Origin": "http://localhost:8000"})
-            self.assertEqual(response.status_code, 429, path)
-            self.assertEqual(response.json()["detail"], CAP_REACHED_MESSAGE)
-            self.assertEqual(response.headers.get("access-control-allow-origin"), "http://localhost:8000")
+        response = self.client.post("/api/ask", json={"query": "Are we ready?"}, headers={"Origin": "http://localhost:8000"})
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json()["detail"], CAP_REACHED_MESSAGE)
+        self.assertEqual(response.headers.get("access-control-allow-origin"), "http://localhost:8000")
+        # #731 / DEC-036: Evidence is no longer refused before the route. The note is saved, marked failed, and
+        # the 429 carries its evidence_id with the same budget message (shown as "Saved, but not analyzed").
+        response = self.client.post("/api/evidence", json={"content": "x", "source_type": "manual_note"},
+                                    headers={"Origin": "http://localhost:8000"})
+        self.assertEqual(response.status_code, 429)
+        detail = response.json()["detail"]
+        self.assertEqual(detail["code"], "daily_spend_cap")
+        self.assertEqual(detail["error_details"]["error_message"], CAP_REACHED_MESSAGE)
+        self.assertEqual(response.headers.get("access-control-allow-origin"), "http://localhost:8000")
+        with sqlite3.connect(self.db_path) as connection:
+            row = connection.execute("SELECT processing_status FROM evidence WHERE id=?", (detail["evidence_id"],)).fetchone()
+        self.assertEqual(row, ("failed",))
 
     def test_reads_and_non_model_writes_keep_working_when_capped(self) -> None:
         self._spend(60)

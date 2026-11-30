@@ -15,7 +15,8 @@ check('evidence resilience loads before context-app',index.indexOf('context-evid
 check('Baseline module replaces the three layers',index.includes("'context-baseline.js'")&&!index.includes('context-baseline-polish.js')&&!index.includes('context-baseline-setup.js'));
 check('long synchronous Evidence fallback keeps a two-minute client window',evidence.includes('LONG_EVIDENCE_TIMEOUT_MS = 120000'));
 check('baseline paste and upload use fast-ack routes',evidence.includes("'/api/baseline/evidence'")&&evidence.includes("'/api/baseline/evidence/upload'"));
-check('ordinary synchronous paste and upload remain fallback routes',evidence.includes("request('/api/evidence'")&&evidence.includes("request('/api/evidence/upload'"));
+// #731: the paste route now goes through postJsonEvidence (it adds the idempotency key and the older-backend fallback).
+check('ordinary synchronous paste and upload remain fallback routes',evidence.includes("postJsonEvidence('/api/evidence'")&&evidence.includes("request('/api/evidence/upload'"));
 check('baseline fast-ack starts bounded draft polling instead of resubmitting Evidence',evidence.includes('pollBaselineUntilSettled')&&evidence.includes("request('/api/baseline/draft'")&&evidence.includes('BASELINE_POLL_INTERVAL_MS = 1500')&&evidence.includes('BASELINE_POLL_MAX_MS = 300000'));
 check('reanalysis still uses the long Evidence request',evidence.includes('/reanalyze'));
 check('baseline mode hides the competing onboarding banner',polish.includes('state-baseline-active .state-reviewer-guide'));
