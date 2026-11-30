@@ -158,7 +158,9 @@
     if(source==='working_note')return 'Working note';
     if(source==='demo_history'||source==='demo_seed')return 'Project note';
     if(source==='manual_note')return 'Project update';
-    return String(source||'Note').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+    // #748: sentence case like every hand-written label above ("project_note" -> "Project note", not "Project Note").
+    const words=String(source||'Note').replace(/_/g,' ').trim().toLowerCase();
+    return words.charAt(0).toUpperCase()+words.slice(1);
   }
   // topicName is looked up from state.data.knowledge (may be a retired item
   // by the time this renders, but syncApiState marks items retired rather

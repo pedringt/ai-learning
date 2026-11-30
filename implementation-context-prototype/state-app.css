@@ -300,11 +300,6 @@
     
 
     /* Project stage is informational, not a warning. */
-    .overview-stage{background:#f4f6ff!important;border-color:#d9def2!important;box-shadow:none!important}
-    html body .overview-stage .workspace-stage-pill{background:#e8edff!important;color:#4f5f8e!important}
-    html body .overview-stage .workspace-stage-pill::before{color:#6675a8!important}
-    html body .overview-stage .workspace-next-step{color:#52617e!important}
-    html body .overview-stage .workspace-next-arrow{display:none!important}
 
     @media(max-width:760px){
       
@@ -614,16 +609,10 @@
       .overview-heading{padding-top:12px!important;margin-bottom:18px!important}
       .overview-heading-row{align-items:flex-start!important}
       .overview-heading-row>div{min-width:0}
-      .overview-heading-row h2{font-size:32px!important;letter-spacing:-.025em!important;color:#0d1730!important}
+      .overview-heading-row h2,.overview-heading-row h1{font-size:32px!important;letter-spacing:-.025em!important;color:#0d1730!important}
       .overview-heading .eyebrow{color:#596b8d!important;letter-spacing:.11em!important}
       .overview-heading-row .overview-add{background:var(--mock-blue)!important;border-color:var(--mock-blue)!important;color:#fff!important;box-shadow:0 6px 16px rgba(23,105,232,.18)!important;padding:10px 15px!important;border-radius:10px!important}
       .overview-heading-row .overview-add:hover{background:#0f5fd9!important;border-color:#0f5fd9!important}
-      .overview-heading .overview-stage{display:flex!important;align-items:center;gap:10px!important;border:0!important;padding:0!important;margin:11px 0 0!important;font-size:12px!important;color:#50617f!important}
-      .workspace-stage-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--mock-warm-soft);color:#80530b;font-weight:750;white-space:nowrap}
-      .workspace-stage-pill::before{content:'◉';font-size:9px}
-      .workspace-stage-divider{width:1px;height:16px;background:#dfe5ef}
-      .workspace-next-step{font-weight:650;color:#51617d}
-      .workspace-next-arrow{color:var(--mock-blue);font-weight:900;font-size:16px;line-height:1}
 
       .workspace-attention{border:1px solid var(--mock-red-line)!important;background:linear-gradient(180deg,#fff9fa,var(--mock-red-soft))!important;border-radius:14px!important;box-shadow:none!important}
       .workspace-attention-head{align-items:flex-start!important;gap:16px!important;margin-bottom:12px!important}
@@ -689,12 +678,9 @@
         .workspace-record-orientation{max-width:100%;font-size:12.5px;line-height:1.5;margin-top:5px}
         .overview-heading{margin-bottom:14px!important}
         .overview-heading-row{gap:10px!important}
-        .overview-heading-row h2{font-size:27px!important}
+        .overview-heading-row h2,.overview-heading-row h1{font-size:27px!important}
         .overview-heading-row .overview-add{width:100%!important;order:3;margin-top:2px!important}
         .overview-heading-row>div{width:100%}
-        .overview-heading .overview-stage{flex-wrap:wrap!important;gap:7px!important;margin-top:9px!important}
-        .workspace-stage-divider{display:none}
-        .workspace-next-step{font-size:11.5px}
         .workspace-attention{border-radius:12px!important}
         .workspace-attention-head{gap:10px!important}
         .workspace-attention-head>div{padding-left:42px}
@@ -781,7 +767,7 @@ body:not(.v88-dark) .project-subnav button.active,body:not(.v88-dark) .project-s
 .demo-help-button.state-help-card{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;text-align:left;padding:12px 13px;border:1px solid #e2e8f1;border-radius:11px;background:#f7f9fc;color:var(--state-ink);box-shadow:none}.state-help-icon{width:25px;height:25px;color:#52688f}.state-help-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.state-help-copy{display:flex;flex-direction:column;gap:2px}.state-help-copy strong{font-size:12px}.state-help-copy span{font-size:10.5px;color:#758198;font-weight:500}
 .attention-item{gap:14px!important;text-align:left!important}.attention-kind{grid-row:1!important;margin:0!important;align-self:center!important}.attention-arrow{grid-row:1;align-self:center}.attention-item-copy .attention-kind{position:absolute!important;left:-9999px!important}
 .recent-update-row{position:relative!important;padding-left:25px!important}.recent-update-row::before{content:'';position:absolute;left:3px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--state-green);box-shadow:0 0 0 4px var(--state-green-soft)}.recent-update-row:nth-child(3n)::before{background:#2f8ff0;box-shadow:0 0 0 4px var(--state-blue-soft)}.recent-update-row:nth-child(3n+1)::before{background:var(--state-purple);box-shadow:0 0 0 4px var(--state-purple-soft)}body:not(.v88-dark) .page-head,body:not(.v88-dark) .open-items-section,body:not(.v88-dark) .notes-page article,body:not(.v88-dark) .history-page article{border-color:var(--state-line)!important}body:not(.v88-dark) button.primary{background:var(--state-blue)!important;border-color:var(--state-blue)!important}body:not(.v88-dark) a,body:not(.v88-dark) .text-button{--accent:var(--state-blue)}
-body:not(.v88-dark) .project-page h2,body:not(.v88-dark) .project-page h3{color:#173d79}
+body:not(.v88-dark) .project-page h2,body:not(.v88-dark) .project-page h3,body:not(.v88-dark) .project-page h1{color:#173d79}
 body:not(.v88-dark) .notes-page article{border-radius:14px!important;border-left:4px solid #c8b9ff!important}body:not(.v88-dark) .notes-page article:nth-of-type(even){border-left-color:#b9d5ff!important}body:not(.v88-dark) .notes-page [class*="source"]{border-radius:999px}
 body:not(.v88-dark) .history-page article{position:relative!important;border-radius:14px!important;border-left:4px solid #aee7d3!important}body:not(.v88-dark) .history-page article:nth-of-type(even){border-left-color:#b9d5ff!important}body:not(.v88-dark) .history-page article:nth-of-type(3n){border-left-color:#c8b9ff!important}
 
@@ -1029,7 +1015,6 @@ body:not(.v88-dark) .ask-state-drawer{background:#fbfdff}.ask-state-drawer-head 
       html body:not(.v88-dark) .prototype-productbar .product-tagline{color:#617086;font-weight:600;opacity:1}
 
       /* Project stage is orientation, not a warning or call to action. */
-      html body:not(.v88-dark) .overview-stage{display:inline-flex!important;width:max-content!important;margin-top:7px!important;padding:3px 8px!important;border:1px solid #d9e0e8!important;border-radius:999px!important;background:#f5f7f9!important;color:#647084!important;box-shadow:none!important;font-size:10.5px!important;font-weight:700!important}
 
       /* Workspace attention: text supplies the hierarchy. No redundant header alert icon. */
       .workspace-attention{border:1px solid #dfe5ed!important;border-top:1px solid #dfe5ed!important;background:#fff!important;box-shadow:none!important}
@@ -1214,7 +1199,6 @@ html:not(#_#_#_) .workspace-status-card:has(> .eyebrow) .state-fact-preview{disp
 html:not(#_#_#_) .workspace-status-card:has(.state-fact-preview)>.eyebrow>.current-state-browse{grid-column:3;grid-row:1;align-self:start;justify-self:end;position:static;margin:3px 0 0}
 
 /* Workspace: project stage chip. */
-html:not(#_#_#_) .overview-stage{background:#f4f6ff!important;background-color:#f4f6ff!important;border-color:#d9def2!important;box-shadow:none!important}
 
 /* Settings. */
 
@@ -1252,7 +1236,6 @@ html:not(#_#_#_){color-scheme:light}
 
 /* ==== section late-discovery-pill-450: from context-attention-alignment.js (since removed) normalizeStage (#450): a "Late discovery" stage pill.
    It was matched by text and styled inline; the template now adds .is-late-discovery. ==== */
-html:not(#_#_#_) .overview-stage .workspace-stage-pill.is-late-discovery{background:#e8edff!important;background-color:#e8edff!important;color:#4f5f8e!important;border-color:#d9def2!important;box-shadow:none!important}
 
 /* ==== section ask-controls-450: from context-ask-controls.js syncAskControls (#450): the Ask drawer shows either submit or the
    reset (×) button. Both were inline !important styles; the drawer's data-ask-controls now carries the
@@ -1265,10 +1248,11 @@ html:not(#_#_#_) #askStateDrawer[data-ask-controls="answered"] .ask-state-drawer
 /* #612 (Nov 8): phone tap targets at least 24px tall (WCAG 2.2 SC 2.5.8) without moving anything. An invisible
    ::after (out of flow, so no layout effect) extends the tap area; clicks on it reach the control. These controls are
    all statically positioned on phones, so relative positioning only anchors the ::after; inset:auto keeps the desktop
-   offsets of the Current State "Browse" link from shifting it. html:not(#_#_#_) outranks their existing rules. */
+   offsets of the Current State "Browse" link from shifting it. html:not(#_#_#_) outranks their existing rules.
+   #747 (Paige, Nov 30): raised from 28px to 44px. */
 @media(max-width:760px){
   html:not(#_#_#_) .text-button,html:not(#_#_#_) .product-case-study,html:not(#_#_#_) details.reasoning>summary{position:relative!important;inset:auto!important}
-  html:not(#_#_#_) .text-button::after,html:not(#_#_#_) .product-case-study::after,html:not(#_#_#_) details.reasoning>summary::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,28px);transform:translateY(-50%)}
+  html:not(#_#_#_) .text-button::after,html:not(#_#_#_) .product-case-study::after,html:not(#_#_#_) details.reasoning>summary::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,44px);transform:translateY(-50%)}
 }
 
 /* #482: inline validation message in dialogs (new project name). */
@@ -1402,7 +1386,7 @@ html body .current-state-page-actions [data-action="toggle-show-dates"]{height:3
 /* The one !important here: the generic .page{max-width:1120px!important} (context-tool.css) would otherwise win. */
 .settings-page{width:100%;max-width:920px!important;margin:0;padding:8px 0 48px;box-sizing:border-box}
 .settings-page>.page-head{display:block}
-.settings-page>.page-head>h2{margin:0 0 6px}
+.settings-page>.page-head>h2,.settings-page>.page-head>h1{margin:0 0 6px}
 .settings-page>.page-head>p{margin:0;max-width:620px;font-size:13px;line-height:1.5;color:var(--state-muted)}
 
 /* One panel; sections divided by hairlines */

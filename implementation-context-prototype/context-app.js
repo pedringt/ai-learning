@@ -32,15 +32,6 @@
   document.body.classList.remove('modal-open');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = s => String(s).toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
-  // state.md #114: the Workspace header's stage subtitle used to read
-  // D.project.stage, a static pre-hydration placeholder that never updated
-  // after switching projects. "Project stage" is matched by topic label
-  // (same convention as context-project-view.js's projectOrientation()), not
-  // a fixed id, so a different project's own stage fact works identically.
-  function currentProjectStage(){
-    const stage=state.data.knowledge.find(k=>k.state==='current'&&norm(k.title||'')==='project stage');
-    return stage?.statement||'';
-  }
   // No backendStatus.questions==='loaded' gate: the fast attention-only
   // hydration path (see hydrateBackend()) can populate real, backendManaged
   // question data well before the slower full bootstrap flips that status
@@ -85,7 +76,7 @@
   }
   document.addEventListener('state:project-unavailable',event=>{showProjectUnavailable(event.detail?.projectId);});
   const {updateNav,updateProjectSubnavActive,render,navigateTo,scrollProjectTarget}=window.STATE_APP_NAVIGATION.install({ASK,PROJECT_VIEW,announceView,esc,openQuestions,renderHistory,renderNotes,renderOpenItems,renderOverview,renderProjectOverview,root,state,uiPendingReviews});
-  const {upsertBackendReview,replaceBackendOpenReviews,mapApiReview,refreshOpenReviews,formatBackendDate,sourceLabel,historyType,syncApiHistory,syncApiState,syncApiQuestions,createBackendQuestion,submitEvidence,retryEvidenceAnalysis,activateProject,hydrateBackend}=window.STATE_APP_HYDRATION.install({announceView,API,BACKEND_SYNC,currentProjectStage,renderWorkspaceAttentionOnly,renderWorkspaceBelowGridOnly,root,state,workspaceAttentionHtml,closeDialog,updateNav,render});
+  const {upsertBackendReview,replaceBackendOpenReviews,mapApiReview,refreshOpenReviews,formatBackendDate,sourceLabel,historyType,syncApiHistory,syncApiState,syncApiQuestions,createBackendQuestion,submitEvidence,retryEvidenceAnalysis,activateProject,hydrateBackend}=window.STATE_APP_HYDRATION.install({announceView,API,BACKEND_SYNC,renderWorkspaceAttentionOnly,renderWorkspaceBelowGridOnly,root,state,workspaceAttentionHtml,closeDialog,updateNav,render});
   const {decideReview,openAdjustDialog,executeReviewDecision,confirmReviewAdjust,bulkLeaveUnchanged}=window.STATE_APP_REVIEW_ACTIONS.install({API,OPEN_ITEMS_VIEW,clone,esc,norm,questionDialogHtml,state,todayISO,todayLabel,truncateText,showToast,showDialog,closeDialog,updateNav,render,replaceBackendOpenReviews,syncApiState,syncApiQuestions,hydrateBackend});
 
   // #113: "Project stage"/"Project outcome" are matched by topic label, not
@@ -229,21 +220,6 @@
       changed:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 5-5 3 3 7-8"/><path d="M15 6h4v4"/></svg>',
       current:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M8 4v16M11 8h4M11 12h4M11 16h3"/></svg>',
     })[name];
-  }
-  // Workspace stage line (#450, from context-quickwins.js addWorkspaceOrientation). A short
-  // "current · next" pair becomes a pill; anything longer stays plain flowing text. Hydration
-  // later replaces the text if the stage fact changes (see hydrateBackend), as before.
-  function workspaceStageHtml(raw){
-    if(!raw) return '';
-    const MAX_PILL_PHRASE_LENGTH=60;
-    const text=String(raw).trim();
-    const parts=text.split('·').map(x=>x.trim()).filter(Boolean);
-    const current=parts[0]||text;
-    const next=(parts[1]||'').replace(/\s+next$/i,'').trim();
-    if(current.length<=MAX_PILL_PHRASE_LENGTH && (!next||next.length<=MAX_PILL_PHRASE_LENGTH)){
-      return `<p class="overview-stage" data-mock-styled="true"><span class="workspace-stage-pill${/^late discovery$/i.test(current)?' is-late-discovery':''}">${esc(current)}</span>${next?`<span class="workspace-stage-divider" aria-hidden="true"></span><span class="workspace-next-step">Next: ${esc(next.charAt(0).toUpperCase()+next.slice(1))}</span><span class="workspace-next-arrow" aria-hidden="true">›</span>`:''}</p>`;
-    }
-    return `<p class="overview-stage overview-stage--plain" data-mock-styled="true">${esc(raw)}</p>`;
   }
   function whatChangedHtml(){
     if(state.backendStatus.history!=='loaded'){
@@ -396,7 +372,7 @@
     // read-only utility reached from the floating Ask State control
     // (context-product-polish.js), not a Workspace feature.
     paintView(`<section class="overview pristine">
-      <section class="overview-heading"><div class="overview-heading-row"><div><h2>Workspace</h2><p class="workspace-record-orientation">See what needs attention, what changed, and what the team currently treats as true.</p>${workspaceStageHtml(currentProjectStage())}</div><button class="btn secondary overview-add" data-action="add-info">+ Add Evidence</button></div></section>
+      <section class="overview-heading"><div class="overview-heading-row"><div><h1>Workspace</h1><p class="workspace-record-orientation">See what needs attention, what changed, and what the team currently treats as true.</p></div><button class="btn secondary overview-add" data-action="add-info">+ Add Evidence</button></div></section>
       ${workspaceAttentionHtml()}
       <div class="workspace-below-grid">
         ${whatChangedHtml()}
@@ -466,11 +442,19 @@
   // list risks Ask quietly drifting out of sync with Open Items, the
   // authoritative view for these counts. Route there instead: a count plus a
   // link, nothing Ask has to keep consistent on its own.
-  function routingCardHtml({category,sentence,detail,count,view,anchor}){
-    return `<div class="result-label">Open Items</div><div class="ask-routing-card"><div class="ask-routing-card-head"><span class="ask-routing-category">${esc(category)}</span>${count==null?'':`<span class="ask-routing-count">${count}</span>`}</div><p class="ask-routing-sentence">${esc(sentence)}</p>${detail?`<p class="ask-routing-detail">${esc(detail)}</p>`:''}<button class="btn primary" data-view="${esc(view)}" data-anchor="${esc(anchor)}">Open Items →</button></div>`;
+  // #750 (Paige, Nov 30): the Blockers card names the blocking Questions, up to 3, each opening its Question; a
+  // "Blocks:" line appears only when one is recorded. More than 3 ends with "+ N more in Open Items". No Ask call.
+  const ROUTING_LIST_LIMIT=3;
+  function routingQuestionListHtml(questions){
+    if(!questions?.length)return '';
+    const shown=questions.slice(0,ROUTING_LIST_LIMIT), more=questions.length-shown.length;
+    return `<ul class="ask-routing-list">${shown.map(q=>`<li><button type="button" class="text-button ask-routing-item" data-action="open-question" data-question-id="${esc(q.id)}">${esc(q.text)}</button>${q.blocks?`<span class="ask-routing-blocks">Blocks: ${esc(q.blocks)}</span>`:''}</li>`).join('')}</ul>${more?`<p class="ask-routing-more">+ ${more} more in Open Items</p>`:''}`;
+  }
+  function routingCardHtml({category,sentence,detail,count,view,anchor,questions}){
+    return `<div class="result-label">Open Items</div><div class="ask-routing-card"><div class="ask-routing-card-head"><span class="ask-routing-category">${esc(category)}</span>${count==null?'':`<span class="ask-routing-count">${count}</span>`}</div><p class="ask-routing-sentence">${esc(sentence)}</p>${detail?`<p class="ask-routing-detail">${esc(detail)}</p>`:''}${routingQuestionListHtml(questions)}<button class="btn primary" data-view="${esc(view)}" data-anchor="${esc(anchor)}">Open Items →</button></div>`;
   }
   function intentAskHtml(i){
-    if(i.kind==='blockers'){ const n=openQuestions().filter(q=>q.blocking).length; return routingCardHtml({category:'Blockers',sentence:n===1?'1 question is blocking progress.':`${n} questions are blocking progress.`,detail:'Resolve these to keep the project moving.',count:n,view:'open-items',anchor:'open-items-blockers'}); }
+    if(i.kind==='blockers'){ const blockers=openQuestions().filter(q=>q.blocking), n=blockers.length; return routingCardHtml({questions:blockers,category:'Blockers',sentence:n===1?'1 question is blocking progress.':`${n} questions are blocking progress.`,detail:'Resolve these to keep the project moving.',count:n,view:'open-items',anchor:'open-items-blockers'}); }
     if(i.kind==='pending'){ const n=pendingReviews().length; return routingCardHtml({category:'Reviews',sentence:n===1?'1 review is waiting on a decision.':`${n} reviews are waiting on a decision.`,detail:'Waiting on a decision from you.',count:n,view:'open-items',anchor:'open-items-reviews'}); }
     // #710 / DEC-031 (Paige, Nov 17): "What's still open?" / "What's unresolved?" are answered here, with no Ask call.
     // The card shows both totals in DEC-031's line, from this tab's own project (the same open Questions and pending
@@ -629,11 +613,11 @@
 
   function renderHistory(){
     if(state.backendStatus.history==='error'){
-      paintView(`<section class="page collection-page history-page"><div class="empty-state unavailable-state"><h2>History is temporarily unavailable.</h2><p>Accepted project changes cannot be loaded right now.</p><button class="btn secondary" data-action="retry-hydration">Try again</button></div></section>`);
+      paintView(`<section class="page collection-page history-page"><div class="empty-state unavailable-state"><h1>History is temporarily unavailable.</h1><p>Accepted project changes cannot be loaded right now.</p><button class="btn secondary" data-action="retry-hydration">Try again</button></div></section>`);
       return;
     }
     if(state.backendStatus.history!=='loaded'){
-      paintView(`<section class="page collection-page history-page"><div class="page-head"><div><h2>History</h2><p role="status">Loading History…</p></div></div></section>`);
+      paintView(`<section class="page collection-page history-page"><div class="page-head"><div><h1>History</h1><p role="status">Loading History…</p></div></div></section>`);
       return;
     }
     const entries=historyEntries();
@@ -641,7 +625,7 @@
     const topicKnowledge=topic?state.data.knowledge.find(k=>k.id===topic):null;
     const evidenceNote=state.historyEvidenceId?state.data.notes.find(n=>n.evidenceId===state.historyEvidenceId):null;
     const total=(state.historyEvidenceId?state.data.history.filter(h=>(h.evidenceItems||h.evidence_items||[]).some(e=>e.id===state.historyEvidenceId)):topic?state.data.history.filter(h=>h.knowledgeId===topic):state.data.history).length;
-    paintView(`<section class="page collection-page history-page"><div class="page-head"><div><span class="eyebrow">Changes to Current State</span><h2>History</h2><p>${topicKnowledge?`How project evidence changed the maintained understanding of ${esc(topicKnowledge.title)}.`:'Every accepted change to Current State, whether it came from Notes, Starting State setup, or a direct edit. This is the bridge between what came in and what the Project says now.'}</p></div></div>${evidenceNote?`<div class="history-context"><strong>From note: ${esc(evidenceNote.title)}</strong><span>${total} accepted change${total===1?'':'s'}</span><button class="text-button" data-action="clear-history-evidence">View all history →</button></div>`:topicKnowledge?`<div class="history-context"><strong>${esc(topicKnowledge.title)}</strong><span>${total} recorded change${total===1?'':'s'}</span><button class="text-button" data-action="clear-history-topic">View all history →</button></div>`:''}<div class="history-toolbar"><input class="history-search" id="historySearch" type="search" placeholder="Search history" aria-label="Search accepted project changes" value="${esc(state.historySearch)}"><span class="history-result-count" id="historyResultCount" aria-live="polite">${changeCount(entries)} of ${total} changes</span><button class="text-button" id="clearHistorySearch" data-action="clear-history-search"${state.historySearch?'':' hidden'}>Clear search</button></div><div class="history-list" id="historyList">${entries.length?entries.map(h=>historyEntry(h,!!topicKnowledge)).join(''):(state.historySearch?'<div class="empty-state"><h3>No matching changes.</h3><p>Try a broader History search.</p></div>':'<div class="empty-state"><h3>No Current State changes yet.</h3><p>When reviewed Notes change the Project, that transition will appear here.</p></div>')}</div></section>`);
+    paintView(`<section class="page collection-page history-page"><div class="page-head"><div><span class="eyebrow">Changes to Current State</span><h1>History</h1><p>${topicKnowledge?`How project evidence changed the maintained understanding of ${esc(topicKnowledge.title)}.`:'Every accepted change to Current State, whether it came from Notes, Starting State setup, or a direct edit. This is the bridge between what came in and what the Project says now.'}</p></div></div>${evidenceNote?`<div class="history-context"><strong>From note: ${esc(evidenceNote.title)}</strong><span>${total} accepted change${total===1?'':'s'}</span><button class="text-button" data-action="clear-history-evidence">View all history →</button></div>`:topicKnowledge?`<div class="history-context"><strong>${esc(topicKnowledge.title)}</strong><span>${total} recorded change${total===1?'':'s'}</span><button class="text-button" data-action="clear-history-topic">View all history →</button></div>`:''}<div class="history-toolbar"><input class="history-search" id="historySearch" type="search" placeholder="Search history" aria-label="Search accepted project changes" value="${esc(state.historySearch)}"><span class="history-result-count" id="historyResultCount" aria-live="polite">${changeCount(entries)} of ${total} changes</span><button class="text-button" id="clearHistorySearch" data-action="clear-history-search"${state.historySearch?'':' hidden'}>Clear search</button></div><div class="history-list" id="historyList">${entries.length?entries.map(h=>historyEntry(h,!!topicKnowledge)).join(''):(state.historySearch?'<div class="empty-state"><h3>No matching changes.</h3><p>Try a broader History search.</p></div>':'<div class="empty-state"><h3>No Current State changes yet.</h3><p>When reviewed Notes change the Project, that transition will appear here.</p></div>')}</div></section>`);
   }
 
   /* ----------------------------------------------------------------------
@@ -1120,7 +1104,7 @@
         showDialog(`<span class="eyebrow">Couldn't reconsider</span><h2 id="dialogTitle">This note is still safe.</h2><p>${esc(err.message)}</p><div class="dialog-actions"><button class="btn primary" data-action="close-dialog">Close</button></div>`);
       }
     }
-    else if(act==='sample-info'){ const t=document.getElementById('addInfoText'); const samples=state.data.sampleInformationOptions||{}; const value=samples[a.dataset.sample]||state.data.sampleInformation; if(t){t.value=value;t.focus();t.setSelectionRange(t.value.length,t.value.length);} }
+    else if(act==='sample-info'){ const t=document.getElementById('addInfoText'); const samples=state.data.sampleInformationOptions||{}; const value=samples[a.dataset.sample]||state.data.sampleInformation; if(t){t.value=value;t.focus();t.setSelectionRange(t.value.length,t.value.length);syncEvidenceSubmit();} }
     else if(act==='save-info')saveInformation();
     else if(act==='go-review'){closeDialog();navigateTo('open-items');}
     else if(act==='review-now'){ const r=state.data.reviews.find(x=>x.id===a.dataset.review); if(r) showDialog(`<span class="eyebrow">Review, without leaving your answer</span><h2 id="dialogTitle">Review this change</h2>${reviewCard(r,true,false)}`); }
@@ -1169,7 +1153,14 @@
   });
   document.addEventListener('change',e=>{ if(e.target.id==='notesStatusFilter'){state.notesFilter=e.target.value;renderNotes();} else if(e.target.id==='uploadInfoFile'){const file=e.target.files&&e.target.files[0]; e.target.value=''; if(file)uploadInformation(file);} });
 
+  // #751 (Paige, Nov 30): Add Evidence's submit stays disabled until there is a note to send. A file needs no
+  // submit (choosing or dropping one uploads it straight away), so the note is the only thing this button sends.
+  function syncEvidenceSubmit(){
+    const text=document.getElementById('addInfoText'), button=document.querySelector('.dialog [data-action="save-info"]');
+    if(text&&button) button.disabled=!text.value.trim();
+  }
   document.addEventListener('input',e=>{
+    if(e.target.id==='addInfoText') syncEvidenceSubmit();
     if(e.target.id==='notesSearch'){
       state.notesSearch=e.target.value;
       const list=document.getElementById('notesList'); const notes=filteredNotes();
