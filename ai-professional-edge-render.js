@@ -5,7 +5,7 @@
 (function (root) {
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const LEAD_LABELS=['Ask:','Key term:','Why:','Useful for:','Product habit:']; const slug=s=>s.toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
- function inline(text){let out=esc(text);out=out.replace(/\*\*([^*]+)\*\*/g,(_,t)=>`<strong>${t}</strong>`);out=out.replace(/\*([^*]+)\*/g,(_,t)=>`<em>${t}</em>`);out=out.replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_,t,href)=>`<a href="${esc(href)}" rel="noopener" target="_blank">${t}</a>`);for(const label of LEAD_LABELS)out=out.split(`<strong>${label}</strong>`).join(`<strong class="edge-lead">${label}</strong>`);return out}
+ function inline(text){let out=esc(text);out=out.replace(/\*\*([^*]+)\*\*/g,(_,t)=>`<strong>${t}</strong>`);out=out.replace(/\*([^*]+)\*/g,(_,t)=>`<em>${t}</em>`);out=out.replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_,t,href)=>/^https?:/.test(href)?`<a href="${esc(href)}" rel="noopener" target="_blank">${t}</a>`:`<a href="${esc(href)}">${t}</a>`);for(const label of LEAD_LABELS)out=out.split(`<strong>${label}</strong>`).join(`<strong class="edge-lead">${label}</strong>`);return out}
  function parseMeta(raw){return Object.fromEntries(raw.split(';').map(part=>part.trim()).filter(Boolean).map(part=>{const at=part.indexOf('=');return at===-1?[part,'']:[part.slice(0,at).trim(),part.slice(at+1).trim()]}))}
  function prepareMarkdown(src){
   const lines=src.replace(/\r\n/g,'\n').split('\n');let i=0,pending=null,reviewDate=null;const out=[];

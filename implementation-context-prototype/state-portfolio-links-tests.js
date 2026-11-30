@@ -76,4 +76,21 @@ const vercelIgnore=fs.existsSync(vercelIgnorePath)?fs.readFileSync(vercelIgnoreP
 check('the #595 capture trial is excluded from deployment',vercelIgnore.includes('docs/review/595-state-capture-trial'));
 const trialLinks=anchors.filter(a=>a.href.includes('595-state-capture-trial')).map(a=>a.page);
 check('no site page links to the #595 capture trial',trialLinks.length===0,trialLinks.join(', '));
+
+// Nov 29 (Paige): the portfolio's own pages open in the same tab, so Back and the pages' Home / Back links work and
+// reviewers don't pile up copies of the home page. New tabs are for other sites, the State app and the résumé PDF.
+const sitePages=[...pages,...fs.readdirSync(path.join(root,'cheat-sheets')).filter(f=>f.endsWith('.html')).map(f=>'cheat-sheets/'+f)];
+const ownNewTab=[];
+for(const page of sitePages){
+  for(const m of fs.readFileSync(path.join(root,page),'utf8').matchAll(/<a\b[^>]*>/g)){
+    const tag=m[0],href=(tag.match(/\bhref="([^"]*)"/)||[])[1]||'';
+    const own=href==='https://www.contextswitch.tech/'||(href&&!/^(https?:|mailto:|#|\/?resume\.pdf$|\$\{)/.test(href));
+    if(own&&/target="_blank"/.test(tag))ownNewTab.push(page+': '+href);
+  }
+}
+check('links to the portfolio\'s own pages open in the same tab',ownNewTab.length===0,ownNewTab.join(', '));
+const edge=require('../ai-professional-edge-render.js');
+const edgeHtml=edge.renderDocument('<!-- edge-review: 2026-11-29 -->\n## A\n\n[own](ai-durable-knowledge.html) [other](https://example.com)\n').body;
+check('AI Professional Edge opens its own-page links in the same tab and other sites in a new tab',
+  /<a href="ai-durable-knowledge.html">own<\/a>/.test(edgeHtml)&&/<a href="https:\/\/example.com" rel="noopener" target="_blank">other<\/a>/.test(edgeHtml),edgeHtml);
 if(fail)process.exit(1);
