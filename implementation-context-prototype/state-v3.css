@@ -588,3 +588,6 @@ html body main h2[tabindex="-1"]:focus{outline:none!important;box-shadow:none!im
 /* Approved Add Evidence strip: states the authority rule where evidence goes in. */
 html body .dialog .evidence-authority-note{margin:12px 0 4px!important;padding:10px 12px!important;border-left:4px solid var(--v3-blue);background:var(--v3-paper);color:var(--v3-ink)!important;font-size:13.5px!important;line-height:1.5}
 html body .dialog .evidence-authority-note strong{font-weight:600}
+/* Phone tabs wrap whenever they don't fit (e.g. before the web font loads, or a wider fallback font), so "More" is
+   never pushed past the screen edge; with IBM Plex Sans they fit on one row at 375px. Found by CI on Linux. */
+@media (max-width:760px){html body .mobile-primary-nav{flex-wrap:wrap!important;row-gap:6px!important}}

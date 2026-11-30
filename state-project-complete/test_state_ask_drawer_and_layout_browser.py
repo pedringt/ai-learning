@@ -206,7 +206,7 @@ def test_ask_launcher_stays_in_the_window_corner_on_every_view(browser_and_url):
     bottom-right corner on every view instead of following each page's right edge (the old step 6a)."""
     page = _open(browser_and_url, 1600, 900)
     try:
-        corner = "(() => { const r = document.getElementById('askStateLauncher').getBoundingClientRect(); return [Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)]; })()"
+        corner = "(() => { const r = document.getElementById('askStateLauncher').getBoundingClientRect(); const d = document.documentElement; return [Math.round(d.clientWidth - r.right), Math.round(d.clientHeight - r.bottom)]; })()"  # clientWidth: Linux scrollbars take width, macOS ones overlay
         width = "(() => Math.round(document.querySelector('.view-root')?.firstElementChild?.getBoundingClientRect().width || 0))()"
         seen = set()
         for view in ('notes', 'history', 'overview', 'project-overview', 'open-items', 'settings'):
