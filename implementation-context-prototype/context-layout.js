@@ -102,6 +102,14 @@
     if(open)menu.querySelector('[data-view]')?.focus();
     else if(focusToggle)toggle.focus();
   }
+  // #749: the skip link moves focus to the view's heading without touching the hash (the hash is the view route).
+  document.addEventListener('click',e=>{
+    if(!e.target.closest?.('[data-action="skip-to-content"]'))return;
+    e.preventDefault();
+    const target=document.querySelector('#viewRoot h1')||document.getElementById('viewRoot');
+    if(!target)return;
+    target.setAttribute('tabindex','-1'); target.focus({preventScroll:true}); target.scrollIntoView({block:'start'});
+  });
   document.addEventListener('click',e=>{
     const toggle=e.target.closest?.('.mobile-more-toggle');
     if(toggle){setMoreOpen(toggle.getAttribute('aria-expanded')!=='true');return;}

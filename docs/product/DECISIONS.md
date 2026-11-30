@@ -837,6 +837,14 @@ The buttons, their labels and what they do are unchanged. A Review with no sourc
 - Current State's section buttons on phones wrap onto rows and no longer scroll sideways, so every section is visible. This replaces the stronger edge fade from the Nov 29 amendment and #612's fade, which still didn't read as scrollable.
 - Rejected: two-by-two tabs, shorter phone labels, a "jump to section" menu, and bringing back a › scroll arrow.
 
+**Amendment (Paige, Nov 30, production review triage; cards #741–#751, #732).**
+- Workspace shows no stage line. The stage lives in Current State (#742). The line had only appeared after a visit to Current State.
+- At 1024px and below, the floating Ask button slides away while you scroll down. It returns when you scroll up, near the end of the page, or when it gets keyboard focus. Above 1024px it keeps its gutter (#732). Rejected: docking it in the top bar, and keeping it floating as is.
+- Open Items' bulk bar says "Concerns aren't included. Open each one to decide." whenever a tracked concern is listed. The concern row keeps no checkbox and its "Review" tag (#743). Rejected: a "Concern" tag on the row.
+- Settings lists approved Slack channels and their Disable buttons only while Slack is connected, or when the connection check failed and State can't tell. This replaces #672's "Inactive until Slack is connected" label (#746).
+- Ask's Blockers card names up to 3 blocking Questions, each opening its Question, then "+ N more in Open Items". A "Blocks:" line appears only when one is recorded. Still no Ask call (#750).
+- Add Evidence's submit button is disabled until there is a note (#751). Small section headings use lighter tracking (#741). Text links have 44px tap areas on phones (#747). Each view's heading is its h1, the tab title names the view, and a skip link comes first (#749).
+
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.
 

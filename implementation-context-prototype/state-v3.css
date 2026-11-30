@@ -127,9 +127,8 @@ body:not(.v88-dark) .software-shell .app-sidebar{background:var(--v3-paper)!impo
    The older layers style these with `html body ...` and !important, hence the long selectors.
    ====================================================================== */
 html body main .overview{background:transparent!important}
-html body main .overview .overview-heading h2{font-size:clamp(34px,5vw,48px)!important;line-height:1.02!important;margin:0 0 8px!important}
+html body main .overview .overview-heading h2,html body main .overview .overview-heading h1{font-size:clamp(34px,5vw,48px)!important;line-height:1.02!important;margin:0 0 8px!important}
 html body main .overview .workspace-record-orientation{color:var(--v3-muted)!important;font-size:15px!important}
-html body main .overview [class*="workspace-stage"]{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;color:var(--v3-muted)!important;font-size:14px!important}
 
 /* Needs your attention: the one place on Workspace that interrupts the calm. */
 html body main .overview .workspace-attention{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin-top:28px!important}
@@ -214,7 +213,7 @@ html body main .overview .recent-update-row::before{border-radius:0!important;bo
 html body main .project-page.project-document{max-width:880px!important;background:transparent!important}
 html body main .project-page .current-state-page-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:18px!important;padding:0 0 22px!important;border:0!important;margin:0!important}
 html body main .project-page .current-state-page-head .eyebrow{color:var(--v3-blue)!important;font-size:11px!important;text-transform:uppercase}
-html body main .project-page .current-state-page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important;margin:6px 0 10px!important}
+html body main .project-page .current-state-page-head h2,html body main .project-page .current-state-page-head h1{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important;margin:6px 0 10px!important}
 html body main .project-page .project-document-summary{font-size:15px!important;line-height:1.55!important;max-width:62ch;margin:0!important}
 html body main .project-page .current-state-page-head .v3-legend{margin-top:14px}
 html body main .project-page .current-state-page-actions{justify-content:flex-start!important;flex-wrap:wrap!important;gap:10px!important}
@@ -291,7 +290,7 @@ html body main .project-page .recheck-filter-banner,html body main .project-page
 /* ======================================================================
    Phase 4: Open Items (#729, DEC-035). Markup: context-open-items-view.js.
    ====================================================================== */
-html body main .open-items-page .page-head h2,html body main .collection-page .page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
+html body main .open-items-page .page-head h2,html body main .collection-page .page-head h2,html body main .open-items-page .page-head h1,html body main .collection-page .page-head h1{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
 html body main .open-items-page .review-page-count{font-size:14px!important;padding:2px 8px!important;vertical-align:middle}
 html body main .open-items-page .open-items-count-summary{font-family:var(--v3-font-mono)!important;font-weight:600!important;font-size:13px!important;color:var(--v3-ink)!important}
 html body main .open-items-page .review-help-trigger{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px;border:0!important}
@@ -384,7 +383,7 @@ html:not(#_#_#_#_) .history-page .history-entry{border:var(--v3-border)!importan
 html:not(#_#_#_#_) .history-page .history-entry-body{padding:0!important}
 html:not(#_#_#_#_) .history-page .history-change>p{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding:12px 14px 12px 18px!important}
 html:not(#_#_#_#_) .history-page .history-change>p:first-child{border-color:var(--v3-rule)!important;color:var(--v3-muted)!important;background:var(--v3-paper)!important;box-shadow:none!important;padding-left:14px!important}
-html body main .settings-page .page-head h2,html body main .page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
+html body main .settings-page .page-head h2,html body main .page-head h2,html body main .settings-page .page-head h1,html body main .page-head h1{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
 html body main .notes-page .note-results,html body main .notes-page .notes-list,html body main .notes-page [class*="note-index-list"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 
 /* ======================================================================
@@ -584,7 +583,7 @@ html body .sidebar-nav .nav-item{transition:none!important}
 /* Phone help link: was grey (about 4.1:1); interaction blue with an underline (6.7:1). */
 html body .state-mobile-help [data-action="show-demo-help"]{color:var(--v3-blue)!important;text-decoration:underline!important;text-underline-offset:3px;font-family:var(--v3-font-mono)!important;font-weight:600!important}
 /* A heading that receives focus after the quick tour is dismissed shows no ring box; it is a reading target, not a control. */
-html body main h2[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
+html body main h2[tabindex="-1"]:focus,html body main h1[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
 /* Approved Add Evidence strip: states the authority rule where evidence goes in. */
 html body .dialog .evidence-authority-note{margin:12px 0 4px!important;padding:10px 12px!important;border-left:4px solid var(--v3-blue);background:var(--v3-paper);color:var(--v3-ink)!important;font-size:13.5px!important;line-height:1.5}
 html body .dialog .evidence-authority-note strong{font-weight:600}
@@ -599,4 +598,31 @@ html body .dialog .evidence-authority-note strong{font-weight:600}
   html body .mobile-more{position:relative}
   html body .mobile-subnav{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin:0!important;padding:8px 0 0!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
   html body .mobile-subnav button{flex:0 1 auto!important;white-space:normal!important}
+}
+/* #741: Archivo 800 at -.04em closed the word gaps on headings under ~30px ("Needsyourattention").
+   Page titles (32px+) keep the tight tracking; these smaller headings get lighter tracking and a little word space. */
+html body main .overview .workspace-recent-title,html body main .overview .current-state-title,
+html body main .overview .workspace-status-card>.eyebrow:not(:has(.current-state-copy)),
+html body main .open-items-page .open-items-section-title,
+html body main .project-section-sticky h3,html body main .project-outline-section>h3,
+html body main .settings-section-head h3,html body main .settings-section h3{letter-spacing:-.015em!important;word-spacing:.08em!important}
+/* #749: skip link, hidden until it has keyboard focus. */
+html body .skip-link{position:fixed;left:12px;top:-100px;z-index:10000;padding:10px 14px;background:var(--v3-ink);color:var(--v3-white)!important;font-family:var(--v3-font-mono);font-size:13px;font-weight:600;text-decoration:none}
+html body .skip-link:focus,html body .skip-link:focus-visible{top:12px;outline:2px solid var(--v3-lime,#c6f432);outline-offset:2px}
+/* #743: the bulk bar's note about concerns takes its own line under the count and button. */
+html body main .open-items-page .review-bulk-bar{flex-wrap:wrap}
+html body main .open-items-page .review-bulk-note{flex-basis:100%;margin:0;font-size:13px;color:var(--v3-muted);font-family:var(--v3-font-body)}
+/* #750: blocking Questions listed in Ask's Blockers card. */
+html body .ask-routing-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+html body .ask-routing-list li{display:grid;gap:2px;padding:8px 0 0;border-top:1px solid var(--line)}
+html body .ask-routing-list .ask-routing-item{text-align:left;font-family:var(--v3-font-body)!important;font-size:14px!important;font-weight:600!important;color:var(--v3-blue)!important;text-transform:none!important;letter-spacing:0!important;white-space:normal!important}
+html body .ask-routing-blocks{font-size:12.5px;color:var(--v3-muted)}
+html body .ask-routing-more{margin:8px 0 0;font-size:12.5px;color:var(--v3-muted)}
+/* #732: at 1024px and below the Ask button slides away while scrolling down (context-product-polish.js). */
+@media (max-width:1024px){
+  html:not(#_#_#_#_) .ask-state-launcher{transition:transform .2s ease,opacity .2s ease}
+  html:not(#_#_#_#_) .ask-state-launcher.is-scroll-hidden{transform:translateY(calc(100% + 40px))!important;opacity:0!important;pointer-events:none!important}
+}
+@media (max-width:1024px) and (prefers-reduced-motion:reduce){
+  html:not(#_#_#_#_) .ask-state-launcher{transition:none}
 }

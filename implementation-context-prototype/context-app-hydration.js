@@ -5,7 +5,7 @@
 // the project list, open-Review refresh, and the thin context-backend-sync.js wrappers that
 // mirror API payloads into `state`.
 window.STATE_APP_HYDRATION=Object.freeze({install(ctx){
-  const {API,BACKEND_SYNC,announceView,currentProjectStage,renderWorkspaceAttentionOnly,renderWorkspaceBelowGridOnly,root,state,workspaceAttentionHtml,closeDialog,updateNav,render}=ctx;
+  const {API,BACKEND_SYNC,announceView,renderWorkspaceAttentionOnly,renderWorkspaceBelowGridOnly,root,state,workspaceAttentionHtml,closeDialog,updateNav,render}=ctx;
   /* ----------------------------------------------------------------------
      Hydration
 
@@ -240,14 +240,8 @@ window.STATE_APP_HYDRATION=Object.freeze({install(ctx){
     for(const [key,result] of Object.entries(byKey)) if(result.status==='rejected') console.warn(`Backend ${key} unavailable:`,result.reason);
     if(loadStatus)loadStatus.hidden=true;
     updateNav();
-    // Workspace owns a stable page title. Hydration updates project context
-    // through the persistent switcher and may refresh the stage copy, but it
-    // must not replace the Workspace heading with the active project name.
-    if(state.view==='overview'){
-      const stageEl=root.querySelector('.overview-heading .overview-stage');
-      const wantStage=currentProjectStage();
-      if(stageEl&&wantStage&&stageEl.textContent!==wantStage)stageEl.textContent=wantStage;
-    }
+    // Workspace owns a stable page title: hydration never replaces the Workspace heading with the project name.
+    // #742 (Paige, Nov 30): Workspace shows no stage line; the stage lives in Current State.
     // Backend hydration must never replace the Ask DOM while a person is typing.
     // Workspace attention can update independently; other views may rerender normally.
     if(state.view==='overview'){

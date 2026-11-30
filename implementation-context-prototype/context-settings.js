@@ -118,13 +118,17 @@
   // No channel-discovery/OAuth flow exists yet, so a channel only ever
   // appears here once Slack has actually sent State an event from it. Until
   // then, describe the planned behavior instead of showing an empty list.
+  // #746 (Paige, Nov 30): approved channels and their Disable buttons show only while Slack is connected. If the
+  // connection check itself failed, State can't tell, so the list stays (with its own error/retry rows).
+  function slackChannelsVisible(slackState){
+    return !slackState.loading&&(slackState.healthFailed||!!slackState.health?.connected);
+  }
   function slackChannelsMarkup(slackState){
     if(slackState.loading) return '<div class="slack-preview-row"><span>Loading channels…</span></div>';
     if(slackState.channelsFailed) return '<div class="slack-preview-row"><span>Channels could not be loaded.</span><button class="text-button" type="button" data-settings-action="retry-slack">Try again</button></div>';
     if(!slackState.channels.length) return '<div class="slack-preview-row"><span>No channels approved yet.</span></div>';
-    // #672: an approved channel can't receive anything while Slack is disconnected; say so instead of "No activity yet".
-    const inactive=!slackState.healthFailed&&!slackState.health?.connected;
-    return slackState.channels.map(channel=>`<div class="slack-preview-row"><div><strong>#${esc(channel.channel_name||channel.channel_id)}</strong><br><span>${inactive?'Inactive until Slack is connected':channel.last_event_at?`Last activity ${esc(channel.last_event_at)}`:'No activity yet'}</span></div><button class="btn secondary" type="button" data-settings-action="toggle-channel" data-channel-row-id="${esc(channel.id)}" data-enabled="${channel.enabled?'1':'0'}" aria-label="${channel.enabled?'Disable':'Enable'} #${esc(channel.channel_name||channel.channel_id)}">${channel.enabled?'Disable channel':'Enable channel'}</button></div>`).join('');
+    // #746: channels only render while Slack is connected (or its status is unknown), so #672's "Inactive" label is gone.
+    return slackState.channels.map(channel=>`<div class="slack-preview-row"><div><strong>#${esc(channel.channel_name||channel.channel_id)}</strong><br><span>${channel.last_event_at?`Last activity ${esc(channel.last_event_at)}`:'No activity yet'}</span></div><button class="btn secondary" type="button" data-settings-action="toggle-channel" data-channel-row-id="${esc(channel.id)}" data-enabled="${channel.enabled?'1':'0'}" aria-label="${channel.enabled?'Disable':'Enable'} #${esc(channel.channel_name||channel.channel_id)}">${channel.enabled?'Disable channel':'Enable channel'}</button></div>`).join('');
   }
 
   // Settings owns its own data fetch instead of going through the shared,
@@ -172,13 +176,13 @@
     const slack=slackState||{loading:true,channelsFailed:false,healthFailed:false,channels:[],health:null};
     const project=activeProjectInfo();
     target.innerHTML=`<article class="page settings-page">
-      <div class="page-head"><h2>Settings</h2><p>Configure ${esc(project.name)}, its Evidence sources, and the safeguards around Current State.</p></div>
+      <div class="page-head"><h1>Settings</h1><p>Configure ${esc(project.name)}, its Evidence sources, and the safeguards around Current State.</p></div>
       <section class="settings-section settings-quiet"><div class="settings-section-head"><div><h3>How State works</h3><p>Safeguards that protect the human authorization model.</p></div></div><ul class="settings-behavior-list"><li>Evidence cannot change Current State automatically.</li><li>Questions require Review before resolution.</li><li>Ignored Evidence is excluded from active reasoning.</li><li>Evidence history stays available so accepted changes remain explainable.</li></ul></section>
       <section class="settings-section"><div class="settings-section-head"><div><h3>Project</h3><p>Basic information State uses for this project.</p></div></div><div class="settings-project-name"><label for="settings-project-name">Project name</label><input id="settings-project-name" value="${esc(project.name)}" readonly aria-readonly="true"><p>Project renaming isn't available yet.</p></div>
         <details class="settings-rules"><summary><span>Project rules <span class="settings-rules-count">${rulesCountMarkup(state)}</span></span></summary><div class="settings-rules-body"><p>Rules tell State how to interpret information for this project.</p><form class="settings-rule-form" data-settings-action="add-rule"><label>Add a project rule<input name="rule" autocomplete="off" placeholder="${esc(rulePlaceholder())}"></label><label>Category<select name="category"><option>Authority</option><option>Review</option><option>Sources</option><option selected>Interpretation</option></select></label><button class="btn secondary" type="submit">Add rule</button></form><ul class="settings-rule-list">${rulesListMarkup(state)}</ul></div></details>
       </section>
       ${recheckSectionMarkup()}
-      <section class="settings-section settings-slack" id="settings-slack"><div class="settings-section-head"><div class="settings-slack-intro"><h3 class="settings-slack-heading">${sourceIcon('slack')}<span>Slack</span></h3><p>Bring useful project conversations into State as Evidence. Slack never changes Current State directly.</p></div><div class="settings-actions"><a class="btn secondary" href="${esc((api()?.base||'')+'/api/integrations/slack/oauth/start')}">${slack.health?.connected?'Reconnect Slack':'Connect Slack'}</a>${slack.health?.connected?'<button class="text-button" type="button" data-settings-action="confirm-disconnect-slack">Disconnect</button>':''}</div></div>${slackConnectNoticeMarkup(connectNotice)}<p class="settings-slack-status ${slackStatusClass(slack)}">${slackStatusLine(slack)}</p><div class="settings-channel-heading"><strong>Approved channels</strong><span>Choose which channel conversations State can use as Evidence.</span></div><div class="slack-preview" aria-label="Slack channel activity">${slackChannelsMarkup(slack)}</div></section>
+      <section class="settings-section settings-slack" id="settings-slack"><div class="settings-section-head"><div class="settings-slack-intro"><h3 class="settings-slack-heading">${sourceIcon('slack')}<span>Slack</span></h3><p>Bring useful project conversations into State as Evidence. Slack never changes Current State directly.</p></div><div class="settings-actions"><a class="btn secondary" href="${esc((api()?.base||'')+'/api/integrations/slack/oauth/start')}">${slack.health?.connected?'Reconnect Slack':'Connect Slack'}</a>${slack.health?.connected?'<button class="text-button" type="button" data-settings-action="confirm-disconnect-slack">Disconnect</button>':''}</div></div>${slackConnectNoticeMarkup(connectNotice)}<p class="settings-slack-status ${slackStatusClass(slack)}">${slackStatusLine(slack)}</p>${slackChannelsVisible(slack)?`<div class="settings-channel-heading"><strong>Approved channels</strong><span>Choose which channel conversations State can use as Evidence.</span></div><div class="slack-preview" aria-label="Slack channel activity">${slackChannelsMarkup(slack)}</div>`:''}</section>
       <section class="settings-section"><div class="settings-section-head"><div><h3>Other Sources</h3><p>Places State can gather project information from planning, discovery, documentation, and collaboration.</p></div></div><div class="source-list settings-source-grid" aria-label="Planned sources">
         <div class="source-row"><div>${sourceTitle('docs','Google Docs')}<span class="source-description">Specs, plans, research, and meeting notes.</span></div><span class="settings-status">Coming soon</span></div>
         <div class="source-row"><div>${sourceTitle('notion','Notion')}<span class="source-description">Maintained team and project knowledge.</span></div><span class="settings-status">Coming soon</span></div></div></section>
@@ -244,7 +248,7 @@
     if(action==='delete-project'){control.disabled=true;const {name,projectId}=activeProjectInfo();showSettingsDialog(`<span class="eyebrow">Deleting</span><h2 id="dialogTitle">Deleting ${esc(name)}…</h2><p>This page reloads once it's done.</p>`);try{await api()?.deleteProject?.(projectId);window.location.reload();}catch(error){console.error('Could not delete project.',error);control.disabled=false;showSettingsDialog(`<span class="eyebrow">Couldn't delete project</span><h2 id="dialogTitle">${esc(name)} was not deleted.</h2><p>${esc(error.message)}</p><div class="dialog-actions"><button class="btn secondary" type="button" data-action="close-dialog">Close</button></div>`);}}
   });
 
-  window.STATE_SETTINGS_VIEW=Object.freeze({recheckSectionMarkup});
+  window.STATE_SETTINGS_VIEW=Object.freeze({recheckSectionMarkup,slackChannelsVisible});
 
   const settingsNav=document.querySelector('.sidebar-nav [data-view="settings"]');let settingsWasActive=!!settingsNav?.classList.contains('active');if(settingsWasActive)load();
   // Load once on arriving at Settings; navigation's render() announces every view, including this one. Mark Settings

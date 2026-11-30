@@ -40,7 +40,7 @@ check('a non-software project renders its own area names, not a software-project
 check('a non-software project never mentions AI/pilot/support concepts it was not given',
   !/pilot|assistant|support rep|tier 1|security\b/i.test(officeHtml));
 check('the Current State page uses the stable section title instead of repeating the project name',
-  officeHtml.includes('<h2>Current State</h2>') && !officeHtml.includes('<h2>Juniper Office Move</h2>'));
+  officeHtml.includes('<h1>Current State</h1>') && !officeHtml.includes('<h1>Juniper Office Move</h1>') && !officeHtml.includes('<h2>Juniper Office Move</h2>'));
 check('Current State uses the shared page header with only the page-level Copy context action',
   officeHtml.includes('class="page-head project-page-head current-state-page-head"') &&
   officeHtml.includes('class="current-state-page-actions"') &&

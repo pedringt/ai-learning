@@ -48,6 +48,10 @@ def test_phone_drawer_is_a_modal_dialog(width):
         page = _page(browser, width)
         page.wait_for_timeout(1500)  # let the first renders finish so the page height is stable before scrolling
         page.evaluate("window.scrollTo(0, 120)")
+        # #732 (Paige, Nov 30): on phones the launcher slides away while scrolling down and returns on scroll up.
+        page.wait_for_function("document.getElementById('askStateLauncher').classList.contains('is-scroll-hidden')")
+        page.evaluate("window.scrollTo(0, 100)")
+        page.wait_for_function("!document.getElementById('askStateLauncher').classList.contains('is-scroll-hidden')")
         scroll_before = page.evaluate("window.scrollY")
         page.locator("#askStateLauncher").click()
         assert page.evaluate(IN_DRAWER), "focus did not move into the drawer"

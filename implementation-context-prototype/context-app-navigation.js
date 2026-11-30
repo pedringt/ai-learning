@@ -74,7 +74,10 @@ window.STATE_APP_NAVIGATION=Object.freeze({install(ctx){
       +`<button class="project-menu-new" data-action="new-project">+ New project</button>`;
   }
 
+  // #749 (Nov 30): the browser tab names the view ("Open Items · State"), not just "State".
+  const VIEW_TITLES={overview:'Workspace','project-overview':'Current State','open-items':'Open Items',notes:'Notes',history:'History',settings:'Settings'};
   function updateNav(){
+    const viewTitle=VIEW_TITLES[state.view]; document.title=viewTitle?`${viewTitle} · State`:'State';
     document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view===state.view));
     // V3.1 phone nav (#729, DEC-035): Notes, History and Settings sit behind "More", so "More" is marked when one is open.
     const moreToggle=document.querySelector('.mobile-more-toggle');

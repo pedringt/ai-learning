@@ -179,7 +179,7 @@
       root?.querySelector('.state-reviewer-guide')?.remove();
       syncReviewerGuide();
       // The dismiss button is gone, so focus would fall back to the document; give it to the page heading (#729).
-      const heading = root?.querySelector('h2');
+      const heading = root?.querySelector('h1');
       if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({preventScroll: true}); }
       return;
     }

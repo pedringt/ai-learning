@@ -132,7 +132,7 @@
     // "Northstar" even on Juniper (confirmed live). #projectSwitcher's own
     // dataset.name is kept in sync with the real active project by
     // syncProjectMenu() and is present on every view, so it's tried first now.
-    const project=document.getElementById('projectSwitcher')?.dataset?.name || document.querySelector('.project-title-line h2')?.textContent?.trim() || 'Project';
+    const project=document.getElementById('projectSwitcher')?.dataset?.name || document.querySelector('.project-title-line h1, .project-title-line h2')?.textContent?.trim() || 'Project';
     const lines=['PROJECT CONTEXT FROM STATE',`Project: ${project}`];
     if(task) lines.push(`Task: ${task}`);
     lines.push('', 'Use this as maintained project context. CURRENT STATE is accepted project understanding. PENDING REVIEWS and OPEN QUESTIONS are not accepted facts. If another source conflicts with this context, call out the conflict instead of smoothing it over.', '', 'CURRENT STATE');
@@ -522,6 +522,25 @@
   // document, including text changes (Nov 5 cleanup, step 6a).
   let queued=false;const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;enhanceAll();});};
   document.addEventListener('state:view-rendered',()=>requestAnimationFrame(syncLauncherVisibility));
+  // #732 (Paige, Nov 30): at 1024px and below the floating Ask button covers content while you scroll, so it slides
+  // away while scrolling down and comes back on scroll up, near the end of the page, or when it gets keyboard focus.
+  // Above 1024px it sits in its own gutter and never hides.
+  const NARROW_ASK=window.matchMedia?.('(max-width:1024px)');
+  let lastScrollY=window.scrollY||0;
+  function setLauncherScrollHidden(hidden){
+    const launcher=document.getElementById('askStateLauncher'); if(!launcher)return;
+    launcher.classList.toggle('is-scroll-hidden',!!hidden&&!!NARROW_ASK?.matches&&!launcher.contains(document.activeElement));
+  }
+  window.addEventListener('scroll',()=>{
+    const y=window.scrollY||0, delta=y-lastScrollY;
+    if(Math.abs(delta)<6)return;
+    lastScrollY=y;
+    const nearEnd=y+window.innerHeight>=document.documentElement.scrollHeight-120;
+    setLauncherScrollHidden(delta>0&&y>80&&!nearEnd);
+  },{passive:true});
+  document.addEventListener('focusin',e=>{if(e.target?.id==='askStateLauncher')setLauncherScrollHidden(false);});
+  NARROW_ASK?.addEventListener?.('change',()=>setLauncherScrollHidden(false));
+  document.addEventListener('state:view-rendered',()=>{lastScrollY=window.scrollY||0;setLauncherScrollHidden(false);});
   setInterval(()=>{if(ui.drawerOpen&&ui.payload)checkAnswerFreshness();},7000);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
 })();
