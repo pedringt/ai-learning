@@ -6,7 +6,17 @@ _Last updated: November 30, 2026, Pacific time. One dated current-state section,
 
 ## Current state (Nov 30, 2026)
 
-- **`main` (production):** `642fc18` (PR #737, merged Nov 30). It ships the **State V3.1 visual redesign** (#729, DEC-035 and its Nov 29–30 amendments):
+- **Latest release:** `main` is `758283a` (PR #739, merged Nov 30), the **Nov 30 bug batch**:
+  - #723: a different question replaces one still loading.
+  - #716: "the <Name> folks/team…" names the other project.
+  - #717: re-check synonyms.
+  - #731: DEC-036, so Evidence is always saved when analysis can't run, resubmits are idempotent (**migration 027**), and the spend guard's Postgres query is fixed.
+  - #718: /state-evals staleness.
+  - #719: the archived LexisNexis link.
+  - #721: portfolio contrast, the /state-evals header and meta, the tracing credit line, and /state-testing-debugging redirected to /debugging-ai-systems.
+
+  Checks: staging Deep QA 17/17 and qa-fast 1781 passed. After the merge, both Vercel projects deployed and `state-api` `/health` was verified at `758283a`. Backup taken first: `state-pre-027.db`. Follow-up: #738.
+- **Previous release:** `642fc18` (PR #737, merged Nov 30) shipped the **State V3.1 visual redesign** (#729, DEC-035 and its Nov 29–30 amendments):
   - New tokens and fonts across every screen.
   - Workspace count tiles with "Next in line".
   - The Current State restyle, keeping DEC-026's reading view.
@@ -27,12 +37,12 @@ _Last updated: November 30, 2026, Pacific time. One dated current-state section,
 - **`staging`:** equal to `main` plus this status update.
 - **Production:** portfolio `https://www.contextswitch.tech/`, State `https://state.contextswitch.tech/`, API `https://state-api-6waw.onrender.com`.
   - **Data:** SQLite on the `state-api` persistent disk (`/var/data/state.db`), not Postgres; backups per `CLAUDE.md`.
-  - **Backups:** the old ones, `state-pre-662.db` and `state-pre-025-026.db`, are still on the disk; Paige chose on Nov 30 to keep them for now.
+  - **Backups on the disk (Nov 30):** `state-pre-027.db` (before #739), plus older `state-pre-022-eval-scoring-version.db`, `state-pre-023-project-health-claims.db`, `state-pre-nov13-promotion.db`, `state-pre-662.db` and `state-pre-025-026.db`. Paige chose on Nov 30 to keep them for now.
 - **Model:** `claude-haiku-5-5` (code default). Rollback and model history: `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md`.
 - **Spend:** State has a $50/day cap on recorded model spend (DEC-014). Project Health's paid actions are open to anyone with cooldowns (DEC-012).
 - **Release checks:** `make qa-fast` (free, no model calls) and `make qa-release` (paid on model-sensitive changes). Deep QA on staging is the browser gate. CI runs on Linux: check its result after every staging push, because two V3.1 tests passed on macOS and failed there.
 - **Open from V3.1 (Backlog unless noted):**
-  - #731: Add Evidence failure can lose the note and shows raw config text; the proposed Add Evidence states are folded in.
+  - #731 (closed): the bundle's Add Evidence states are still to be designed; there is no card for them yet.
   - #732: phone and tablet Ask placement.
   - #733: Ask answer categories.
   - #734: Current State item metadata.
