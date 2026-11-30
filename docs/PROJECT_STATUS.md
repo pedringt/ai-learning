@@ -2,18 +2,44 @@
 
 This is the canonical current-state handoff for State and the surrounding portfolio. Read this first, then verify the repository and live environments before relying on older notes or conversation memory.
 
-_Last updated: November 18, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
+_Last updated: November 30, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
 
-## Current state (Nov 18, 2026)
+## Current state (Nov 30, 2026)
 
-- **`main` (production):** `3c5b67d` (PR #715, Nov 18). It ships #711 (an agreed future change gets a Review that records the plan beside the existing fact, DEC-033; this was an intake prompt change, with the prompt budget at 12,250), #705 (Ask needs a cue before declining a question that uses another project's one-word name), and #697 (Ask scorer fix, DEC-032). The previous release was PR #714 on Nov 17 (`dadf855`): #701 V3/V4, #703/#704 freshness and absence (DEC-029), #709 deleted-project refusal, #710 counted open work (DEC-031), #707, #708, and the portfolio case-study copy.
-- **Release checks on `e69e847`:** Deep QA 17/17. `qa-release` passed (1944 fast tests; 61 real-model tests passed, 2 skipped, no retry). The AI quality check scored Walkthrough 8/8, Review 16/16 and Ask 13/13 (29 calls, $0.022). Scoring versions are `review-16-2b9a16bd5df9` and `ask-13-c1cf0f8aeced`. #711's scenario changed, so its DEC-022 history starts fresh (expected about 28/30; two wording misses are recorded in DEC-033).
+- **`main` (production):** `642fc18` (PR #737, merged Nov 30). It ships the **State V3.1 visual redesign** (#729, DEC-035 and its Nov 29–30 amendments):
+  - New tokens and fonts across every screen.
+  - Workspace count tiles with "Next in line".
+  - The Current State restyle, keeping DEC-026's reading view.
+  - The "Your decision" block on each Review.
+  - One shared 1040px page width, with the Ask button pinned to the corner and never over content above 1024px.
+  - A mono sidebar with no icons, and phone tabs as four equal columns with a More menu.
+  - Accessibility fixes: axe shows no violations on the main pages at 375px and 1280px.
+
+  The release also carried another session's portfolio change (`e6ae5cf`, same-tab links) and #730 (Project Health, merged into staging first).
+- **Release checks on `ce44c0f` (staging):**
+  - CI (`python`, `javascript`, `changes`) green.
+  - Both Vercel projects built.
+  - State Deep QA 17/17 on `1029c7b` (State code identical; `ce44c0f` only added #730's Project Health file).
+  - `make qa-fast` 1766 passed locally.
+  - No model-sensitive change, so no `qa-release`.
+  - After the merge, both Vercel projects deployed and `state-api` `/health` was verified at `642fc18`. The live app showed the V3.1 Workspace against the production API with the Northstar baseline (7 / 1 / 3).
+- **Phase 5 report:** `docs/qa/v31-phase5-regression-2026-11-29.md`. Design reference: `docs/design/state-v3.1/` (DEC-035 wins where they differ).
 - **`staging`:** equal to `main` plus this status update.
-- **Production:** portfolio `https://www.contextswitch.tech/`, State `https://state.contextswitch.tech/`, API `https://state-api-6waw.onrender.com`. **Data** is SQLite on the `state-api` persistent disk (`/var/data/state.db`), not Postgres; backups per `CLAUDE.md`. No schema change is pending. Paige should delete the old backups `state-pre-662.db` (about Nov 28) and `state-pre-025-026.db` (about Nov 30) from the Render Shell.
-- **Model:** `claude-haiku-5-5` (code default). Rollback and model history: `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (Oct 10 and Oct 20 sections).
-- **Spend:** State has a $50/day cap on recorded model spend (DEC-014). Project Health's paid actions are open to anyone with cooldowns (DEC-012, updated Nov 12).
-- **Release checks:** `make qa-fast` (free, no model calls) and `make qa-release` (paid on model-sensitive changes). Deep QA on staging is the browser gate, and the AI quality check (`question-review-live.yml`) runs after it, alone. Paid workflows are pre-approved for testing; report calls and cost afterwards. Details: `QA.md`, `RELEASE.md`, `docs/evals/`.
-- **Open and held:** #696 and #701 P3 are held (no further implementation authorized). #712 and #713 are in Backlog (#713 is not a release blocker, and its test stays strict). #594 visitor isolation is parked, and #142 is a learning placeholder. GitHub Issues and the **State Product** Project are the source of truth for open work.
+- **Production:** portfolio `https://www.contextswitch.tech/`, State `https://state.contextswitch.tech/`, API `https://state-api-6waw.onrender.com`.
+  - **Data:** SQLite on the `state-api` persistent disk (`/var/data/state.db`), not Postgres; backups per `CLAUDE.md`.
+  - **Backups:** the old ones, `state-pre-662.db` and `state-pre-025-026.db`, are still on the disk; Paige chose on Nov 30 to keep them for now.
+- **Model:** `claude-haiku-5-5` (code default). Rollback and model history: `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md`.
+- **Spend:** State has a $50/day cap on recorded model spend (DEC-014). Project Health's paid actions are open to anyone with cooldowns (DEC-012).
+- **Release checks:** `make qa-fast` (free, no model calls) and `make qa-release` (paid on model-sensitive changes). Deep QA on staging is the browser gate. CI runs on Linux: check its result after every staging push, because two V3.1 tests passed on macOS and failed there.
+- **Open from V3.1 (Backlog unless noted):**
+  - #731: Add Evidence failure can lose the note and shows raw config text; the proposed Add Evidence states are folded in.
+  - #732: phone and tablet Ask placement.
+  - #733: Ask answer categories.
+  - #734: Current State item metadata.
+  - #735: Current State prose scanning.
+  - #736 (Ready): a hands-on VoiceOver pass.
+- **Open and held from before:** #696 and #701 P3 held; #712 and #713 in Backlog; #594 visitor isolation parked; #142 a learning placeholder. GitHub Issues and the **State Product** Project are the source of truth for open work.
+- **Earlier current-state section:** `docs/history/PROJECT_STATUS_2026-11-18.md`.
 - **Other repos:** Tastemake (`~/code/tastemake`, see its `docs/HANDOFF.md`); Authority Lab (`~/code/authority-lab`).
 
 ## Deploy verification rule
