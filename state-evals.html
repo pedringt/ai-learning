@@ -8,8 +8,10 @@
   <style>
     :root{
       --ink:#172033;--muted:#6f788b;--line:#e1e6ef;--paper:#f7f8fc;--surface:#fff;
-      --soft:#f3f5f8;--accent:#6758e8;--accent-soft:#f2efff;--warn:#b76818;--warn-soft:#fff7e9;
-      --danger:#c8463d;--danger-soft:#fff1ef;--good:#16815b;--good-soft:#edf9f3;--radius:14px;
+      --soft:#f3f5f8;--accent:#6758e8;--accent-soft:#f2efff;--warn:#a35a12;--warn-soft:#fff7e9;
+      --danger:#b83c33;--danger-soft:#fff1ef;--good:#147a54;--good-soft:#edf9f3;--radius:14px;
+      /* #721: small labels (scenario IDs, detail labels) and the severity pills meet 4.5:1, failed cards included. */
+      --subtle:#646d7d;
     }
     *{box-sizing:border-box}
     html,body{max-width:100%;overflow-x:hidden}
@@ -42,7 +44,7 @@
     .summary-card>strong{display:block;font-size:14px}
     .summary-card .score{font-size:32px;font-weight:850;letter-spacing:-.045em;margin:6px 0 2px}
     .summary-card .score .score-unit{font-size:16px;font-weight:650;letter-spacing:0}
-    .summary-card .scoring-version{font-size:12px;opacity:.75;overflow-wrap:anywhere}
+    .summary-card .scoring-version{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
     .summary-card .gate-eligibility{font-size:13px;margin-top:4px}
     .known-unsupported{background:#fff6e5;border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
     .synthetic-excerpt{border-left:3px solid #d7d7df;padding-left:10px;font-style:italic;overflow-wrap:anywhere}
@@ -77,7 +79,7 @@
     .scenario{padding:16px 17px}
     .scenario.failed{border-color:#e8bbb7;background:#fffafa;box-shadow:inset 3px 0 0 var(--danger)}
     .scenario-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-    .scenario .eyebrow{color:#8a91a0;font-size:9px;letter-spacing:.05em;text-transform:none}
+    .scenario .eyebrow{color:var(--subtle);font-size:9px;letter-spacing:.05em;text-transform:none}
     .scenario h3{margin:3px 0 0;font-size:17px;letter-spacing:-.015em}
     .severity{display:inline-flex;padding:4px 7px;border-radius:999px;background:var(--soft);font-size:9px;font-weight:850;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
     .severity.high{background:var(--danger-soft);color:var(--danger)}
@@ -85,7 +87,7 @@
     .severity.low{background:var(--good-soft);color:var(--good)}
     .scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:13px}
     .detail{padding-top:10px;border-top:1px solid #edf0f5}
-    .detail strong{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#8b93a2}
+    .detail strong{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle)}
     .detail p{margin:4px 0 0;color:#3e4657;font-size:12.5px;line-height:1.5}
     .detail:nth-child(2){order:-1;grid-column:1/-1;padding:11px 12px;border:1px solid #e7e4fb;border-radius:9px;background:#faf9ff}
     .detail:nth-child(2) strong{color:#6258c6}

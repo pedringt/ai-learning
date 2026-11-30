@@ -11,7 +11,7 @@ html body {
   --accent: #5b4de6;
   --mock-purple: #5b4de6;
   --soft: #f8f7ff;
-  --good: #12805f;
+  --good: #0e7457; /* #721: was #12805f, 4.22:1 on the release check tint */
   --warn: #b45309;
   --danger: #c2362b;
   --radius: 22px;

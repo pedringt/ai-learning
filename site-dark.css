@@ -466,7 +466,7 @@ html:where([data-theme="dark"]) body .home-state-secondary{
 }
 :where(html[data-theme="dark"]) .rd-status{
   background-color:rgb(52 25 36);
-  color:rgb(244 113 167);
+  color:rgb(236 121 168);
 }
 :where(html[data-theme="dark"]) .rd-card-link{
   color:rgb(207 216 238);
