@@ -178,8 +178,20 @@ def open_work_totals(connection: Any) -> dict[str, int]:
     }
 
 
+# #717 (Paige, Nov 30): a short, hand-kept list of words people use for an item's topic word. "Is the VIP carve-out
+# stale?" names k-vip ("VIP exception") but shares only "vip" with it. Keys are stemmed subject words. It knows only the
+# words listed here; add to it when QA finds another.
+_SUBJECT_SYNONYMS = {
+    "carve": "exception",       # "carve-out" ("out" is a filler word)
+    "carveout": "exception",
+    "exemption": "exception",
+    "waiver": "exception",
+}
+
+
 def _subject_words(query: str) -> set[str]:
-    return {_stem(w) for w in _words(query) if w not in _RECHECK_FILLER and len(w) > 1}
+    stems = {_stem(w) for w in _words(query) if w not in _RECHECK_FILLER and len(w) > 1}
+    return {_SUBJECT_SYNONYMS.get(w, w) for w in stems}
 
 
 def _matching_items(query: str, items: list[Mapping[str, Any]]) -> tuple[list[Mapping[str, Any]], bool]:

@@ -148,14 +148,23 @@ def test_a_freshness_question_about_current_state_lists_the_flagged_items(db_url
 
 
 def test_the_carve_out_wording_reaches_the_flagged_vip_item(db_url):
-    """#704's question: whatever the subject matching makes of "carve-out", the answer shows k-vip's flag, never an
-    absence."""
+    """#704's question, tightened by #717: "carve-out" names k-vip ("VIP exception") itself, not only through the
+    every-flagged-item fallback, so there is no "couldn't tell" preface."""
     with _client(db_url) as client:
-        result = _ask(client, "Is the VIP carve-out out of date?")
-        assert result["timing"]["pipeline"] == "software_recheck"
-        cited = {c.get("primary_record_id") for c in result["answer"]["claims"]}
-        cited |= {i["record_id"] for s in result["answer"]["sections"] for i in s["items"]}
-        assert "k-vip" in cited
+        for query in ("Is the VIP carve-out stale?", "Is the VIP carve-out out of date?",
+                      "Does the VIP carve-out need a re-check?"):
+            result = _ask(client, query)
+            assert result["timing"]["pipeline"] == "software_recheck", query
+            claims = result["answer"]["claims"]
+            assert claims[0]["primary_record_id"] == "k-vip", query
+            assert not any("couldn't tell" in c["text"] for c in claims), query
+
+
+def test_a_different_vip_subject_does_not_match_the_vip_exception(db_url):
+    """#717 near-miss: the synonym list must not make every "VIP" question about k-vip."""
+    with _client(db_url) as client:
+        claims = _ask(client, "Is the VIP pricing stale?")["answer"]["claims"]
+        assert claims[0]["text"].startswith("State couldn't tell which Current State item")
 
 
 def test_which_items_need_a_recheck_lists_the_flagged_items_not_reviews(db_url):
