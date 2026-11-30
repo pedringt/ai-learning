@@ -448,7 +448,7 @@ html body .ask-live-answer{padding:14px 16px!important}
 }
 @media (max-width:359px){html body .mobile-primary-nav>.nav-item,html body .mobile-more-toggle{padding:7px 7px!important;font-size:11px!important}}
 /* Narrow phones (320px): the four tabs do not fit on one line, so they wrap rather than clip "More". */
-@media (max-width:359px){html body .mobile-primary-nav{flex-wrap:wrap!important;row-gap:6px!important}html body .mobile-more{margin-left:0}}
+
 html body main .open-items-page .review-context-block>span,html body main .project-page .review-context-block>span{color:var(--v3-muted)!important}
 
 
@@ -577,8 +577,8 @@ body:not(.v88-dark) .sidebar-nav .nav-item:not(.active):hover{background:var(--v
 body:not(.v88-dark) .sidebar-nav .nav-item.active,body:not(.v88-dark) .sidebar-nav .nav-item.active:hover{background:var(--v3-blue)!important;color:var(--v3-white)!important}
 html body .sidebar-nav .nav-item{transition:none!important}
 /* #2: the phone section strip's fade is visible against bordered buttons (same approach as #612, stronger). */
-.mobile-subnav.has-more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent)!important;mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent)!important}
-@media (max-width:760px){html body .mobile-subnav{margin-right:0!important;padding-right:24px!important}}
+
+
 
 /* Pre-release batch (Paige, Nov 30). */
 /* Phone help link: was grey (about 4.1:1); interaction blue with an underline (6.7:1). */
@@ -588,6 +588,15 @@ html body main h2[tabindex="-1"]:focus{outline:none!important;box-shadow:none!im
 /* Approved Add Evidence strip: states the authority rule where evidence goes in. */
 html body .dialog .evidence-authority-note{margin:12px 0 4px!important;padding:10px 12px!important;border-left:4px solid var(--v3-blue);background:var(--v3-paper);color:var(--v3-ink)!important;font-size:13.5px!important;line-height:1.5}
 html body .dialog .evidence-authority-note strong{font-weight:600}
-/* Phone tabs wrap whenever they don't fit (e.g. before the web font loads, or a wider fallback font), so "More" is
-   never pushed past the screen edge; with IBM Plex Sans they fit on one row at 375px. Found by CI on Linux. */
-@media (max-width:760px){html body .mobile-primary-nav{flex-wrap:wrap!important;row-gap:6px!important}}
+/* Phone nav (DEC-035 amendment, Paige Nov 30): the four main tabs are four equal columns on one row at any phone
+   width or font; a long label wraps inside its own tab. Current State's sections wrap onto rows instead of
+   scrolling sideways, so every section is visible (replaces the #612 fade, which didn't read as scrollable). */
+@media (max-width:760px){
+  html body .mobile-primary-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;margin:0!important;padding:2px 0 10px!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+  html body .mobile-primary-nav>.nav-item,html body .mobile-more,html body .mobile-more-toggle{width:100%!important;min-width:0!important;margin:0!important}
+  html body .mobile-primary-nav>.nav-item,html body .mobile-more-toggle{display:flex!important;flex-wrap:wrap;align-items:center!important;justify-content:center!important;gap:3px!important;min-height:44px;padding:6px 4px!important;font-size:11.5px!important;line-height:1.2!important;white-space:normal!important;text-align:center!important;box-sizing:border-box}
+  html body .mobile-primary-nav .nav-count{font-size:10px!important;padding:0 4px!important}
+  html body .mobile-more{position:relative}
+  html body .mobile-subnav{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin:0!important;padding:8px 0 0!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+  html body .mobile-subnav button{flex:0 1 auto!important;white-space:normal!important}
+}

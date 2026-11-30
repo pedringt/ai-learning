@@ -832,5 +832,10 @@ The buttons, their labels and what they do are unchanged. A Review with no sourc
 - **The related-Question offer favors keeping.** After "Keep Current State as is", the "Keep tracking this question?" dialog makes "Yes, keep tracking" the main button; "No, close it" is secondary. Closing a Question is the destructive choice. Both buttons do what they did before.
 - **Tracked, not built:** the phone and tablet Ask placement (#732), Ask answer categories (#733), item metadata (#734), and Current State prose scanning (#735).
 
+**Amendment (Paige, Nov 30, second staging review): phone navigation.**
+- The four main phone tabs (Workspace, Open Items, Current State, More) are four equal columns on one row at every phone width. A long label wraps inside its own tab. This replaces wrapping the whole row, which left "More" alone on a second row at 390px.
+- Current State's section buttons on phones wrap onto rows and no longer scroll sideways, so every section is visible. This replaces the stronger edge fade from the Nov 29 amendment and #612's fade, which still didn't read as scrollable.
+- Rejected: two-by-two tabs, shorter phone labels, a "jump to section" menu, and bringing back a › scroll arrow.
+
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.

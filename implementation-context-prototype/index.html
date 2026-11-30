@@ -39,7 +39,7 @@
       window.__STATE_BASE = /(^|\/)index(\.html)?$/.test(path) ? path.replace(/index(\.html)?$/, '') : (path.slice(-1) === '/' ? path : path + '/');
       document.write('<link rel="icon" href="' + window.__STATE_BASE + 'favicon.svg">');
       document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-shell.css">');
-      document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'context-tool.css?v=r153-v31-ci">');
+      document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'context-tool.css?v=r154-v31-phone">');
     })();
   </script>
   <style id="state-mobile-nav">
@@ -66,7 +66,7 @@
     // context-tool.css and the inline styles above so the cascade order is unchanged.
     document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-app.css?v=9">');
     // V3.1 shared tokens and component styles (#729, DEC-035). Last, so it wins the cascade.
-    document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-v3.css?v=9">');
+    document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-v3.css?v=10">');
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -91,7 +91,7 @@
       var local = location.protocol === 'file:';
       document.write('<script src="' + window.__STATE_BASE + 'state-shell.js"><\/script>');
       if(!local) document.write('<script src="/api/state-config.js"><\/script>');
-      var v='r153-v31-ci';
+      var v='r154-v31-phone';
       ['context-analytics.js','context-data.js','context-api.js','context-evidence-resilience.js','context-ask.js','context-ask-followup.js','context-notes-view.js','context-open-items-view.js','context-project-view.js','context-backend-sync.js','context-app-dialogs.js','context-app-navigation.js','context-app-hydration.js','context-app-review-actions.js','context-app.js','context-baseline.js','context-history.js','context-provenance.js','context-product-polish.js','context-ask-question-handoff.js','context-settings.js','context-ask-controls.js','context-layout.js'].forEach(function(file){document.write('<script src="'+window.__STATE_BASE+file+'?v='+v+'"><\/script>');});
       document.write('<script>requestAnimationFrame(function(){requestAnimationFrame(function(){document.documentElement.classList.remove("state-prepaint");clearTimeout(window.__stateRevealTimer);});});<\/script>');
     })();

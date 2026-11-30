@@ -206,14 +206,19 @@ def test_ask_launcher_stays_in_the_window_corner_on_every_view(browser_and_url):
     bottom-right corner on every view instead of following each page's right edge (the old step 6a)."""
     page = _open(browser_and_url, 1600, 900)
     try:
-        corner = "(() => { const r = document.getElementById('askStateLauncher').getBoundingClientRect(); const d = document.documentElement; return [Math.round(d.clientWidth - r.right), Math.round(d.clientHeight - r.bottom)]; })()"  # clientWidth: Linux scrollbars take width, macOS ones overlay
+        # Pinned, not following each page: the same computed corner offsets, no inline per-view offset, and the same
+        # on-screen box on every view. (Absolute pixels from the edge differ by OS: Linux reserves scrollbar space.)
+        corner = "(() => { const l = document.getElementById('askStateLauncher'); const c = getComputedStyle(l); const r = l.getBoundingClientRect(); return [c.right, c.bottom, l.style.right, Math.round(r.right), Math.round(r.bottom)]; })()"
         width = "(() => Math.round(document.querySelector('.view-root')?.firstElementChild?.getBoundingClientRect().width || 0))()"
-        seen = set()
+        seen, boxes = set(), set()
         for view in ('notes', 'history', 'overview', 'project-overview', 'open-items', 'settings'):
             page.evaluate(f"document.querySelector('.sidebar-nav [data-view=\"{view}\"]').click()")
             page.wait_for_timeout(300)
-            assert page.evaluate(corner) == [24, 24], (view, page.evaluate(corner))
+            right, bottom, inline_right, box_right, box_bottom = page.evaluate(corner)
+            assert (right, bottom, inline_right) == ("24px", "24px", ""), (view, right, bottom, inline_right)
+            boxes.add((box_right, box_bottom))
             seen.add(page.evaluate(width))
+        assert len(boxes) == 1, f"the launcher should not move between pages: {boxes}"
         assert len(seen) == 1, f"every page should share one column width: {seen}"
         # On desktop the launcher sits in a gutter beside the column, never over content (Paige, Nov 29).
         for w in (1600, 1280, 1100):
