@@ -95,6 +95,7 @@ const UNKNOWN='Couldn’t check whether these results are current.';
       assert.strictEqual(els.failureFreshness.textContent,UNKNOWN);
       assert.ok(els.failureList.innerHTML.includes('review_direct_reversal'),'the failures stay listed for diagnosis');
       assert.ok(els.reviewSummary.innerHTML.includes('15/16'),'the summary still loads');
+      assert.strictEqual(els.failureCopy.textContent,'These are the scenarios that failed in the latest recorded AI eval run.','no "Start here." when freshness is unknown (Paige, Nov 30)');
     });
   }
 

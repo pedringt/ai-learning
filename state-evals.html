@@ -25,7 +25,7 @@
     .shell{width:100%;max-width:1240px;min-width:0;margin:0 auto;padding:24px 24px 64px}
     .page-bar,.hero,.actions,.summary-grid,.summary-card,.panel,.section-head,.scenario,.scenario-head,.scenario-grid,.run-list,.run-row{min-width:0}
     .page-brand,.lede,.panel-copy,.scenario h3,.detail p,.failure-item h3,.failure-item p,.run-row strong,.run-row span{overflow-wrap:anywhere}
-    .page-bar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid #e4e8ef}
+    .page-bar{display:flex;justify-content:flex-end;gap:16px;align-items:center;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid #e4e8ef}
     .page-brand{font-size:18px;font-weight:800;letter-spacing:-.02em}
     .page-brand span{color:var(--muted)!important;font-weight:650}
     .actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -138,7 +138,6 @@
 <div class="topbar"><div class="topinner"><a class="brand-button" href="index.html"><span class="brand">Context <span>Switch</span></span></a><nav aria-label="Primary pages" class="nav"><a href="index.html">Home</a><a aria-current="page" href="index.html#portfolio">Applied Work</a><a href="index.html#learn">Library</a></nav><div class="top-actions"><select aria-label="Choose page" id="v922MobileNav"><option value="index.html">Home</option><option selected value="index.html#portfolio">Applied Work</option><option value="index.html#learn">Library</option></select></div></div></div>
   <main class="shell">
     <div class="page-bar">
-      <div class="page-brand">Context Switch <span style="color:var(--muted)">/ State evals</span></div>
       <div class="actions"><a class="button primary" href="/project-health?project=state&tab=ai-quality">Run AI evals in Project Health</a><a class="button" href="/project-health?project=state&tab=ai-quality">Back to Project Health</a></div>
     </div>
 
@@ -324,7 +323,7 @@
         const freshnessKnown=!!(model?.dateMs&&Number.isFinite(model.dateMs(quality.behaviorUpdatedAt)));
         const setText=(id,text)=>{const element=document.getElementById(id);if(element)element.textContent=text;};
         setText('failureHeading',stale?stale.heading:'Failed scenarios');
-        setText('failureCopy',stale?stale.note:'Start here. These are the scenarios that failed in the latest recorded AI eval run.');
+        setText('failureCopy',stale?stale.note:(freshnessKnown?'Start here. ':'')+'These are the scenarios that failed in the latest recorded AI eval run.');  // Paige, Nov 30: no "Start here." when freshness is unknown
         const freshnessNote=document.getElementById('failureFreshness');
         if(freshnessNote){freshnessNote.hidden=!!(stale||freshnessKnown);freshnessNote.textContent=freshnessNote.hidden?'':FRESHNESS_UNKNOWN;}
         if(failures.length){

@@ -760,6 +760,7 @@
   // While Baseline Setup is active (context-baseline.js), Evidence feeds the Starting State
   // draft, so the copy says so; otherwise it never mentions a Starting State (#456: a patch
   // layer used to rewrite this message for every project, including established ones).
+  const STILL_ANALYZING_COPY='This note is already saved and still being analyzed. Check Notes or Open Items in a moment.';
   function baselineSetupActive(){ return !!document.body?.classList?.contains?.('state-baseline-active'); }
   function evidenceNoReviewCopy(){
     return baselineSetupActive()
@@ -791,6 +792,14 @@
     startAnalysisClock();
     try{
       const result=await submitEvidence(text,'manual_note');
+      // #731 (Paige, Nov 30): a resubmit can find its first copy still being analyzed. Nothing was added and nothing
+      // is decided yet, so say that rather than the "Evidence added" copy.
+      if(result?.idempotent_replay&&result.processing_status==='pending'){
+        state.isAnalyzing=false; stopAnalysisClock();
+        refreshAfterEvidence();
+        showDialog(`<span class="eyebrow">Evidence</span><h2 id="dialogTitle">Still being analyzed</h2><p>${STILL_ANALYZING_COPY}</p><div class="dialog-actions"><button class="btn secondary" data-action="close-dialog">Close</button></div>`);
+        return;
+      }
       const stamp=Date.now(), noteId='n-'+stamp;
       const apiReviews=(result.reviews||[]).map(r=>mapApiReview(r,text));
       state.data.notes.unshift({id:noteId,title:'Project update',text,source:'Update',date:todayLabel(),dateISO:todayISO(),topics:[],status:apiReviews.length?'pending':'no_review_needed',reviewId:apiReviews[0]?.id||null,reviewIds:apiReviews.map(r=>r.id),evidenceId:result.evidence_id});
