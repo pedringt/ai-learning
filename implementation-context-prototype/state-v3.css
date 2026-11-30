@@ -172,7 +172,7 @@ html body main .overview .workspace-recent-head>.eyebrow{display:none!important}
 html body main .overview .workspace-recent-title,html body main .overview .current-state-title{font-family:var(--v3-font-head)!important;font-weight:800!important;font-size:24px!important;letter-spacing:-.04em!important;color:var(--v3-ink)!important;text-transform:none!important}
 html body main .overview .current-state-title{background:linear-gradient(transparent 62%,var(--v3-lime) 62%,var(--v3-lime) 92%,transparent 92%);padding:0 2px}
 html body main .overview .workspace-section-hint,html body main .overview .current-state-support{font-family:var(--v3-font-body)!important;font-size:14px!important;color:var(--v3-muted)!important;text-transform:none!important;letter-spacing:0!important;margin:4px 0 0!important}
-html body main .overview .workspace-status-card>.eyebrow{font-family:var(--v3-font-body)!important;text-transform:none!important;letter-spacing:0!important;font-size:0!important}
+html body main .overview .workspace-status-card>.eyebrow:has(.current-state-copy){font-family:var(--v3-font-body)!important;text-transform:none!important;letter-spacing:0!important;font-size:0!important}
 html body main .overview .workspace-status-card>.eyebrow>*{font-size:initial}
 html body main .overview .current-state-browse{font-size:13px!important}
 html body main .overview .recent-update-list{position:relative;display:block!important;padding:0 0 0 22px!important;margin:12px 0 0 5px!important;border-left:2px solid var(--v3-ink)!important}
@@ -225,7 +225,7 @@ html body main .project-page .recheck-pointer{flex-basis:100%;margin:2px 0 0!imp
 html body main .project-page .project-document-meta{display:block!important;margin:0 0 18px!important;padding:0!important;border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
 html body main .project-page .project-document-meta>div{position:relative;display:block!important;padding:14px 18px 14px 40px!important;border:0!important;border-top:1px solid var(--v3-rule)!important;background:transparent!important}
 html body main .project-page .project-document-meta>div:first-child{border-top:0!important}
-html body main .project-page .project-document-meta>div[data-state-id]::before{content:"";position:absolute;left:18px;top:19px;width:9px;height:9px;border:1.5px solid var(--v3-ink);background:var(--v3-lime)}
+html body main .project-page .project-document-meta>div[data-state-id]:not([data-state-id=""])::before{content:"";position:absolute;left:18px;top:19px;width:9px;height:9px;border:1.5px solid var(--v3-ink);background:var(--v3-lime)}
 html body main .project-page .project-document-meta>div[data-state-id]:has(.recheck-chip){background:var(--v3-pink-bg)!important;box-shadow:inset 4px 0 0 var(--v3-pink)}
 html body main .project-page .project-document-meta>div[data-state-id]:has(.recheck-chip)::before{background:var(--v3-pink)}
 html body main .project-page .project-document-meta dt{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important;margin:0 0 4px!important}
@@ -450,3 +450,43 @@ html body .ask-live-answer{padding:14px 16px!important}
 /* Narrow phones (320px): the four tabs do not fit on one line, so they wrap rather than clip "More". */
 @media (max-width:359px){html body .mobile-primary-nav{flex-wrap:wrap!important;row-gap:6px!important}html body .mobile-more{margin-left:0}}
 html body main .open-items-page .review-context-block>span,html body main .project-page .review-context-block>span{color:var(--v3-muted)!important}
+
+
+/* ======================================================================
+   Phase 5 fixes (#729, Paige Nov 29: R1-R4 and P1). See docs/qa/v31-phase5-regression-2026-11-29.md.
+   ====================================================================== */
+/* R1: a placeholder ("Stage not yet established") is not treated as true: no marker, muted text. */
+html body main .project-page .project-document-meta>div[data-state-id=""] dd{color:var(--v3-muted)!important;font-style:italic}
+html body main .project-page .project-document-meta>div[data-state-id=""]{padding-left:18px!important}
+
+/* R2: empty Workspace. "You're caught up" is calm: ink heading, its explanation shown, Open Items as a link. */
+html body main .overview .workspace-attention.is-clear{padding:16px 18px!important;border:var(--v3-border)!important;background:var(--v3-white)!important;min-height:0!important}
+html body main .overview .workspace-attention.is-clear .workspace-attention-head h3{color:var(--v3-ink)!important}
+html body main .overview .workspace-attention.is-clear .workspace-attention-head p{display:block!important;margin:6px 0 0!important;color:var(--v3-muted)!important;font-size:14px!important}
+html body main .overview .workspace-attention.is-clear .workspace-attention-head>div{display:block!important}
+html body main .overview .workspace-attention.is-clear .text-button{color:var(--v3-blue)!important;text-decoration:underline!important}
+/* An empty project's Current State card has no fact preview: show its title and its existing status lines. */
+html body main .overview .workspace-status-card>.eyebrow:not(:has(.current-state-copy)){font-family:var(--v3-font-head)!important;font-weight:800!important;font-size:24px!important;letter-spacing:-.04em!important;text-transform:none!important;color:var(--v3-ink)!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-body{display:block!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-item{display:block!important;padding:12px 0!important;border:0!important;border-bottom:1px solid var(--v3-rule)!important;background:transparent!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-value{display:block!important;font-weight:600!important;color:var(--v3-ink)!important;font-size:15px!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-row{display:flex!important;flex-wrap:wrap;gap:4px 12px;color:var(--v3-muted)!important;font-size:14px!important}
+
+/* R3: Open Items' own rules (html body .open-items-page ...) outrank the shared ones above, so repeat them here. */
+html body main .open-items-page .review-context-block{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:12px 16px!important}
+html body main .open-items-page .review-context-block>p{color:var(--v3-ink)!important;font-size:15px!important;line-height:1.55!important;margin:0!important}
+html body main .open-items-page .review-decision-context>.review-context-block:first-child:not(.review-evidence-block){box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding-left:20px!important}
+html body main .open-items-page .review-context-block.review-evidence-block:has(.review-source-excerpt){background:var(--v3-pink-bg)!important;border-style:dashed!important;box-shadow:inset 4px 0 0 var(--v3-pink)!important;padding-left:20px!important}
+html body main .open-items-page .review-related-block p{font-style:normal!important;color:var(--v3-ink)!important}
+
+/* R4: a zero count needs nobody, so it is never pink. */
+html body main .overview .attention-tile.is-zero{background:var(--v3-white)!important}
+html body main .overview .attention-tile.is-zero .attention-tile-label{background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:inset 0 0 0 1px var(--v3-ink)}
+html body main .overview .attention-tile.is-zero .attention-tile-count{color:var(--v3-muted)!important}
+html body main .open-items-page .open-items-section.is-empty .open-items-section-count{background:var(--v3-white)!important;border-color:var(--v3-ink)!important}
+
+/* P1: a long unbroken token (a pasted URL) wraps instead of widening the page or being cut off. */
+html body main p,html body main li,html body main dd,html body main h3,html body main strong,html body main blockquote,
+html body main .open-question-title,html body main .open-question-why,html body .ask-claim,html body .dialog p{overflow-wrap:anywhere}
+html body main .current-state-dated,html body main .current-state-dated li,html body main .project-wiki-prose{min-width:0;max-width:100%}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-row>span{color:var(--v3-muted)!important}

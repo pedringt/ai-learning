@@ -19,7 +19,7 @@ The checks were headless Chromium sweeps, axe-core 4.10.3, keyboard scripts, and
 | Keyboard and focus | Same as production; the new More menu passes |
 | Contrast (axe) | V3.1 removes roughly 70 failures per long page that production has; 1 remains, from before V3.1 |
 | Widths 320 / 375 / 768 / 1024 / 1280 and 200% zoom | No page-level sideways scroll introduced by V3.1; long unbroken text spills on both branches |
-| Problems introduced by V3.1 | 4 (R1–R4), all CSS-only to fix |
+| Problems introduced by V3.1 | 3 (R1, R3, R4); R2 turned out to be in production already. All CSS-only to fix |
 | Problems already in production | 8 (P1–P8) |
 
 ## Problems introduced by V3.1
@@ -29,7 +29,7 @@ The checks were headless Chromium sweeps, axe-core 4.10.3, keyboard scripts, and
 - Cause: the marker rule matches `div[data-state-id]`, and the placeholders carry `data-state-id=""`.
 - Fix: exclude empty ids.
 
-**R2. Empty Workspace states lose their styling.**
+**R2. Empty Workspace states lose their styling.** *Correction, made while fixing it: production `main` has the same dark red heading, hidden explanation and blank Current State card, so R2 was already there before V3.1, not introduced by it.*
 - "You're caught up" renders in the old dark red.
 - Its explanation line and the Current State preview title are invisible. The cause is the `font-size:0` rule on the preview's eyebrow, which also hides text that sits directly in it on an empty project.
 - Fix: restyle `.workspace-attention.is-clear`, and replace the `font-size:0` approach.
@@ -104,3 +104,25 @@ The checks were headless Chromium sweeps, axe-core 4.10.3, keyboard scripts, and
 ## Evidence
 
 The scripts, stress-data server and screenshots are in this session's scratchpad. They were not committed: `p5_sweep.py`, `p5_keys.py`, `p5_flows.py`, `v31_stress_api.py`, and `p5shots/`.
+
+## Fixes (Paige authorized R1–R4 and P1, Nov 29)
+
+All five are CSS-only, plus a `class` on zero-count Workspace tiles.
+
+- **R1:** the lime marker applies only to a real Current State item. Placeholders show no marker and muted italic text.
+- **R2:** "You're caught up" uses an ink heading and shows its explanation, with Open Items as a link. An empty project's Current State card shows its title and its existing status lines ("0 established facts", "No open questions").
+- **R3:** the Open Items context boxes use the V3.1 style: ink border, square corners, a lime rule on Current understanding, and a pink dashed box for a proposal.
+- **R4:** a zero tile or zero section count is neutral (white, ink outline), not pink.
+- **P1:** long unbroken text wraps (`overflow-wrap:anywhere`).
+
+**Re-check after the fixes:**
+- The sweep found no sideways scroll at any width or at 200% zoom, and no text spilling out of its box.
+- Text in the phone dates view is no longer cut off.
+- The only axe contrast failure left is P2, the phone help card, which is already in production.
+- The empty-project screenshots show R1, R2 and R4 fixed.
+
+**Regression tests** in `test_state_final_ui_regressions.py`:
+- a placeholder has no marker, and a real item keeps it;
+- the Open Items context box has square corners and an ink border;
+- a zero tile is white, and a non-zero tile is the pink tint;
+- long unbroken text does not overflow at 375 or 1024px.

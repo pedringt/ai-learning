@@ -34,7 +34,7 @@ function countOccurrences(html,className){
 // V3.1 (#729, DEC-035): three count tiles carry the totals, and "Next in line" shows up to 3 rows with one kept for a
 // blocking Question when there is one. The 2026-09-07 bug (a breakdown claiming totals the rows did not show) is
 // guarded by labelling the rows "Next in line" and putting every total in a tile that matches the header.
-const tileCount=(html,kind)=>{const m=html.match(new RegExp(`attention-tile ${kind}"><span class="attention-tile-label">[^<]*</span><strong class="attention-tile-count">(\\d+)</strong>`));return m?Number(m[1]):null;};
+const tileCount=(html,kind)=>{const m=html.match(new RegExp(`attention-tile ${kind}(?: is-zero)?"><span class="attention-tile-label">[^<]*</span><strong class="attention-tile-count">(\\d+)</strong>`));return m?Number(m[1]):null;};
 const rowKinds=html=>[...html.matchAll(/class="attention-item (review|recheck|blocker)"/g)].map(m=>m[1]);
 
 // 3 blocking questions, 0 Reviews: all three fit in the 3 rows.
@@ -69,6 +69,7 @@ api.renderOverview();
 html=stub.innerHTML;
 check('with no blocker, Reviews fill all 3 rows', rowKinds(html).join()==='review,review,review', rowKinds(html).join());
 check('the blocking tile says 0 rather than disappearing', tileCount(html,'blocker')===0, html);
+check('a zero tile is marked so it is not shown as needing a person (R4)', html.includes('attention-tile blocker is-zero'), html);
 
 // #685 (prod QA, Nov 16): the Workspace said "10 items are waiting on you" while the Open Items badge said 11,
 // because the Workspace left out the bundled DEC-026 re-check entry. Both must count the same things.

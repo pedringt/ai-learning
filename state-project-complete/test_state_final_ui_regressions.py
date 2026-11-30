@@ -274,3 +274,60 @@ def test_confirming_starting_state_says_so_after_the_reload():
         assert page.locator(".state-toast").count() == 0, "shown once, not on every load"
     finally:
         browser.close(); pw.stop()
+
+
+# V3.1 Phase 5 fixes (#729; docs/qa/v31-phase5-regression-2026-11-29.md). Each builds the markup the app renders
+# into a page that loads the real stylesheets, then reads the computed style.
+def _inject(page, html):
+    page.evaluate("""html => { const m=document.createElement('main'); m.className='v31-probe'; m.innerHTML=html;
+      document.querySelector('.software-shell').appendChild(m); }""", html)
+
+
+def test_v31_placeholder_stage_has_no_treated_as_true_marker():
+    pw, browser, page = _page()
+    try:
+        _inject(page, '<article class="page project-page project-document"><dl class="project-document-meta">'
+                      '<div data-state-id="" id="ph"><dt>Stage</dt><dd>Stage not yet established in Current State.</dd></div>'
+                      '<div data-state-id="k-stage" id="real"><dt>Outcome</dt><dd>Reduce effort.</dd></div></dl></article>')
+        marker = "id => getComputedStyle(document.querySelector('.v31-probe #'+id), '::before').content"
+        assert page.evaluate(marker, "ph") in ("none", "normal"), "a placeholder must not look treated as true"
+        assert page.evaluate(marker, "real") not in ("none", "normal"), "a real item keeps its lime marker"
+    finally:
+        browser.close(); pw.stop()
+
+
+def test_v31_open_items_context_boxes_use_the_v31_style():
+    pw, browser, page = _page()
+    try:
+        _inject(page, '<section class="page collection-page open-items-page"><div class="review-decision-context">'
+                      '<div class="review-context-block" id="cu"><span>Current understanding</span><p>x</p></div></div></section>')
+        style = page.evaluate("() => { const c=getComputedStyle(document.querySelector('.v31-probe #cu')); return [c.borderRadius, c.borderTopColor]; }")
+        assert style == ["0px", "rgb(20, 23, 43)"], style
+    finally:
+        browser.close(); pw.stop()
+
+
+def test_v31_zero_attention_tile_is_not_pink():
+    pw, browser, page = _page()
+    try:
+        _inject(page, '<section class="overview"><ul class="attention-tiles">'
+                      '<li class="attention-tile review is-zero" id="z"><span class="attention-tile-label">Awaiting review</span><strong class="attention-tile-count">0</strong></li>'
+                      '<li class="attention-tile review" id="nz"><span class="attention-tile-label">Awaiting review</span><strong class="attention-tile-count">3</strong></li></ul></section>')
+        bg = "id => getComputedStyle(document.querySelector('.v31-probe #'+id)).backgroundColor"
+        assert page.evaluate(bg, "z") == "rgb(255, 255, 255)"
+        assert page.evaluate(bg, "nz") == "rgb(255, 233, 240)"  # V3.1 pink tint: a person is needed
+    finally:
+        browser.close(); pw.stop()
+
+
+@pytest.mark.parametrize("width", [375, 1024])
+def test_v31_long_unbroken_text_wraps_instead_of_widening_the_page(width):
+    pw, browser, page = _page(width, 800)
+    try:
+        token = "https://internal.example.test/support/runbooks/escalation/" + "x" * 120
+        _inject(page, '<article class="page project-page project-document"><div class="project-wiki-prose"><p>'
+                      f'Cases follow the escalation runbook. {token}</p></div><ul class="current-state-dated"><li><p>{token}</p></li></ul></article>')
+        overflow = page.evaluate("() => [...document.querySelectorAll('.v31-probe p')].map(p => p.scrollWidth - p.clientWidth)")
+        assert max(overflow) <= 1, overflow
+    finally:
+        browser.close(); pw.stop()

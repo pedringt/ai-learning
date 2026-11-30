@@ -203,7 +203,7 @@
     // V3.1 (#729, DEC-035): three count tiles give the full totals (the same numbers as the Open Items badge), and
     // the rows below are labelled "Next in line", so a row list shorter than the totals is never read as the whole.
     // The 2026-09-07 bug this replaces: a breakdown line that claimed totals the rows did not show.
-    const tile=(kind,label,count,line)=>`<li class="attention-tile ${kind}"><span class="attention-tile-label">${label}</span><strong class="attention-tile-count">${count}</strong><span class="attention-tile-line">${line}</span></li>`;
+    const tile=(kind,label,count,line)=>`<li class="attention-tile ${kind}${count?'':' is-zero'}"><span class="attention-tile-label">${label}</span><strong class="attention-tile-count">${count}</strong><span class="attention-tile-line">${line}</span></li>`;
     const tiles=`<ul class="attention-tiles" aria-label="Items that need attention, by kind">${
       tile('review','Awaiting review',reviews.length,'Evidence State has interpreted, waiting on a decision.')
     }${tile('recheck','Re-check',recheckItems?1:0,recheckItems?`One grouped entry covering ${recheckItems} Current State ${recheckItems===1?'item':'items'} due for a re-check.`:'Current State items past their re-check interval appear here as one entry.')
