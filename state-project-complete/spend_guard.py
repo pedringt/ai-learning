@@ -86,9 +86,13 @@ def today_spend_usd(connection: Any, now: datetime | None = None) -> float:
     so it never counts toward State's cap (Oct 20)."""
     start = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d 00:00:00")
     rows = connection.execute(
-        "SELECT model_identifier, COALESCE(SUM(input_tokens), 0), COALESCE(SUM(output_tokens), 0) "
-        "FROM model_call_metrics WHERE occurred_at >= ? AND operation NOT LIKE 'project_health_%' GROUP BY model_identifier",
-        (start,),
+        # Found with #731's Postgres test: on Postgres the cap always failed open. The literal '%' in the LIKE
+        # pattern broke psycopg2's parameter formatting, and the two unaliased sums were both named "coalesce",
+        # so a dict row kept only one. The pattern is a parameter and the sums are aliased now.
+        "SELECT model_identifier, COALESCE(SUM(input_tokens), 0) AS input_total, "
+        "COALESCE(SUM(output_tokens), 0) AS output_total "
+        "FROM model_call_metrics WHERE occurred_at >= ? AND operation NOT LIKE ? GROUP BY model_identifier",
+        (start, "project_health_%"),
     ).fetchall()
     total = 0.0
     for row in rows:
