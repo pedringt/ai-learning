@@ -78,9 +78,9 @@
         quality:'https://github.com/pedringt/authority-lab/actions/workflows/test.yml'
       }
     },
-    // Added Nov 28 (draft for Paige's review). Hosted on Cloudflare, not Vercel (host), so Project Health reads its
-    // code and checks from GitHub but has no deploy, analytics or quality connection yet. Facts come from the
-    // please-rewind repo's README, docs/PRODUCT.md, docs/MONETIZATION.md and docs/ANALYTICS.md as of Nov 28.
+    // Added Nov 28; updated Nov 30 after two days of launches. Hosted on Cloudflare, not Vercel (host), so Project
+    // Health has no deploy, analytics or quality connection for it yet. Facts are as of Nov 30, 2026, from the
+    // please-rewind repo docs and Paige; Paige approved this wording.
     {
       id:'please-rewind',name:'Please Rewind',stageLabel:'Live',noRuntimeAi:true,noQualitySource:true,noRunWorkflow:true,host:'cloudflare',
       // Paige, Nov 28: the repo stays private, so no GitHub links are shown (repoPublic:false). githubAccess is the
@@ -91,27 +91,30 @@
       repo:'pedringt/please-rewind',branch:'main',
       focus:'Keep every daily puzzle fair and accurate, with AI-drafted content entering the game only after Paige approves it.',
       evidence:['Puzzle fairness review','Valid answers rejected','Puzzle completion','Next-day return'],
-      nextDecision:'Decide on a full case study once there are 2 to 4 weeks of player data and Review Desk cycles.',
+      nextDecision:'Post publicly once the December runway is scheduled; decide on a full case study after 2 to 4 weeks of player data and Review Desk cycles.',
       nextReview:'After the first weeks of anonymous player data.',
       owner:'Product',
       qualityLabel:'Game Quality',
       // context: shown only for this project so far. What is live, what is still in progress, and who did what.
       context:{
         live:[
-          'The Missing Tapes daily puzzle and the endless After Hours mode, at pleaserewindgame.com (Cloudflare static assets).',
-          'Deterministic answer checking against film data built from Wikidata. No AI service is called during play.',
-          'Anonymous analytics (PostHog and Cloudflare Web Analytics) with an in-game opt-out.',
-          'Privacy and terms pages, a published consent message for when ads are turned on, and Amazon Associates links.',
+          'The Missing Tapes daily puzzle and the endless After Hours mode, at pleaserewindgame.com.',
+          'Hosted on Cloudflare Workers: a small puzzle service hands out only today’s and earlier puzzles, so future answers never reach the browser.',
+          'Deterministic answer checking against film data built from Wikidata plus a hand-checked list. No AI service is called during play.',
+          'Every puzzle is approved on a Review Desk (local, and online behind sign-in), with blind review, concerns before approval, and warnings for unfair clues: award categories, exact-year clues, too few well-known answers, obscure connectors, and a weekly difficulty pattern.',
+          'Release checks before every deploy, live checks after, a daily rollover monitor, and an automated browser suite (Chrome, Firefox, Safari’s engine, iPhone and Pixel sizes) on every push.',
+          'Anonymous analytics (PostHog and Cloudflare Web Analytics) with an in-game opt-out, and a launch-week dashboard for players, sources, completion, rejected answers, shares and next-day return.',
+          'Privacy and terms pages naming Paige as operator, a published consent message for when ads are turned on, and Amazon Associates links.',
           'Production deploys only from main, each with Paige’s OK.'
         ],
         inProgress:[
-          'Accessibility: audit done (19 findings), first batch of fixes on a branch.',
-          'A local Review Desk where the scheduler only accepts puzzles with a current, fingerprinted human approval.',
-          'Deterministic route and QA reports for draft puzzles.',
+          'December puzzle runway under review (puzzles are scheduled through Dec 5).',
+          'Daily standing (“better than N% of today’s finishers”): built, switched off until after the public launch.',
+          'A 3- vs 4-step hint playtest on the lab site.',
           'A draft-only time-loop “plot link” pilot.'
         ],
-        builtBy:'Paige set the product direction, made the fairness and editorial calls, playtested, and approves content. Claude Code sessions wrote the code, drafted the puzzles and did the research.',
-        evidenceGap:'No reportable player data yet: no player counts, completion or retention numbers.'
+        builtBy:'Paige set the product direction, made the fairness and editorial calls, playtested, and approves every puzzle and release. Claude Code sessions wrote the code, drafted puzzles and did the research. ChatGPT, Gemini and Claude (claude.ai) gave outside review rounds; Paige decided which findings to act on.',
+        evidenceGap:'First friends-and-family plays only; no public launch yet, so no reportable player numbers.'
       },
       links:{
         live:'https://pleaserewindgame.com'
