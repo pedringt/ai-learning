@@ -67,6 +67,36 @@ def test_a_second_enter_on_the_same_question_sends_no_second_request(client):
         browser.close(); pw.stop()
 
 
+def test_a_different_question_while_one_loads_replaces_it(client):
+    """#723: the duplicate guard compared with the typed text, so a different question typed mid-answer was dropped.
+    It now cancels the running request and answers the new question."""
+    page, browser, _requests, errors, pw = _open_page(client, hold_bootstrap=False)
+    try:
+        _hydrated(page)
+        _slow_asks(page, 1500)
+        page.evaluate("""()=>{window.__askLog=[];const slow=window.fetch;window.fetch=(url,options={})=>{
+            const path=new URL(url,window.STATE_API_BASE).pathname;
+            if(path.startsWith('/api/ask')){const entry={query:JSON.parse(options.body||'{}').query,aborted:false};
+              window.__askLog.push(entry);options.signal?.addEventListener('abort',()=>{entry.aborted=true});}
+            return slow(url,options);};}""")
+        page.locator('#askStateLauncher').click()
+        _submit(page, 'What is the pilot budget?')
+        page.wait_for_timeout(150)
+        _submit(page, 'Which items need a re-check?')
+        page.wait_for_timeout(150)
+        assert page.evaluate('window.__asks') == 2
+        log = page.evaluate('window.__askLog')
+        assert [(e['query'], e['aborted']) for e in log] == [
+            ('What is the pilot budget?', True), ('Which items need a re-check?', False)]
+        page.wait_for_selector('#askStateDrawerResult .ask-live-answer', timeout=10000)
+        page.wait_for_timeout(200)
+        assert 'need a re-check' in page.locator('#askStateDrawerResult').inner_text()
+        assert page.locator('#askStateDrawerInput').input_value() == 'Which items need a re-check?'
+        assert errors == []
+    finally:
+        browser.close(); pw.stop()
+
+
 def test_closing_mid_answer_leaves_no_loading_state(client):
     page, browser, _requests, errors, pw = _open_page(client, hold_bootstrap=False)
     try:

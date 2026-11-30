@@ -546,3 +546,17 @@ def test_followup_rendering_obeys_payload_mode_and_preserves_previous_answer_sta
     # the first place. context-ask.js's own followup rendering (used by the
     # drawer) is covered by state-ask-followup-tests.js.
     assert "raw.resolution==='updated' && source.startsWith('question_response:')" not in app
+
+
+
+def test_731_resubmit_still_being_analyzed_does_not_claim_evidence_was_added():
+    # #731 (Paige, Nov 30): an idempotent replay of a note still being analyzed gets its own copy, not "Evidence added".
+    assert "if(result?.idempotent_replay&&result.processing_status==='pending'){" in JS
+    assert "This note is already saved and still being analyzed. Check Notes or Open Items in a moment." in JS
+
+
+def test_state_evals_page_bar_has_no_duplicate_brand():
+    # Nov 30: the shared site header carries the brand; the page bar keeps only the Project Health buttons.
+    html = (FRONTEND.parent / "state-evals.html").read_text()
+    assert 'class="page-brand"' not in html
+    assert "Run AI evals in Project Health" in html and "Back to Project Health" in html

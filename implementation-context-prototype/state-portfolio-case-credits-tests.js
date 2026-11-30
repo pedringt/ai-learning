@@ -1,4 +1,4 @@
-// Nov 4 (Paige): the seven portfolio case studies present attribution the same way, and the
+// Nov 4 (Paige): the portfolio case studies present attribution the same way, and the
 // Legal AI case study's section labels are real headings. Wording inside each credit stays
 // project-specific; only the label and placement are standardized.
 const fs=require('fs'),path=require('path');
@@ -9,7 +9,10 @@ let pass=0,fail=0;
 function check(name,ok,detail=''){if(ok){pass++;console.log('✓',name)}else{fail++;console.error('✗',name,detail)}}
 
 const caseStudies=['implementation-context.html','tastemake.html','project-health-case-study.html',
-  'debugging-ai-systems.html','legal-ai-governance.html','meridian.html','state-architecture-cost.html'];
+  'debugging-ai-systems.html','legal-ai-governance.html','meridian.html','state-architecture-cost.html',
+  // #721 (Paige, Nov 30): the tracing exercise gets the same visible credit line; its collapsed
+  // "What I did vs. what AI did" block stays as it is.
+  'state-managed-agent-tracing.html'];
 
 for(const page of caseStudies){
   const html=withoutEditMarkers(fs.readFileSync(path.join(root,page),'utf8'));

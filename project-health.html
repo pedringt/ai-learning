@@ -7,7 +7,8 @@
   <meta name="description" content="A live view of delivery, runtime and AI-quality signals across my projects, and what each one can and cannot confirm.">
   <link href="favicon.svg" rel="icon">
   <style>
-    :root{--ink:#202825;--muted:#69736e;--line:#ded9ce;--paper:#f5f2ea;--surface:#fffdf8;--soft:#ece8de;--accent:#38624d;--warn:#8a5b22;--danger:#8b3a32;--good:#2e6b4d;--radius:16px}
+    /* #721: --subtle is the small grey text (subtitles, meta, sources, labels); --subtle-green the Releases greys. Both meet 4.5:1. */
+    :root{--subtle:#5f6878;--subtle-green:#5d6862;--ink:#202825;--muted:#69736e;--line:#ded9ce;--paper:#f5f2ea;--surface:#fffdf8;--soft:#ece8de;--accent:#38624d;--warn:#8a5b22;--danger:#8b3a32;--good:#2e6b4d;--radius:16px}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     button,select,input{font:inherit}.shell{max-width:1180px;margin:0 auto;padding:32px 24px 72px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px}.brand{font-weight:850;letter-spacing:-.025em}.subtle{color:var(--muted);font-weight:650}
     .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:20px}.eyebrow{font-size:12px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}h1{margin:5px 0 8px;font-size:clamp(36px,5vw,58px);line-height:1;letter-spacing:-.045em}.lede{max-width:780px;margin:0;color:var(--muted);font-size:17px}
@@ -45,7 +46,7 @@
     .signal{border-top-color:#f0f1ef}
     .detail-head{align-items:center;margin:0 0 4px;padding-top:4px}.detail h2{font-size:28px}.detail-copy{font-size:13px}.detail-actions{gap:7px}
     .project-tabs{top:0;margin:0 0 4px;padding:8px 0 0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom-color:#e9ebe8}.project-tab{padding:10px 0 9px;border-bottom-width:2px;font-weight:700}
-    .grid{gap:0}.panel{padding:24px 0;background:#fff;border:0;border-top:1px solid #eceeeb;border-radius:0}.panel:first-child{border-top:0}.panel h3{font-size:18px;font-weight:750}.panel-copy{margin-top:4px;color:#76807a}
+    .grid{gap:0}.panel{padding:24px 0;background:#fff;border:0;border-top:1px solid #eceeeb;border-radius:0}.panel:first-child{border-top:0}.panel h3{font-size:18px;font-weight:750}.panel-copy{margin-top:4px;color:var(--subtle-green)}
     .overview-health-row{border-top-color:#eff1ee;padding:12px 0}.overview-health-row strong{font-size:13px}.overview-health-row button{font-weight:750}.signal-meta{font-weight:550}
     .rows{gap:0}.row{padding:11px 0;border:0;border-bottom:1px solid #eff1ee;border-radius:0;background:transparent}.row:last-child{border-bottom:0}.row span:last-child{font-weight:700}
     .empty{border:0;border-radius:9px;background:#f7f8f7;padding:12px 13px}
@@ -53,7 +54,7 @@
     .metrics{gap:8px}.metric{border:0;border-radius:10px;background:#f7f8f7;padding:13px}.metric strong{font-size:23px}.run-callout,.eval-overview,.eval-card,.delivery-environment,.service-card,.coverage-item,.focus-block,.activity-item,.attribution-block{border-color:#e9ece9;background:#fff;box-shadow:0 1px 1px rgba(22,28,24,.02)}
     .focus-grid{gap:8px}.focus-block{padding:13px;border-radius:10px}.evidence-chip{background:#f2f4f2;font-weight:650}
     .review-inbox{margin-bottom:26px}.review-inbox .panel{padding:18px 0 22px}.review-list{gap:0}.review-item{padding:13px 0;border:0;border-bottom:1px solid #eff1ee;border-radius:0;background:transparent}.review-item:last-child{border-bottom:0}
-    .activity-list{gap:0}.activity-item{padding:10px 0;border:0;border-bottom:1px solid #eff1ee;border-radius:0;box-shadow:none}.activity-item:last-child{border-bottom:0}.timeline-item{padding:10px 0}.timeline-marker:after{background:#e7eae7}.timeline-time{color:#89918c}
+    .activity-list{gap:0}.activity-item{padding:10px 0;border:0;border-bottom:1px solid #eff1ee;border-radius:0;box-shadow:none}.activity-item:last-child{border-bottom:0}.timeline-item{padding:10px 0}.timeline-marker:after{background:#e7eae7}.timeline-time{color:var(--subtle-green)}
     .change-list{gap:0}.change-item{border-top-color:#eff1ee;padding:11px 0}.change-dot{width:6px;height:6px;margin-top:7px}
     .eval-overview{padding:14px;border-radius:10px;background:#f8f9f8}.eval-grid{gap:8px}.eval-card{border-radius:10px}.eval-card .score{font-size:22px}.eval-run-status{border:0;border-radius:9px}
     .delivery-summary{border-radius:9px}.delivery-environments{gap:8px}.delivery-environment{border-radius:10px}.service-grid{gap:8px}.service-card{border-radius:10px}
@@ -93,7 +94,7 @@
     .health-status.available{color:var(--accent)}
     .decision-now{background:#f7f9f7}
     
-    .activity-type{display:inline-block;margin-bottom:3px;color:#7b847e;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.timeline-content .activity-type{display:block}.activity-item .activity-type{margin-bottom:2px}
+    .activity-type{display:inline-block;margin-bottom:3px;color:var(--subtle-green);font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.timeline-content .activity-type{display:block}.activity-item .activity-type{margin-bottom:2px}
     /* DEC-025: shared investigation records; the outcome form stays collapsed until opened. */
     .activity-item .investigation-outcome{color:#3f3f46;font-weight:650}.activity-item .investigation-outcome.open{color:#8a5a00}.investigation-outcome-form{margin-top:8px;font-size:12px}.investigation-outcome-form summary{cursor:pointer;color:var(--accent);font-weight:700}.investigation-outcome-form label{display:grid;gap:4px;margin-top:8px;color:#3f3f46;font-weight:650}.investigation-outcome-form :is(input,select){font:inherit;font-weight:400;padding:7px 9px;border:1px solid #d9dde5;border-radius:8px;background:#fff;color:inherit}.investigation-outcome-form .button{margin-top:10px}
     .delivery-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.delivery-concept{position:relative;padding:14px;border:1px solid #e9ece9;border-radius:10px;background:#fff}.delivery-concept>strong{display:block;font-size:14px;padding-right:110px}.delivery-concept>p{margin:6px 0 0;color:var(--muted);font-size:12px}.delivery-concept>.delivery-status{position:absolute;right:14px;top:14px}.delivery-concept.bad{background:#fbf3f2}.delivery-status.available{color:var(--accent)}
@@ -129,10 +130,10 @@
     .action-menu-popover a:focus-visible,.action-menu-popover button:focus-visible{background:var(--soft)}
     .activity-attempts summary:focus-visible{border-radius:5px}
     .project-switcher-item[data-kind="unknown"]{background:#fbfcfb}
-    .project-switcher-item[data-kind="unknown"] .project-switcher-signal{color:#7f8882}
+    .project-switcher-item[data-kind="unknown"] .project-switcher-signal{color:var(--subtle-green)}
     .eval-run-status{border-left:3px solid #9ab0a2;background:#f5f8f6}
     .eval-run-status.warn{border-left-color:#c69a5b}
-    .empty{line-height:1.45;background:#f7f8f7;color:#737d77}
+    .empty{line-height:1.45;background:#f7f8f7;color:var(--subtle-green)}
     .incident-episode{margin:5px 0;padding:10px 10px 10px 0;border-radius:10px;background:#fff8f6}
     .incident-episode .timeline-marker{background:var(--danger)}
     .incident-episode .timeline-content>strong{color:#6f312c}
@@ -190,7 +191,7 @@
 
     /* Mock-aligned light dashboard skin. Data/rendering logic remains unchanged. */
     :root{
-      --mock-ink:#172033;--mock-muted:#6f788b;--mock-line:#e1e6ef;--mock-page:#f7f8fc;
+      --mock-ink:#172033;--mock-muted:var(--subtle);--mock-line:#e1e6ef;--mock-page:#f7f8fc;
       --mock-purple:#6758e8;--mock-purple-soft:#f2efff;--mock-green:#16815b;--mock-green-soft:#edf9f3;
       --mock-amber:#b76818;--mock-amber-soft:#fff7e9;--mock-red:#c8463d;--mock-red-soft:#fff1ef;
     }
@@ -215,7 +216,7 @@
     }
     .project-switcher-name{font-size:16px}
     .project-switcher-detail .stage-tag{flex:0 0 auto;padding:1px 6px;border-radius:999px;background:#f0eefc;color:#5a4fc8;font-size:10px;font-style:normal;font-weight:600;line-height:1.5}
-    .project-switcher-signal{font-size:11px;line-height:1.4;color:#7b8496}
+    .project-switcher-signal{font-size:11px;line-height:1.4;color:var(--subtle)}
     .status-pill{font-size:10px;padding:4px 7px}
     .status-pill.good,.status-pill.healthy{background:#eaf8f1;color:#087653}
     .status-pill.warn,.status-pill.watch,.status-pill.unknown{background:#fff2dc;color:#a75a12}
@@ -237,7 +238,7 @@
     .button.primary{background:var(--mock-purple);border-color:var(--mock-purple);color:#fff}
     .button.primary:hover{background:#594ad7;border-color:#594ad7}
     .project-tabs{margin:0;padding:0 26px;border-bottom:1px solid #e5e9f0;background:#fff;gap:28px}
-    .project-tab{padding:13px 0 12px;font-size:12px;font-weight:750;color:#747e91}
+    .project-tab{padding:13px 0 12px;font-size:12px;font-weight:750;color:var(--subtle)}
     .project-tab.active{color:var(--mock-purple);border-bottom-color:var(--mock-purple)}
 
     .grid.mock-overview-grid{padding:22px;gap:16px;background:#fafbfe}
@@ -246,17 +247,17 @@
     .mock-quality-summary{padding:19px!important}
     .mock-quality-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
     .mock-quality-head h3{font-size:19px;margin:0}
-    .mock-quality-head p{margin:4px 0 0;color:#768096;font-size:12px}
+    .mock-quality-head p{margin:4px 0 0;color:var(--subtle);font-size:12px}
     .mock-quality-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
     .mock-quality-card{padding:15px;border:1px solid #e4e8ef;border-radius:12px;background:#fbfcfe}
     .mock-quality-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
     .mock-quality-card h4{margin:0;font-size:13px;color:#3a455b}
     .mock-quality-score{margin-top:9px;font-size:31px;font-weight:800;line-height:1;letter-spacing:-.04em}
-    .mock-quality-note{margin-top:6px;color:#758094;font-size:11px;line-height:1.4}
+    .mock-quality-note{margin-top:6px;color:var(--subtle);font-size:11px;line-height:1.4}
     .mock-quality-bar{height:7px;margin-top:13px;border-radius:999px;background:#e8ecf2;overflow:hidden}
     .mock-quality-bar>span{display:block;height:100%;border-radius:999px;background:var(--mock-purple)}
     .mock-quality-bar.good>span{background:#24a173}.mock-quality-bar.warn>span{background:#dfa04f}.mock-quality-bar.bad>span{background:#d95b52}
-    .mock-quality-trend{margin-top:9px;color:#768096;font-size:10px}
+    .mock-quality-trend{margin-top:9px;color:var(--subtle);font-size:10px}
 
     .mock-release{grid-column:span 6!important;min-height:215px;padding:19px!important}
     .mock-usage{grid-column:span 6!important;min-height:215px;padding:19px!important}
@@ -481,11 +482,11 @@
       margin-top:14px;padding:12px 14px;border:1px solid #efd9b7;border-radius:10px;background:#fff
     }
     .mock-issue-dot{width:10px;height:10px;border-radius:999px;background:#f97316}
-    .mock-issue-row strong{font-size:12px}.mock-issue-row p{margin:3px 0 0;font-size:11px;color:#6f788b;line-height:1.4}
-    .mock-issue-meta{font-size:10px;color:#7b8496;white-space:nowrap}
+    .mock-issue-row strong{font-size:12px}.mock-issue-row p{margin:3px 0 0;font-size:11px;color:var(--subtle);line-height:1.4}
+    .mock-issue-meta{font-size:10px;color:var(--subtle);white-space:nowrap}
     .section-retained-note{margin:8px 0 0;padding:6px 10px;border:1px dashed #d9b46a;border-radius:8px;background:#fffaf0;color:#7a5a12;font-size:12px;line-height:1.4}
     .changes-zero.changes-unconfirmed{flex-wrap:wrap;row-gap:2px}.changes-zero.changes-unconfirmed span[aria-hidden]{background:#fdecc8;color:#8a5a00}
-    .changes-zero.changes-unconfirmed span.changes-unconfirmed-detail{display:block;flex:1 1 100%;width:auto;height:auto;padding-left:27px;border-radius:0;background:none;color:#6f788b;font-size:12px;place-items:initial}
+    .changes-zero.changes-unconfirmed span.changes-unconfirmed-detail{display:block;flex:1 1 100%;width:auto;height:auto;padding-left:27px;border-radius:0;background:none;color:var(--subtle);font-size:12px;place-items:initial}
     .mock-attention-banner.is-healthy{border-color:#b9dfcf;background:linear-gradient(105deg,#f4fbf7,#fbfffd)}
     .mock-attention-banner.is-healthy .mock-attention-icon{background:#16a36f}
     .mock-attention-banner.is-healthy .mock-attention-copy h3{color:#127553}
@@ -499,11 +500,11 @@
     .mock-kpi-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
     .mock-kpi-value{font-size:31px;font-weight:800;letter-spacing:-.04em;line-height:1;color:#0f8058}
     .mock-kpi-delta{padding:4px 7px;border-radius:999px;background:#eaf8f1;color:#137657;font-size:9px;font-weight:800}
-    .mock-kpi-delta.down{background:#fff0ef;color:#c44139}.mock-kpi-delta.flat{background:#f1f3f6;color:#6b7280}
+    .mock-kpi-delta.down{background:#fff0ef;color:#c44139}.mock-kpi-delta.flat{background:#f1f3f6;color:var(--subtle)}
     .mock-kpi-label{margin-top:7px;font-size:12px;font-weight:700}
     .mock-kpi-signal{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:10px;font-weight:750}
-    .mock-kpi-signal.good{color:#0f8058}.mock-kpi-signal.warn{color:#c06010}.mock-kpi-signal.bad{color:#c8322b}
-    .mock-kpi-sub{margin-top:4px;font-size:10px;color:#7b8496}
+    .mock-kpi-signal.good{color:#0f8058}.mock-kpi-signal.warn{color:#a35a12}.mock-kpi-signal.bad{color:#c8322b}
+    .mock-kpi-sub{margin-top:4px;font-size:10px;color:var(--subtle)}
     .mock-sparkline{position:absolute;right:14px;bottom:18px;width:54px;height:28px}
     .mock-sparkline svg{width:100%;height:100%;display:block}.mock-sparkline polyline{fill:none;stroke:#20a675;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     .mock-sparkline circle{fill:#20a675}
@@ -515,7 +516,7 @@
     .mock-card-title h3{margin:0;font-size:16px}
     .mock-release-version{display:flex;align-items:center;gap:9px}
     .mock-release-version strong{font-size:19px}.mock-release-stable{padding:4px 8px;border-radius:999px;background:#eaf8f1;color:#127553;font-size:10px;font-weight:800}
-    .mock-release-meta,.mock-release-copy{font-size:11px;color:#6f788b}.mock-release-copy{margin:9px 0 14px;line-height:1.45}
+    .mock-release-meta,.mock-release-copy{font-size:11px;color:var(--subtle)}.mock-release-copy{margin:9px 0 14px;line-height:1.45}
 
     .mock-quality-detail{grid-column:1/-1;padding:18px}
     .mock-quality-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
@@ -524,7 +525,7 @@
     .mock-quality-detail-card{padding:14px;border:1px solid #e3e7ee;border-radius:10px;background:#fff}
     .mock-quality-detail-card span{font-size:11px;color:#525d70}.mock-quality-detail-card strong{display:block;margin-top:7px;font-size:22px;color:#0f8058}
     .mock-progress{height:6px;margin-top:11px;border-radius:999px;background:#e9edf3;overflow:hidden}.mock-progress>span{display:block;height:100%;border-radius:999px;background:#18a26e}
-    .mock-quality-detail-card small{display:block;margin-top:7px;font-size:10px;color:#7c8698}
+    .mock-quality-detail-card small{display:block;margin-top:7px;font-size:10px;color:var(--subtle)}
 
     .mock-investigation-card{grid-column:1/-1;padding:18px}
     .mock-investigation-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
@@ -538,7 +539,7 @@
     .mock-investigation-column ul{margin:0;padding-left:17px}
     .mock-related-tests{margin-top:14px;border-top:1px solid #e6e9ef;padding-top:12px}
     .mock-test-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 2px;border-top:1px solid #eef0f4}
-    .mock-test-row:first-child{border-top:0}.mock-test-row strong{font-size:11px}.mock-test-row span{font-size:10px;color:#727c8e}
+    .mock-test-row:first-child{border-top:0}.mock-test-row strong{font-size:11px}.mock-test-row span{font-size:10px;color:var(--subtle)}
     /* #690: at phone width the scenario line (an auto column) squeezed the title into one word per line. Stack the row so
        the title uses the full card width, with the chip and the scenario line below it. */
     @media(max-width:560px){.mock-test-row{grid-template-columns:minmax(0,1fr);gap:4px;justify-items:start}}
@@ -560,7 +561,7 @@
     }
 
     .mock-refreshing-evals{
-      display:block;margin-top:4px;font-size:10px;font-weight:650;color:#7b8496;
+      display:block;margin-top:4px;font-size:10px;font-weight:650;color:var(--subtle);
     }
     /* #597: previous results stay visible but secondary while a refresh runs or after it fails. */
     .mock-refreshing-evals.previous{color:#8a5a00}
@@ -575,7 +576,7 @@
     .failure-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
     .severity-chip{padding:3px 8px;border-radius:999px;background:#f1f3f6;color:#4b5563;font-size:10px;font-weight:800;white-space:nowrap}
     .severity-chip.high{background:#fff0ef;color:#b3261e}.severity-chip.medium{background:#fff7e9;color:#8a5a00}
-    .failure-scenario{margin:-4px 0 4px;color:#7b8496;font-size:12px}
+    .failure-scenario{margin:-4px 0 4px;color:var(--subtle);font-size:12px}
     .failure-contract{margin-top:2px;font-size:12px;color:#41495a}.failure-contract summary{cursor:pointer;font-weight:750;color:var(--ink)}
     .failure-contract ul{margin:4px 0 0;padding-left:18px;line-height:1.45}
     .failure-story{display:grid;gap:10px;margin-top:10px}
@@ -587,7 +588,7 @@
     .known-unsupported{background:var(--soft);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
     .synthetic-excerpt{border-left:3px solid var(--line,#d7d7df);padding-left:10px;font-style:italic;overflow-wrap:anywhere}
     .synthetic-excerpt .fact-lead{font-style:normal}
-    .failure-fact .fact-source{color:#7b8496;font-size:11px}
+    .failure-fact .fact-source{color:var(--subtle);font-size:11px}
     .fact-gap{color:#8a5a00}
     .failure-setup{margin:4px 0;padding-left:18px;color:#41495a;font-size:13px;line-height:1.45}
     .failure-gaps{margin-top:10px;padding:8px 10px;border:1px dashed #e0c48a;border-radius:8px;background:#fffbf2;font-size:12px}
@@ -595,7 +596,7 @@
     .failure-technical{margin-top:10px;font-size:12px}
     .failure-technical summary{cursor:pointer;font-weight:800}
     .failure-technical dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:8px 0}
-    .failure-technical dt{color:#7b8496}.failure-technical dd{margin:0;overflow-wrap:anywhere}
+    .failure-technical dt{color:var(--subtle)}.failure-technical dd{margin:0;overflow-wrap:anywhere}
     @media(max-width:720px){.failure-fact{grid-template-columns:1fr;gap:2px}}
 
     .mock-analytics-title{justify-content:flex-start}
@@ -604,7 +605,7 @@
     }
     .mock-analytics-link:hover{text-decoration:underline}
 
-    .mock-analytics-signal{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #e6eaf0;border-radius:10px;background:#fafbfe}.mock-analytics-signal strong{display:block;font-size:14px}.mock-analytics-signal p{margin:3px 0 0;color:#788295;font-size:12px}.mock-analytics-dot{flex:0 0 auto;width:8px;height:8px;margin-top:6px;border-radius:999px;background:#9aa19d}.mock-analytics-dot.good{background:#16a36f}.mock-analytics-dot.warn{background:#b17b35}
+    .mock-analytics-signal{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #e6eaf0;border-radius:10px;background:#fafbfe}.mock-analytics-signal strong{display:block;font-size:14px}.mock-analytics-signal p{margin:3px 0 0;color:var(--subtle);font-size:12px}.mock-analytics-dot{flex:0 0 auto;width:8px;height:8px;margin-top:6px;border-radius:999px;background:#9aa19d}.mock-analytics-dot.good{background:#16a36f}.mock-analytics-dot.warn{background:#b17b35}
 
     @media(max-width:620px){
       

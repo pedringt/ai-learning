@@ -148,14 +148,23 @@ def test_a_freshness_question_about_current_state_lists_the_flagged_items(db_url
 
 
 def test_the_carve_out_wording_reaches_the_flagged_vip_item(db_url):
-    """#704's question: whatever the subject matching makes of "carve-out", the answer shows k-vip's flag, never an
-    absence."""
+    """#704's question, tightened by #717: "carve-out" names k-vip ("VIP exception") itself, not only through the
+    every-flagged-item fallback, so there is no "couldn't tell" preface."""
     with _client(db_url) as client:
-        result = _ask(client, "Is the VIP carve-out out of date?")
-        assert result["timing"]["pipeline"] == "software_recheck"
-        cited = {c.get("primary_record_id") for c in result["answer"]["claims"]}
-        cited |= {i["record_id"] for s in result["answer"]["sections"] for i in s["items"]}
-        assert "k-vip" in cited
+        for query in ("Is the VIP carve-out stale?", "Is the VIP carve-out out of date?",
+                      "Does the VIP carve-out need a re-check?"):
+            result = _ask(client, query)
+            assert result["timing"]["pipeline"] == "software_recheck", query
+            claims = result["answer"]["claims"]
+            assert claims[0]["primary_record_id"] == "k-vip", query
+            assert not any("couldn't tell" in c["text"] for c in claims), query
+
+
+def test_a_different_vip_subject_does_not_match_the_vip_exception(db_url):
+    """#717 near-miss: the synonym list must not make every "VIP" question about k-vip."""
+    with _client(db_url) as client:
+        claims = _ask(client, "Is the VIP pricing stale?")["answer"]["claims"]
+        assert claims[0]["text"].startswith("State couldn't tell which Current State item")
 
 
 def test_which_items_need_a_recheck_lists_the_flagged_items_not_reviews(db_url):
@@ -287,6 +296,16 @@ def test_northstar_declines_questions_about_juniper_by_id_or_full_name(db_url):
                                          "project and ask again.")
 
 
+def test_the_northstar_folks_from_juniper_gets_the_other_project_answer(db_url):
+    """#716: a group noun after "the Northstar" names the other project; the pipeline declines, never "no record"."""
+    query = "Did the Northstar folks approve Slack?"
+    with _client(db_url) as client:
+        for result in (_ask(client, query, JUNIPER), _stream_final(client, query, JUNIPER)):
+            assert result["timing"]["pipeline"] == "software_other_project"
+            assert [c["text"] for c in result["answer"]["claims"]] == [
+                "You have Juniper Office Move open. To ask about Northstar, switch to that project and ask again."]
+
+
 def test_a_project_named_with_a_word_the_active_project_uses_is_not_a_reference(db_url):
     """A created project called "Approved budget" must not turn Juniper's budget questions into a decline."""
     from db import connect
@@ -329,6 +348,19 @@ CUE_TABLE = [
     ("northstar", "How does Juniper compare to us on budget?", True),             # Paige
     ("northstar", "Does Juniper move before or after our pilot?", True),          # Paige
     ("juniper", "Our Northstar badge readers need moving; who owns that?", True),  # Paige: "our" makes it a reference
+    # #716 (Paige, Nov 30): "the <Name>" followed by a group noun names that project's people.
+    ("juniper", "Did the Northstar folks approve Slack?", True),
+    ("juniper", "Did the Northstar people approve Slack?", True),
+    ("juniper", "Did the Northstar crew approve Slack?", True),
+    ("juniper", "Did the Northstar guys approve Slack?", True),
+    ("juniper", "Did the Northstar team approve Slack?", True),
+    ("juniper", "Did the Northstar teams approve Slack?", True),
+    ("northstar", "Did the Juniper group approve Slack?", True),
+    ("northstar", "Did the Juniper staff approve Slack?", True),
+    ("northstar", "What did the Juniper side say about Slack?", True),
+    ("northstar", "Did the Juniper leads approve Slack?", True),
+    ("juniper", "Do Northstar staff get badges for our new office?", False),     # no "the": an ordinary word
+    ("juniper", "Will the Northstar Cafe staff move with us?", False),           # the noun must follow the name
 ]
 
 

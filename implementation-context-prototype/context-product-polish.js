@@ -70,6 +70,7 @@
     answerStateSignature: null,
     stale: false,
     running: false,
+    inflightQuery: '',
     requestId: 0,
     askTiming: null,
     copyContextData: null,
@@ -394,7 +395,9 @@
     const clean=String(query||'').trim();if(!clean)return;
     // Nov 18 QA: a second Enter (or a double submit) while this same question is still being answered sent a second
     // request, and the first kept running unaborted; both could reach the model before either filled the cache.
-    if(ui.running&&clean===ui.query)return;
+    // #723: compare with the question being answered, not ui.query (the input listener copies every keystroke there),
+    // so a different question typed while one is running still reaches the replace path below.
+    if(ui.running&&clean===ui.inflightQuery)return;
     // Persisted alongside the query (not just used inline below) so a later
     // refresh-ask on this same query -- which doesn't get a fresh
     // {skipRouting} from its caller -- knows whether this text is trusted
@@ -423,7 +426,7 @@
     if(!ASK?.submit){renderDrawerResult('<div class="ask-live-error"><h2>Ask is temporarily unavailable.</h2><p>The Ask module did not load.</p></div>');return;}
     // A different question while one is still running replaces it: cancel the old request rather than orphaning it.
     if(ui.running){ui.askTiming?.cancelled?.();ui.askTiming=null;ui.abortController?.abort();}
-    const requestId=++ui.requestId;ui.running=true;ui.stale=false;ui.payload=null;ui.resolvedContext=[];
+    const requestId=++ui.requestId;ui.running=true;ui.inflightQuery=clean;ui.stale=false;ui.payload=null;ui.resolvedContext=[];
     // QA follow-up (2026-09-14): closing Ask mid-answer used to only stop
     // the drawer from *showing* whatever arrived later -- the request kept
     // running (and costing) server-side. This controller's signal threads

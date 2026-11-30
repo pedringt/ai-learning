@@ -4,12 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>State eval details · Context Switch</title>
+  <meta name="description" content="How State's AI behavior is checked: the latest recorded eval run, each scenario's controlled setup, and why each check matters.">
   <link href="favicon.svg" rel="icon">
+  <!-- #721: the shared site header and contact footer. Light-only like Project Health (DEC-034): no site-theme.js or site-dark.css. -->
+  <link href="site-shell.css" rel="stylesheet">
   <style>
     :root{
       --ink:#172033;--muted:#6f788b;--line:#e1e6ef;--paper:#f7f8fc;--surface:#fff;
-      --soft:#f3f5f8;--accent:#6758e8;--accent-soft:#f2efff;--warn:#b76818;--warn-soft:#fff7e9;
-      --danger:#c8463d;--danger-soft:#fff1ef;--good:#16815b;--good-soft:#edf9f3;--radius:14px;
+      --soft:#f3f5f8;--accent:#6758e8;--accent-soft:#f2efff;--warn:#a35a12;--warn-soft:#fff7e9;
+      --danger:#b83c33;--danger-soft:#fff1ef;--good:#147a54;--good-soft:#edf9f3;--radius:14px;
+      /* #721: small labels (scenario IDs, detail labels) and the severity pills meet 4.5:1, failed cards included. */
+      --subtle:#646d7d;
     }
     *{box-sizing:border-box}
     html,body{max-width:100%;overflow-x:hidden}
@@ -18,11 +23,11 @@
     button{font:inherit}
     :where(button,a,[tabindex]):focus-visible{outline:3px solid rgba(103,88,232,.22);outline-offset:3px}
     .shell{width:100%;max-width:1240px;min-width:0;margin:0 auto;padding:24px 24px 64px}
-    .topbar,.hero,.actions,.summary-grid,.summary-card,.panel,.section-head,.scenario,.scenario-head,.scenario-grid,.run-list,.run-row{min-width:0}
-    .brand,.lede,.panel-copy,.scenario h3,.detail p,.failure-item h3,.failure-item p,.run-row strong,.run-row span{overflow-wrap:anywhere}
-    .topbar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid #e4e8ef}
-    .brand{font-size:18px;font-weight:800;letter-spacing:-.02em}
-    .brand span{color:var(--muted)!important;font-weight:650}
+    .page-bar,.hero,.actions,.summary-grid,.summary-card,.panel,.section-head,.scenario,.scenario-head,.scenario-grid,.run-list,.run-row{min-width:0}
+    .page-brand,.lede,.panel-copy,.scenario h3,.detail p,.failure-item h3,.failure-item p,.run-row strong,.run-row span{overflow-wrap:anywhere}
+    .page-bar{display:flex;justify-content:flex-end;gap:16px;align-items:center;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid #e4e8ef}
+    .page-brand{font-size:18px;font-weight:800;letter-spacing:-.02em}
+    .page-brand span{color:var(--muted)!important;font-weight:650}
     .actions{display:flex;gap:8px;flex-wrap:wrap}
     .button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);text-decoration:none;font-weight:750;font-size:12px;cursor:pointer}
     .button:hover:not(:disabled){border-color:#cbd2de;background:#fbfcff}
@@ -42,7 +47,7 @@
     .summary-card>strong{display:block;font-size:14px}
     .summary-card .score{font-size:32px;font-weight:850;letter-spacing:-.045em;margin:6px 0 2px}
     .summary-card .score .score-unit{font-size:16px;font-weight:650;letter-spacing:0}
-    .summary-card .scoring-version{font-size:12px;opacity:.75;overflow-wrap:anywhere}
+    .summary-card .scoring-version{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
     .summary-card .gate-eligibility{font-size:13px;margin-top:4px}
     .known-unsupported{background:#fff6e5;border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
     .synthetic-excerpt{border-left:3px solid #d7d7df;padding-left:10px;font-style:italic;overflow-wrap:anywhere}
@@ -61,6 +66,9 @@
     .failure-item p{margin:7px 0;color:#41495a;font-size:13px}
     .failure-meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
     .failure-meta span{display:inline-flex;padding:4px 7px;border-radius:999px;background:var(--danger-soft);color:var(--danger);font-size:10px;font-weight:800}
+    .failure-meta span.historical{background:var(--warn-soft);color:var(--warn)}
+    .freshness-note{margin:-6px 0 14px;padding:9px 11px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:12px;font-weight:700}
+    .freshness-note[hidden]{display:none}
     .failure-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
     .failure-actions .button:first-child{background:#fff;border-color:#e7b9b4;color:#853832}
     .tabs{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0 14px;border-bottom:1px solid var(--line)}
@@ -74,7 +82,7 @@
     .scenario{padding:16px 17px}
     .scenario.failed{border-color:#e8bbb7;background:#fffafa;box-shadow:inset 3px 0 0 var(--danger)}
     .scenario-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
-    .scenario .eyebrow{color:#8a91a0;font-size:9px;letter-spacing:.05em;text-transform:none}
+    .scenario .eyebrow{color:var(--subtle);font-size:9px;letter-spacing:.05em;text-transform:none}
     .scenario h3{margin:3px 0 0;font-size:17px;letter-spacing:-.015em}
     .severity{display:inline-flex;padding:4px 7px;border-radius:999px;background:var(--soft);font-size:9px;font-weight:850;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
     .severity.high{background:var(--danger-soft);color:var(--danger)}
@@ -82,7 +90,7 @@
     .severity.low{background:var(--good-soft);color:var(--good)}
     .scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:13px}
     .detail{padding-top:10px;border-top:1px solid #edf0f5}
-    .detail strong{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:#8b93a2}
+    .detail strong{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle)}
     .detail p{margin:4px 0 0;color:#3e4657;font-size:12.5px;line-height:1.5}
     .detail:nth-child(2){order:-1;grid-column:1/-1;padding:11px 12px;border:1px solid #e7e4fb;border-radius:9px;background:#faf9ff}
     .detail:nth-child(2) strong{color:#6258c6}
@@ -102,7 +110,7 @@
     .disabled-action-tooltip{position:absolute;z-index:20;right:0;top:calc(100% + 8px);width:min(320px,80vw);padding:10px 12px;border:1px solid #30384b;border-radius:9px;background:#20283a;color:white;font-size:11px;line-height:1.45;font-weight:600;box-shadow:0 12px 28px rgba(23,32,51,.18);opacity:0;visibility:hidden;transform:translateY(-3px);transition:opacity .14s ease,transform .14s ease,visibility .14s}
     .disabled-action:hover .disabled-action-tooltip,.disabled-action:focus .disabled-action-tooltip,.disabled-action:focus-within .disabled-action-tooltip{opacity:1;visibility:visible;transform:translateY(0)}
     @media(max-width:760px){
-      .shell{padding:20px 14px 48px}.topbar,.hero{align-items:flex-start;grid-template-columns:1fr;flex-direction:column}.hero-meta{justify-content:flex-start}
+      .shell{padding:20px 14px 48px}.page-bar,.hero{align-items:flex-start;grid-template-columns:1fr;flex-direction:column}.hero-meta{justify-content:flex-start}
       .summary-grid,.scenario-grid{grid-template-columns:1fr}.detail:nth-child(2){grid-column:auto;order:0}.why{grid-column:auto}
       .run-row{grid-template-columns:minmax(0,1fr)}.run-row>span{text-align:left}.tabs{width:100%;max-width:100%;gap:15px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.tab{flex:0 0 auto;white-space:nowrap}
       .actions{width:100%}.actions .button{max-width:100%;white-space:normal}.disabled-action{max-width:100%}.disabled-action-tooltip{left:0;right:auto;width:min(320px,calc(100vw - 28px))}
@@ -127,9 +135,9 @@
 <!-- social-preview:end -->
 </head>
 <body>
+<div class="topbar"><div class="topinner"><a class="brand-button" href="index.html"><span class="brand">Context <span>Switch</span></span></a><nav aria-label="Primary pages" class="nav"><a href="index.html">Home</a><a aria-current="page" href="index.html#portfolio">Applied Work</a><a href="index.html#learn">Library</a></nav><div class="top-actions"><select aria-label="Choose page" id="v922MobileNav"><option value="index.html">Home</option><option selected value="index.html#portfolio">Applied Work</option><option value="index.html#learn">Library</option></select></div></div></div>
   <main class="shell">
-    <div class="topbar">
-      <div class="brand">Context Switch <span style="color:var(--muted)">/ State evals</span></div>
+    <div class="page-bar">
       <div class="actions"><a class="button primary" href="/project-health?project=state&tab=ai-quality">Run AI evals in Project Health</a><a class="button" href="/project-health?project=state&tab=ai-quality">Back to Project Health</a></div>
     </div>
 
@@ -154,8 +162,9 @@
     </section>
 
     <section class="panel failure-panel" id="failurePanel" hidden>
-      <h2>Failed scenarios</h2>
-      <p class="panel-copy">Start here. These are the scenarios that failed in the latest recorded AI eval run.</p>
+      <h2 id="failureHeading">Failed scenarios</h2>
+      <p class="panel-copy" id="failureCopy">Start here. These are the scenarios that failed in the latest recorded AI eval run.</p>
+      <p class="freshness-note" id="failureFreshness" hidden></p>
       <div id="failureList"></div>
     </section>
 
@@ -180,8 +189,12 @@
     </section>
 
     <p class="footer">The evals measure behavior rather than exact wording. Human authorization remains separate from model interpretation.</p>
+    <footer class="portfolio-contact" aria-label="Contact Paige Edrington"><span class="portfolio-contact-name">Paige Edrington</span><a href="mailto:paige.edrington@gmail.com">paige.edrington@gmail.com</a><a href="https://www.linkedin.com/in/paige-edrington-38214722" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="resume.pdf" target="_blank" rel="noopener">Résumé (PDF)</a></footer>
   </main>
 
+  <!-- Phone page picker (the other pages get this from site-shell.js, which also adds analytics; not loaded here). -->
+  <script>(()=>{const mobile=document.getElementById('v922MobileNav');if(mobile)mobile.addEventListener('change',()=>{location.href=mobile.value;});})();</script>
+  <script defer src="site-mobile-nav.js"></script>
   <script src="state-eval-catalog.js"></script>
   <script src="project-health-model.js"></script>
   <script>
@@ -278,9 +291,19 @@
       const score=counts?esc(counts.passed+'/'+counts.scored)+' <span class="score-unit">controlled scenarios passed</span>':esc(pct(metric));
       element.innerHTML='<strong>'+esc(label)+'</strong><div class="score">'+score+'</div><p>'+(counts?esc(pct(metric))+' scenario pass rate':'Scenario count not recorded; '+esc(pct(metric))+' is a scenario pass rate')+', not production accuracy · '+esc(countLabel(run.high_severity_failures??0,'high-impact failure','high-impact failures'))+' · '+esc(fmt(run.created_at))+'</p>'+(model?.gateEligibility?.(run)?'<p class="gate-eligibility">'+esc(model.gateEligibility(run).text)+'</p>':'')+'<p class="scoring-version">Scoring version: '+esc(versionLabel(run))+'</p>';
     }
-    fetch('/api/project-health-state-quality?env=production',{headers:{Accept:'application/json'}})
-      .then(response=>response.ok?response.json():Promise.reject(new Error('Quality data unavailable')))
-      .then(payload=>{
+    // #718 (Nov 30): Project Health's staleness rule. When State's AI behavior or the eval contract changed after the
+    // latest run, its failures are historical, with Project Health's own heading, pill and note. The dates come from the
+    // same GitHub summary Project Health reads; when that can't load, the page says so instead of implying "current".
+    const FRESHNESS_UNKNOWN='Couldn\u2019t check whether these results are current.';
+    const withTimeout=(promise,ms)=>typeof setTimeout==='function'?Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))]):promise;
+    const freshnessRequest=withTimeout(fetch('/api/project-health-github?project=state&env=production',{headers:{Accept:'application/json'}})
+      .then(response=>response.ok?response.json():Promise.reject(new Error('Freshness data unavailable'))),15000)
+      .then(summary=>summary?.evalBehavior?.ok&&summary.evalBehavior.value?summary.evalBehavior.value:null)
+      .catch(()=>null);
+    const qualityRequest=fetch('/api/project-health-state-quality?env=production',{headers:{Accept:'application/json'}})
+      .then(response=>response.ok?response.json():Promise.reject(new Error('Quality data unavailable')));
+    Promise.all([qualityRequest,freshnessRequest])
+      .then(([payload,behavior])=>{
         const controlled=payload?.controlled_evals||{};
         const review=controlled.latest_review_interpretation||null;
         const ask=controlled.latest_ask_quality||null;
@@ -295,6 +318,14 @@
         failedScenarioIds=new Set(failures.map(item=>item.scenario_id).filter(Boolean));
         const failurePanel=document.getElementById('failurePanel');
         const failureList=document.getElementById('failureList');
+        const quality={review,ask,behaviorUpdatedAt:behavior?.updatedAt||null,contractUpdatedAt:behavior?.contractUpdatedAt||null};
+        const stale=model?.staleFailureContext?model.staleFailureContext({project:{quality:'state'},quality}):null;
+        const freshnessKnown=!!(model?.dateMs&&Number.isFinite(model.dateMs(quality.behaviorUpdatedAt)));
+        const setText=(id,text)=>{const element=document.getElementById(id);if(element)element.textContent=text;};
+        setText('failureHeading',stale?stale.heading:'Failed scenarios');
+        setText('failureCopy',stale?stale.note:(freshnessKnown?'Start here. ':'')+'These are the scenarios that failed in the latest recorded AI eval run.');  // Paige, Nov 30: no "Start here." when freshness is unknown
+        const freshnessNote=document.getElementById('failureFreshness');
+        if(freshnessNote){freshnessNote.hidden=!!(stale||freshnessKnown);freshnessNote.textContent=freshnessNote.hidden?'':FRESHNESS_UNKNOWN;}
         if(failures.length){
           failurePanel.hidden=false;
           failureList.innerHTML=failures.map(item=>{
@@ -303,7 +334,7 @@
             // #643: what the run got wrong and what a reader would have believed, from the record and catalog only (#596).
             const story=model?model.failureStory(item,item.suite==='review'?review:ask):null;
             return '<article class="failure-item"><h3>'+esc(catalog.title||(model?model.scenarioTitle(item.scenario_id,item.category):item.scenario_id)||'Failed scenario')+'</h3><div class="eyebrow">'+esc(item.scenario_id||'')+'</div>'+
-              '<div class="failure-meta"><span>'+esc(item.severity||catalog.severity||'unknown')+' severity</span>'+checks+'</div>'+
+              '<div class="failure-meta">'+(stale?'<span class="historical">'+esc(stale.pill)+'</span>':'')+'<span>'+esc(item.severity||catalog.severity||'unknown')+' severity</span>'+checks+'</div>'+
               (story?.knownUnsupported?'<p class="known-unsupported"><strong>Known unsupported in this release, not counted by the release gate:</strong> '+esc(story.knownUnsupported)+'</p>':'')+
               (story?'<p><strong>Observed:</strong> '+esc(story.observed.text)+'</p>'+
                 (story.observed.excerpt?'<p><strong>Proposed State (recorded excerpt):</strong> '+esc(story.observed.excerpt.text)+'</p>':'')+
