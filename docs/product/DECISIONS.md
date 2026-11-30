@@ -816,5 +816,10 @@ The buttons, their labels and what they do are unchanged. A Review with no sourc
 - On desktop (wider than 1024px) Ask never covers content: the column keeps a right-hand gutter for the button and narrows below 1040px when the window is too small for both (Paige: "it feels weird to [have] ask cover content on web when there's plenty of space"). At tablet and phone widths the button still floats over content, the accepted compromise.
 - Rejected: filling the screen (long lines, stretched fields), and centering the column.
 
+**Amendment (Paige, Nov 29, staging review): the sidebar uses mono labels and no icons (option A).**
+- The sidebar keeps its structure (DEC-035 above). Its labels change from IBM Plex Sans to IBM Plex Mono, matching the project switcher and the mockup's tabs, and the soft rounded icons are removed. The active item stays a solid blue block, and the Open Items count stays a pink tag.
+- The Current State sub-links and the phone More menu use the same mono labels. The phone's four primary tabs keep the sans font: in mono they need about 373px and don't fit on one row at 375px (found in testing; flagged to Paige).
+- Rejected: square-edged icons (B) and square markers (C).
+
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.

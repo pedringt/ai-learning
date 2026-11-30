@@ -558,3 +558,15 @@ html body main .settings-status{border-radius:0!important;border:1px solid var(-
   html body main .settings-rule-list li{grid-template-columns:1fr!important}
   html body main .settings-rule-list li>button,html body main .settings-rule-list li>.text-button{grid-column:1!important;grid-row:auto!important;justify-self:start!important}
 }
+
+/* ======================================================================
+   Sidebar nav: mono labels, no icons (DEC-035 amendment, Paige Nov 29, option A). Icons stay in the markup
+   (index.html) and are hidden here; the active item is a solid blue block and the Open Items count a pink tag.
+   ====================================================================== */
+html body .sidebar-nav .nav-item{display:flex!important;align-items:center!important;gap:10px!important;min-height:42px!important;padding:11px 12px!important;font-family:var(--v3-font-mono)!important;font-size:13px!important;font-weight:500!important;letter-spacing:0!important}
+html body .sidebar-nav .nav-item .nav-icon{display:none!important}
+html body .sidebar-nav .nav-item .nav-label{font:inherit!important;letter-spacing:inherit!important}
+html body .sidebar-nav .nav-item .nav-count{margin-left:auto!important;font-size:11px!important}
+html body .project-subnav button{font-family:var(--v3-font-mono)!important;font-size:12px!important;padding:8px 12px 8px 14px!important}
+/* Phone: the four primary tabs keep the sans font; in mono they need ~373px and don't fit beside each other at 375px. */
+html body .mobile-subnav button,html body .mobile-more-menu .nav-item{font-family:var(--v3-font-mono)!important;font-weight:500!important}
