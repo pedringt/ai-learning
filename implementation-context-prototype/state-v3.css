@@ -579,3 +579,12 @@ html body .sidebar-nav .nav-item{transition:none!important}
 /* #2: the phone section strip's fade is visible against bordered buttons (same approach as #612, stronger). */
 .mobile-subnav.has-more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent)!important;mask-image:linear-gradient(90deg,#000 calc(100% - 64px),transparent)!important}
 @media (max-width:760px){html body .mobile-subnav{margin-right:0!important;padding-right:24px!important}}
+
+/* Pre-release batch (Paige, Nov 30). */
+/* Phone help link: was grey (about 4.1:1); interaction blue with an underline (6.7:1). */
+html body .state-mobile-help [data-action="show-demo-help"]{color:var(--v3-blue)!important;text-decoration:underline!important;text-underline-offset:3px;font-family:var(--v3-font-mono)!important;font-weight:600!important}
+/* A heading that receives focus after the quick tour is dismissed shows no ring box; it is a reading target, not a control. */
+html body main h2[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
+/* Approved Add Evidence strip: states the authority rule where evidence goes in. */
+html body .dialog .evidence-authority-note{margin:12px 0 4px!important;padding:10px 12px!important;border-left:4px solid var(--v3-blue);background:var(--v3-paper);color:var(--v3-ink)!important;font-size:13.5px!important;line-height:1.5}
+html body .dialog .evidence-authority-note strong{font-weight:600}

@@ -290,6 +290,12 @@ def test_r82_open_item_sections_are_collapsible_and_keep_attention_hierarchy():
                      "Should Current State change?", "Should this be removed from Current State?",
                      "Should State track this as an open Question?"):
         assert question in OPEN_ITEMS_VIEW_JS, question
+    # DEC-035 amendment (Paige, Nov 30): the related-Question offer makes keeping it the main choice.
+    review_actions = (FRONTEND / "context-app-review-actions.js").read_text()
+    assert '<button class="btn primary" data-action="close-dialog">Yes, keep tracking</button><button class="btn secondary" data-action="stop-question"' in review_actions
+    # ... and Add Evidence states the authority rule where evidence goes in.
+    dialogs = (FRONTEND / "context-app-dialogs.js").read_text()
+    assert "Submitting does not change Current State.</strong> Any proposed change appears in Open Items for you to review." in dialogs
     assert ".open-items-reviews" in css and ".open-items-blockers" in css and ".open-items-drafts" in css and ".open-items-questions" in css
 
 

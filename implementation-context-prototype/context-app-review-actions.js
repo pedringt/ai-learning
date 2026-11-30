@@ -63,7 +63,7 @@ window.STATE_APP_REVIEW_ACTIONS=Object.freeze({install(ctx){
     if(questionIds.length!==1)return;
     const q=state.data.questions.find(x=>x.id===questionIds[0]);
     if(!q||q.status!=='open')return;
-    showDialog(`<span class="eyebrow">Still unresolved</span><h2 id="dialogTitle">Keep tracking this question?</h2><p>This evidence didn't establish an answer after all.</p><p><strong>${esc(q.text)}</strong></p><div class="dialog-actions"><button class="btn secondary" data-action="close-dialog">Yes, keep tracking</button><button class="btn primary" data-action="stop-question" data-question-id="${esc(q.id)}">No, close it</button></div>`);
+    showDialog(`<span class="eyebrow">Still unresolved</span><h2 id="dialogTitle">Keep tracking this question?</h2><p>This evidence didn't establish an answer after all.</p><p><strong>${esc(q.text)}</strong></p><div class="dialog-actions"><button class="btn primary" data-action="close-dialog">Yes, keep tracking</button><button class="btn secondary" data-action="stop-question" data-question-id="${esc(q.id)}">No, close it</button></div>`);
   }
 
   const pendingQuestionDecisions=new Set();

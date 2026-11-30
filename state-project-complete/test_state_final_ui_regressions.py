@@ -345,3 +345,15 @@ def test_v31_active_sidebar_item_stays_blue_while_hovered():
         assert colours == ["rgb(39, 64, 216)", "rgb(255, 255, 255)"], colours
     finally:
         browser.close(); pw.stop()
+
+
+def test_v31_landmarks_and_drawer_element():
+    """axe (Nov 30): the product bar is a <header> landmark, and the Ask drawer is a <div> (an <aside> may not take
+    role="dialog", which the drawer gets while open)."""
+    pw, browser, page = _page(1280, 860)
+    try:
+        assert page.evaluate("document.querySelector('.prototype-productbar').tagName") == "HEADER"
+        page.wait_for_selector('#askStateDrawer', state='attached')
+        assert page.evaluate("document.getElementById('askStateDrawer').tagName") == "DIV"
+    finally:
+        browser.close(); pw.stop()

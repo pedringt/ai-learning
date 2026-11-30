@@ -39,7 +39,7 @@
       window.__STATE_BASE = /(^|\/)index(\.html)?$/.test(path) ? path.replace(/index(\.html)?$/, '') : (path.slice(-1) === '/' ? path : path + '/');
       document.write('<link rel="icon" href="' + window.__STATE_BASE + 'favicon.svg">');
       document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-shell.css">');
-      document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'context-tool.css?v=r151-v31-fb">');
+      document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'context-tool.css?v=r152-v31-pre">');
     })();
   </script>
   <style id="state-mobile-nav">
@@ -66,14 +66,14 @@
     // context-tool.css and the inline styles above so the cascade order is unchanged.
     document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-app.css?v=9">');
     // V3.1 shared tokens and component styles (#729, DEC-035). Last, so it wins the cascade.
-    document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-v3.css?v=7">');
+    document.write('<link rel="stylesheet" href="' + window.__STATE_BASE + 'state-v3.css?v=8">');
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 </head>
 <body>
-  <div class="prototype-productbar"><span class="product-mark" aria-hidden="true">◆</span><button type="button" class="product-name product-home" data-view="overview" aria-label="Return to Workspace">State</button><span class="product-divider" aria-hidden="true">·</span><span class="product-tagline">Maintained project understanding, not reconstructed history.</span><a class="product-case-study" href="https://www.contextswitch.tech/implementation-context" target="_blank" rel="noopener noreferrer">Case study</a></div>
+  <header class="prototype-productbar"><span class="product-mark" aria-hidden="true">◆</span><button type="button" class="product-name product-home" data-view="overview" aria-label="Return to Workspace">State</button><span class="product-divider" aria-hidden="true">·</span><span class="product-tagline">Maintained project understanding, not reconstructed history.</span><a class="product-case-study" href="https://www.contextswitch.tech/implementation-context" target="_blank" rel="noopener noreferrer">Case study</a></header>
   <main class="app-shell software-shell">
     <h1 class="visually-hidden">State project workspace</h1>
     <aside class="app-sidebar" aria-label="Project workspace">
@@ -91,7 +91,7 @@
       var local = location.protocol === 'file:';
       document.write('<script src="' + window.__STATE_BASE + 'state-shell.js"><\/script>');
       if(!local) document.write('<script src="/api/state-config.js"><\/script>');
-      var v='r151-v31-fb';
+      var v='r152-v31-pre';
       ['context-analytics.js','context-data.js','context-api.js','context-evidence-resilience.js','context-ask.js','context-ask-followup.js','context-notes-view.js','context-open-items-view.js','context-project-view.js','context-backend-sync.js','context-app-dialogs.js','context-app-navigation.js','context-app-hydration.js','context-app-review-actions.js','context-app.js','context-baseline.js','context-history.js','context-provenance.js','context-product-polish.js','context-ask-question-handoff.js','context-settings.js','context-ask-controls.js','context-layout.js'].forEach(function(file){document.write('<script src="'+window.__STATE_BASE+file+'?v='+v+'"><\/script>');});
       document.write('<script>requestAnimationFrame(function(){requestAnimationFrame(function(){document.documentElement.classList.remove("state-prepaint");clearTimeout(window.__stateRevealTimer);});});<\/script>');
     })();

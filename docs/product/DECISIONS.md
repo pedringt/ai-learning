@@ -827,5 +827,10 @@ The buttons, their labels and what they do are unchanged. A Review with no sourc
 - The phone Current State section strip keeps scrolling sideways, with a stronger edge fade: the last 64px fade fully to the background (it was 44px at 25%). This is the same approach as #612, made visible against V3.1's bordered buttons.
 - Fixed with no product change: an older hover rule turned the active sidebar item pale, with white text, while the pointer rested on it.
 
+**Amendment (Paige, Nov 30, pre-release queue).**
+- **Add Evidence states the authority rule.** The dialog shows the bundle's strip: "Submitting does not change Current State. Any proposed change appears in Open Items for you to review." This approves that bundle proposal. The other Add Evidence states (processing, submitted, could not interpret) are folded into #731.
+- **The related-Question offer favors keeping.** After "Keep Current State as is", the "Keep tracking this question?" dialog makes "Yes, keep tracking" the main button; "No, close it" is secondary. Closing a Question is the destructive choice. Both buttons do what they did before.
+- **Tracked, not built:** the phone and tablet Ask placement (#732), Ask answer categories (#733), item metadata (#734), and Current State prose scanning (#735).
+
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.
