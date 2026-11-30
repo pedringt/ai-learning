@@ -61,6 +61,9 @@
     .failure-item p{margin:7px 0;color:#41495a;font-size:13px}
     .failure-meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
     .failure-meta span{display:inline-flex;padding:4px 7px;border-radius:999px;background:var(--danger-soft);color:var(--danger);font-size:10px;font-weight:800}
+    .failure-meta span.historical{background:var(--warn-soft);color:var(--warn)}
+    .freshness-note{margin:-6px 0 14px;padding:9px 11px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:12px;font-weight:700}
+    .freshness-note[hidden]{display:none}
     .failure-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
     .failure-actions .button:first-child{background:#fff;border-color:#e7b9b4;color:#853832}
     .tabs{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0 14px;border-bottom:1px solid var(--line)}
@@ -154,8 +157,9 @@
     </section>
 
     <section class="panel failure-panel" id="failurePanel" hidden>
-      <h2>Failed scenarios</h2>
-      <p class="panel-copy">Start here. These are the scenarios that failed in the latest recorded AI eval run.</p>
+      <h2 id="failureHeading">Failed scenarios</h2>
+      <p class="panel-copy" id="failureCopy">Start here. These are the scenarios that failed in the latest recorded AI eval run.</p>
+      <p class="freshness-note" id="failureFreshness" hidden></p>
       <div id="failureList"></div>
     </section>
 
@@ -278,9 +282,19 @@
       const score=counts?esc(counts.passed+'/'+counts.scored)+' <span class="score-unit">controlled scenarios passed</span>':esc(pct(metric));
       element.innerHTML='<strong>'+esc(label)+'</strong><div class="score">'+score+'</div><p>'+(counts?esc(pct(metric))+' scenario pass rate':'Scenario count not recorded; '+esc(pct(metric))+' is a scenario pass rate')+', not production accuracy · '+esc(countLabel(run.high_severity_failures??0,'high-impact failure','high-impact failures'))+' · '+esc(fmt(run.created_at))+'</p>'+(model?.gateEligibility?.(run)?'<p class="gate-eligibility">'+esc(model.gateEligibility(run).text)+'</p>':'')+'<p class="scoring-version">Scoring version: '+esc(versionLabel(run))+'</p>';
     }
-    fetch('/api/project-health-state-quality?env=production',{headers:{Accept:'application/json'}})
-      .then(response=>response.ok?response.json():Promise.reject(new Error('Quality data unavailable')))
-      .then(payload=>{
+    // #718 (Nov 30): Project Health's staleness rule. When State's AI behavior or the eval contract changed after the
+    // latest run, its failures are historical, with Project Health's own heading, pill and note. The dates come from the
+    // same GitHub summary Project Health reads; when that can't load, the page says so instead of implying "current".
+    const FRESHNESS_UNKNOWN='Couldn\u2019t check whether these results are current.';
+    const withTimeout=(promise,ms)=>typeof setTimeout==='function'?Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),ms))]):promise;
+    const freshnessRequest=withTimeout(fetch('/api/project-health-github?project=state&env=production',{headers:{Accept:'application/json'}})
+      .then(response=>response.ok?response.json():Promise.reject(new Error('Freshness data unavailable'))),15000)
+      .then(summary=>summary?.evalBehavior?.ok&&summary.evalBehavior.value?summary.evalBehavior.value:null)
+      .catch(()=>null);
+    const qualityRequest=fetch('/api/project-health-state-quality?env=production',{headers:{Accept:'application/json'}})
+      .then(response=>response.ok?response.json():Promise.reject(new Error('Quality data unavailable')));
+    Promise.all([qualityRequest,freshnessRequest])
+      .then(([payload,behavior])=>{
         const controlled=payload?.controlled_evals||{};
         const review=controlled.latest_review_interpretation||null;
         const ask=controlled.latest_ask_quality||null;
@@ -295,6 +309,14 @@
         failedScenarioIds=new Set(failures.map(item=>item.scenario_id).filter(Boolean));
         const failurePanel=document.getElementById('failurePanel');
         const failureList=document.getElementById('failureList');
+        const quality={review,ask,behaviorUpdatedAt:behavior?.updatedAt||null,contractUpdatedAt:behavior?.contractUpdatedAt||null};
+        const stale=model?.staleFailureContext?model.staleFailureContext({project:{quality:'state'},quality}):null;
+        const freshnessKnown=!!(model?.dateMs&&Number.isFinite(model.dateMs(quality.behaviorUpdatedAt)));
+        const setText=(id,text)=>{const element=document.getElementById(id);if(element)element.textContent=text;};
+        setText('failureHeading',stale?stale.heading:'Failed scenarios');
+        setText('failureCopy',stale?stale.note:'Start here. These are the scenarios that failed in the latest recorded AI eval run.');
+        const freshnessNote=document.getElementById('failureFreshness');
+        if(freshnessNote){freshnessNote.hidden=!!(stale||freshnessKnown);freshnessNote.textContent=freshnessNote.hidden?'':FRESHNESS_UNKNOWN;}
         if(failures.length){
           failurePanel.hidden=false;
           failureList.innerHTML=failures.map(item=>{
@@ -303,7 +325,7 @@
             // #643: what the run got wrong and what a reader would have believed, from the record and catalog only (#596).
             const story=model?model.failureStory(item,item.suite==='review'?review:ask):null;
             return '<article class="failure-item"><h3>'+esc(catalog.title||(model?model.scenarioTitle(item.scenario_id,item.category):item.scenario_id)||'Failed scenario')+'</h3><div class="eyebrow">'+esc(item.scenario_id||'')+'</div>'+
-              '<div class="failure-meta"><span>'+esc(item.severity||catalog.severity||'unknown')+' severity</span>'+checks+'</div>'+
+              '<div class="failure-meta">'+(stale?'<span class="historical">'+esc(stale.pill)+'</span>':'')+'<span>'+esc(item.severity||catalog.severity||'unknown')+' severity</span>'+checks+'</div>'+
               (story?.knownUnsupported?'<p class="known-unsupported"><strong>Known unsupported in this release, not counted by the release gate:</strong> '+esc(story.knownUnsupported)+'</p>':'')+
               (story?'<p><strong>Observed:</strong> '+esc(story.observed.text)+'</p>'+
                 (story.observed.excerpt?'<p><strong>Proposed State (recorded excerpt):</strong> '+esc(story.observed.excerpt.text)+'</p>':'')+
