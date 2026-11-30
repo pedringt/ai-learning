@@ -355,5 +355,7 @@ def test_v31_landmarks_and_drawer_element():
         assert page.evaluate("document.querySelector('.prototype-productbar').tagName") == "HEADER"
         page.wait_for_selector('#askStateDrawer', state='attached')
         assert page.evaluate("document.getElementById('askStateDrawer').tagName") == "DIV"
+        # A named region on desktop (as the old <aside> was); setAskModal switches it to a dialog on phones.
+        assert page.evaluate("document.getElementById('askStateDrawer').getAttribute('role')") == "complementary"
     finally:
         browser.close(); pw.stop()
