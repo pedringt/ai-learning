@@ -284,7 +284,12 @@ def test_r82_open_item_sections_are_collapsible_and_keep_attention_hierarchy():
     # title/copy strings moved to context-open-items-view.js 2026-09-06.
     assert "(key==='questions' && count>5) || key==='answered'" in OPEN_ITEMS_VIEW_JS
     assert "Answered Questions" in OPEN_ITEMS_VIEW_JS
-    assert "Needs your review" in OPEN_ITEMS_VIEW_JS and "Blocking questions" in OPEN_ITEMS_VIEW_JS and "Draft notes" in OPEN_ITEMS_VIEW_JS and "Open questions" in OPEN_ITEMS_VIEW_JS
+    assert "Needs your attention" in OPEN_ITEMS_VIEW_JS and "Blocking questions" in OPEN_ITEMS_VIEW_JS and "Draft notes" in OPEN_ITEMS_VIEW_JS and "Open questions" in OPEN_ITEMS_VIEW_JS
+    # DEC-035 amendment (Paige, Nov 29): each kind of Review asks its own question above the decision buttons.
+    for question in ("Should this become part of Current State?", "Should State keep tracking this concern?",
+                     "Should Current State change?", "Should this be removed from Current State?",
+                     "Should State track this as an open Question?"):
+        assert question in OPEN_ITEMS_VIEW_JS, question
     assert ".open-items-reviews" in css and ".open-items-blockers" in css and ".open-items-drafts" in css and ".open-items-questions" in css
 
 

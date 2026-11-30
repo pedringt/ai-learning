@@ -287,3 +287,166 @@ html body main .project-page .recheck-filter-banner,html body main .project-page
   html body main .overview .workspace-attention-head{flex-wrap:wrap!important;align-items:flex-start!important}
   html body main .overview .workspace-attention-head>div{display:block!important}
 }
+
+/* ======================================================================
+   Phase 4: Open Items (#729, DEC-035). Markup: context-open-items-view.js.
+   ====================================================================== */
+html body main .open-items-page .page-head h2,html body main .collection-page .page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
+html body main .open-items-page .review-page-count{font-size:14px!important;padding:2px 8px!important;vertical-align:middle}
+html body main .open-items-page .open-items-count-summary{font-family:var(--v3-font-mono)!important;font-weight:600!important;font-size:13px!important;color:var(--v3-ink)!important}
+html body main .open-items-page .review-help-trigger{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px;border:0!important}
+html body main .open-items-page .review-help-panel{border:var(--v3-border)!important;border-radius:0!important;box-shadow:6px 6px 0 var(--v3-ink)!important;background:var(--v3-white)!important}
+html body main .open-items-page .open-items-section-head{border-bottom:var(--v3-border)!important;border-radius:0!important;background:transparent!important}
+html body main .open-items-page .open-items-section-title{font-family:var(--v3-font-head)!important;font-weight:800!important;font-size:24px!important;letter-spacing:-.04em!important;color:var(--v3-ink)!important}
+html body main .open-items-page .open-items-reviews .open-items-section-count,html body main .open-items-page .open-items-blocking .open-items-section-count{background:var(--v3-pink)!important;border-color:var(--v3-pink)!important}
+html body main .open-items-page [class*="bulk"]{border-radius:0!important}
+html body main .open-items-page .review-bulk-bar,html body main .open-items-page .open-items-bulk{border:var(--v3-border)!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .open-items-page input[type=checkbox]{accent-color:var(--v3-ink);width:18px;height:18px}
+
+/* A Review row, and the open one raised above the rest. */
+html body main .open-items-page .review-record{border-top:1px solid var(--v3-rule)!important}
+html body main .open-items-page .review-record.is-expanded{border:var(--v3-border)!important;box-shadow:6px 6px 0 var(--v3-ink)!important;background:var(--v3-white)!important;margin:14px 0 18px!important}
+html body main .open-items-page .open-question-title{font-weight:600!important;color:var(--v3-ink)!important}
+html body main .open-items-page .open-question-why{color:var(--v3-muted)!important}
+html body main .review-decision-context{display:grid!important;gap:12px!important;margin:4px 0 0!important}
+html body main .review-context-block{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:12px 16px!important}
+html body main .review-context-block>span{display:block;font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important;margin:0 0 6px!important}
+html body main .review-context-block>p{color:var(--v3-ink)!important;font-size:15px!important;line-height:1.55!important;margin:0!important}
+/* Current understanding: what is treated as true now, so a lime rule. */
+html body main .review-decision-context>.review-context-block:first-child:not(.review-evidence-block){box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding-left:20px!important}
+/* A proposed change or addition (it carries a source excerpt): not yet true, so pink and dashed. */
+html body main .review-context-block.review-evidence-block:has(.review-source-excerpt){background:var(--v3-pink-bg)!important;border-style:dashed!important;box-shadow:inset 4px 0 0 var(--v3-pink)!important;padding-left:20px!important}
+html body main .review-context-block.review-evidence-block:has(.review-source-excerpt)>p{font-weight:600!important}
+html body main .review-source-excerpt{border:1px solid var(--v3-ink)!important;border-left:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;padding:10px 12px!important}
+html body main .review-source-excerpt figcaption{font-family:var(--v3-font-mono)!important;color:var(--v3-muted)!important;letter-spacing:.06em!important}
+html body main .review-source-excerpt blockquote p{font-family:var(--v3-font-body)!important;font-style:italic;color:var(--v3-ink)!important}
+/* Your decision: the one interruption on the card. */
+html body main .review-decision{margin:14px 0 0;padding:14px 16px 16px;border:1px solid var(--v3-ink);border-top:4px solid var(--v3-blue);background:var(--v3-white)}
+html body main .review-decision-label{display:block;font-family:var(--v3-font-mono);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--v3-blue)}
+html body main .review-decision-question{margin:4px 0 12px!important;font-size:16px!important;font-weight:600!important;color:var(--v3-ink)!important}
+html body main .review-decision .review-actions{margin:0!important;padding:0!important;border:0!important}
+html body main .review-blocked-note{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-pink-bg)!important;color:var(--v3-ink)!important}
+html body main .reasoning{border-top:0!important;margin-top:12px!important;padding-top:0!important}
+html body main .reasoning summary{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+html body main .reasoning p{color:var(--v3-ink)!important}
+html body main .review-source-excerpt a,html body main .review-source-excerpt button.text-button,html body main .review-source-link-text{color:var(--v3-blue)!important}
+
+/* ======================================================================
+   Phase 4: Notes, History, Settings (#729). Every live control stays (DEC-035); only the look changes.
+   ====================================================================== */
+html body main .collection-page .page-head .eyebrow{color:var(--v3-blue)!important;font-size:11px!important;text-transform:uppercase}
+/* Notes */
+html body main .notes-page .notes-add-hint{color:var(--v3-muted)!important;font-size:13.5px!important}
+html body main .notes-page .notes-toolbar{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .filter{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;font-family:var(--v3-font-mono)!important;font-weight:500!important;min-height:32px}
+html body main .filter.active{background:var(--v3-ink)!important;color:var(--v3-white)!important}
+html body main .notes-page .note-index-row{border:0!important;border-bottom:1px solid var(--v3-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body main .notes-page .note-index-row:hover,html body main .notes-page .note-index-row.is-expanded{background:var(--v3-white)!important}
+html body main .notes-page .note-index-row.is-expanded{border:var(--v3-border)!important;box-shadow:6px 6px 0 var(--v3-ink)!important}
+html body main .notes-page .note-feed-icon{border-radius:0!important;background:var(--v3-white)!important;border:1px solid var(--v3-ink)!important;color:var(--v3-ink)!important}
+html body main .notes-page .note-index-main h3{font-weight:600!important;color:var(--v3-ink)!important}
+html body main .notes-page .note-index-main p{color:var(--v3-ink)!important}
+html body main .notes-page .note-expand-label{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+/* A note that proposed a change needs a person: pink. Drafts are the writer's own: ink outline. */
+html body main .note-status.note-status--review,html body main .note-status[class*="pending"],html body main .note-status[class*="review-proposed"]{background:var(--v3-pink)!important;border-color:var(--v3-pink)!important}
+html body main .note-status--draft{background:var(--v3-paper)!important;border-style:dashed!important}
+
+/* History: BEFORE / NOW; NOW is what Current State treats as true, so it carries the lime rule. */
+html body main .history-page .history-search{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important}
+html body main .history-page .history-entry{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:18px 20px!important;margin:0 0 14px!important}
+html body main .history-page .history-entry-date{font-family:var(--v3-font-mono)!important;font-size:12px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.06em!important}
+html body main .history-page .history-entry-body h3{font-family:var(--v3-font-body)!important;font-weight:600!important;font-size:17px!important;color:var(--v3-ink)!important}
+html body main .history-page .history-change p{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:none!important}
+html body main .history-page .history-change p:first-child{border-color:var(--v3-rule)!important;color:var(--v3-muted)!important;background:var(--v3-paper)!important}
+html body main .history-page .history-change p:last-child{box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding-left:18px!important}
+html body main .history-page .history-change p>span{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;color:var(--v3-muted)!important}
+html body main .history-page .decision-line{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-ink)!important}
+html body main .history-page .history-sources summary{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+html body main .history-page .history-source-list article{border:0!important;border-left:2px solid var(--v3-ink)!important;border-radius:0!important;background:transparent!important}
+
+/* Settings: flat sections separated by ink rules. */
+html body main .settings-page .settings-section,html body main .settings-section{border:0!important;border-top:var(--v3-border)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body main .settings-page>*:has(>.settings-section),html body main [class*="settings-card"],html body main .settings-sections{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body main .settings-section-head h3,html body main .settings-section h3{font-family:var(--v3-font-head)!important;font-weight:800!important;letter-spacing:-.03em!important;font-size:20px!important}
+html body main .settings-behavior-list li{color:var(--v3-ink)!important}
+html body main .settings-project-name input{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important}
+html body main .settings-rules{border-radius:0!important}
+html body main .settings-rules>summary{font-weight:600!important}
+html body main .settings-switch-track{border-radius:0!important;border:1.5px solid var(--v3-ink)!important;background:var(--v3-white)!important}
+html body main .settings-switch-input:checked+.settings-switch-track{background:var(--v3-blue)!important;border-color:var(--v3-ink)!important}
+html body main .settings-switch-track::after,html body main .settings-switch-thumb{border-radius:0!important;border:1.5px solid var(--v3-ink)!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .settings-switch-input:focus-visible+.settings-switch-track{outline:3px solid var(--v3-blue)!important;outline-offset:2px!important;box-shadow:0 0 0 5px var(--v3-lime)!important}
+html body main .settings-source-grid>*,html body main .source-list>*{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .settings-danger{border-top-color:var(--v3-ink)!important}
+/* The older History rules use html:not(#_#_#_) (three-id specificity); these use four so they win. */
+html:not(#_#_#_#_) .history-page .history-list,html:not(#_#_#_#_) .history-page #historyList{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+html:not(#_#_#_#_) .history-page .history-entry{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:18px 20px!important;margin:0 0 14px!important}
+html:not(#_#_#_#_) .history-page .history-entry-body{padding:0!important}
+html:not(#_#_#_#_) .history-page .history-change>p{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding:12px 14px 12px 18px!important}
+html:not(#_#_#_#_) .history-page .history-change>p:first-child{border-color:var(--v3-rule)!important;color:var(--v3-muted)!important;background:var(--v3-paper)!important;box-shadow:none!important;padding-left:14px!important}
+html body main .settings-page .page-head h2,html body main .page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
+html body main .notes-page .note-results,html body main .notes-page .notes-list,html body main .notes-page [class*="note-index-list"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+
+/* ======================================================================
+   Phase 4: Ask drawer (#729). DEC-035: claims, authority labels and the withheld line stay; only the look changes.
+   Markup: context-product-polish.js (drawer), context-ask.js (answer).
+   ====================================================================== */
+html body .ask-state-drawer{border-radius:0!important;border:0!important;border-left:var(--v3-border)!important;background:var(--v3-white)!important;box-shadow:-8px 0 0 rgba(20,23,43,.08)!important}
+html body .ask-state-drawer-head{border-bottom:var(--v3-border)!important;background:var(--v3-white)!important}
+html body .ask-state-drawer-head h2{font-size:30px!important;line-height:1.05!important}
+/* The read-only line, promoted: it is what makes Ask safe to use. */
+html body .ask-state-drawer-head p{margin-top:10px!important;padding:9px 12px!important;border-left:4px solid var(--v3-blue)!important;background:var(--v3-paper)!important;color:var(--v3-ink)!important;font-weight:600!important;font-size:13.5px!important}
+html body .ask-state-drawer-close{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+html body .ask-state-drawer-form input{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body .ask-state-drawer-form .btn,html body .ask-state-drawer-form button[type=submit]{border-radius:0!important}
+html body .state-ask-reset{border-radius:0!important}
+html body .ask-state-drawer-help{color:var(--v3-muted)!important;font-size:12.5px!important}
+html body .ask-state-starters button{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:none!important;font-weight:500!important}
+html body .ask-state-starters button:hover{background:var(--v3-paper)!important}
+html body .ask-polish-icon{color:var(--v3-blue)!important}
+/* Answer */
+html body .ask-live-answer{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body .ask-live-answer .result-label{color:var(--v3-blue)!important}
+html body .ask-claims{list-style:none!important;padding:0!important;margin:10px 0 0!important}
+html body .ask-claim{padding:12px 0!important;border-bottom:1px solid var(--v3-rule)!important;font-size:15px!important;line-height:1.55!important;color:var(--v3-ink)!important}
+html body .ask-claim:last-child{border-bottom:0!important}
+/* Authority labels keep their words; colour follows the roles. Current State = treated as true; a pending Review
+   needs a person; a blocking Question is ink; everything else (history, evidence, questions) is neutral. */
+html body .ask-record-badge{display:inline-flex!important;align-items:center;gap:6px;margin-right:8px!important}
+html body .ask-record-badge.ask-claim-state::before{content:"";width:8px;height:8px;border:1.5px solid var(--v3-ink);background:var(--v3-lime)}
+html body .ask-record-badge.ask-claim-review{background:var(--v3-pink)!important;border-color:var(--v3-pink)!important}
+html body .ask-record-badge.ask-claim-blocking_question{background:var(--v3-ink)!important;border-color:var(--v3-ink)!important;color:var(--v3-white)!important}
+html body .ask-recheck-note{font-family:var(--v3-font-mono)!important;font-size:11px!important;background:var(--v3-pink-bg)!important;color:var(--v3-ink)!important;border-radius:0!important;padding:2px 6px!important;margin-right:8px}
+html body .ask-withheld-note{border:1px dashed var(--v3-ink)!important;border-radius:0!important;background:var(--v3-paper)!important;color:var(--v3-ink)!important;padding:8px 12px!important;font-size:13px!important}
+/* Source cards under an answer: footnote-style. */
+html body .ask-live-answer section,html body .ask-live-answer [class*="ask-section"]{border-radius:0!important}
+html body .ask-live-answer [class*="card"]{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-paper)!important;box-shadow:none!important}
+
+/* ======================================================================
+   Phase 4: Add Evidence dialog (#729). Styling only; its copy and states are unchanged (the new states stay unapproved).
+   ====================================================================== */
+html body .dialog .eyebrow{color:var(--v3-blue)!important;text-transform:uppercase}
+html body .dialog h2{font-size:30px!important}
+html body .dialog textarea{border:var(--v3-border)!important;border-radius:0!important;min-height:160px}
+html body .dialog .note-example-chips button,html body .dialog [class*="example"] button,html body .dialog .prompt{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;font-family:var(--v3-font-mono)!important;font-size:12px!important}
+html body .dialog .upload-evidence-label{color:var(--v3-blue)!important}
+html body .dialog .dialog-actions{border-top:0!important}
+html body .ask-live-answer{padding:14px 16px!important}
+
+/* ======================================================================
+   Phase 4: phone nav "More" menu (#729, DEC-035). Three tabs plus More; the floating Ask button stays; no bottom bar.
+   ====================================================================== */
+@media (max-width:760px){
+  html body .mobile-primary-nav{overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;flex-wrap:nowrap!important;gap:6px!important;padding-right:12px!important}
+  html body .mobile-primary-nav>.nav-item,html body .mobile-more-toggle{flex:0 1 auto!important;padding:8px 10px!important}
+  html body .mobile-more{position:relative;flex:0 0 auto;margin-left:auto}
+  html body .mobile-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;min-width:170px;padding:6px;background:var(--v3-white);border:var(--v3-border);box-shadow:4px 4px 0 var(--v3-ink)}
+  html body .mobile-more-menu[hidden]{display:none!important}
+  html body .mobile-more-menu .nav-item{width:100%!important;justify-content:flex-start!important;min-height:44px;border:0!important;background:transparent!important;font-size:14px!important;padding:10px 12px!important}
+  html body .mobile-more-menu .nav-item.active{background:var(--v3-blue)!important;color:var(--v3-white)!important}
+  html body .mobile-more-toggle.active{background:var(--v3-blue)!important;color:var(--v3-white)!important;border-color:var(--v3-blue)!important}
+}
+@media (max-width:359px){html body .mobile-primary-nav>.nav-item,html body .mobile-more-toggle{padding:7px 7px!important;font-size:11px!important}}
+/* Narrow phones (320px): the four tabs do not fit on one line, so they wrap rather than clip "More". */
+@media (max-width:359px){html body .mobile-primary-nav{flex-wrap:wrap!important;row-gap:6px!important}html body .mobile-more{margin-left:0}}
+html body main .open-items-page .review-context-block>span,html body main .project-page .review-context-block>span{color:var(--v3-muted)!important}

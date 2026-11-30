@@ -153,11 +153,13 @@ def test_history_entries_have_no_left_timeline_rail_or_hover_transform():
         entry = page.locator(".history-page .history-entry").last
         values = entry.evaluate("""e => ({
           borderLeft:getComputedStyle(e).borderLeftWidth,
+          borderRight:getComputedStyle(e).borderRightWidth,
           transform:getComputedStyle(e).transform,
           before:getComputedStyle(e,'::before').display,
           after:getComputedStyle(e,'::after').display
         })""")
-        assert values["borderLeft"] == "0px"
+        # V3.1 (#729) boxes each entry with an even ink border; what must not come back is a left-only rail.
+        assert values["borderLeft"] == values["borderRight"]
         assert values["transform"] == "none"
         assert values["before"] == "none"
         assert values["after"] == "none"

@@ -799,7 +799,15 @@ The mockups were drawn without every live constraint. Several would have reverse
 **Rejected / deferred**
 - The mockup layouts listed above as not used.
 - Still unapproved product proposals from the bundle: Add Evidence processing / submitted / failure states, the "Submitting does not change Current State" strip, Ask answer categories, any new statement-level metadata.
-- The "Your decision" question for Review kinds beyond the mockup's two (tracking a concern; a proposed addition) is open and comes back to Paige in Phase 4.
+- ~~The "Your decision" question for Review kinds beyond the mockup's two~~ decided Nov 29 (amendment below).
+
+**Amendment (Paige, Nov 29, Phase 4): the "Your decision" question for each kind of Review.**
+- A proposed addition: "Should this become part of Current State?" (mockup)
+- A tracked concern (Keep tracking / Dismiss concern): "Should State keep tracking this concern?" (mockup)
+- A proposed change to an existing item: "Should Current State change?"
+- A Review whose every proposal removes an item: "Should this be removed from Current State?"
+- A suggested Question (Create or Link / Dismiss suggestion): "Should State track this as an open Question?"
+The buttons, their labels and what they do are unchanged. A Review with no source Evidence keeps its blocked note and gets the question for its kind.
 
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.
