@@ -325,6 +325,10 @@ _NAME_SUBJECT_VERBS = {
 }
 _NAME_STANDS_ALONE = re.compile(r"\s*(?:[?.!,;:)]|$|\b(?:and|or|with|vs|versus|than)\b)")
 _NAME_OWNED = re.compile(r"\b(?:our|your|their|my)\s+$")
+# #716 (Paige, Nov 30): "the Northstar folks/team/..." names the project's people. "the" is required, so "Northstar Cafe
+# staff" or "Juniper group policy" stay ordinary words, and "team" no longer depends on the project's records (cue 3).
+_NAME_GROUP_NOUNS = {"folks", "people", "crew", "guys", "team", "teams", "group", "staff", "side", "leads"}
+_NAME_AFTER_THE = re.compile(r"\bthe\s+$")
 
 
 def _project_record_words(connection: Any, project_id: str) -> set[str]:
@@ -338,7 +342,7 @@ def _project_record_words(connection: Any, project_id: str) -> set[str]:
 
 
 def _one_word_name_is_a_reference(text: str, word: str, full_name: str, record_words: set[str]) -> bool:
-    """#705: the cues that make a one-word project name a reference to that project, not an ordinary word."""
+    """#705, #716: the cues that make a one-word project name a reference to that project, not an ordinary word."""
     for match in re.finditer(rf"(?<![a-z0-9]){re.escape(word)}(?![a-z0-9])", text):
         after = text[match.end():]
         following = re.match(r"\s*([a-z0-9]+)", after)
@@ -348,7 +352,9 @@ def _one_word_name_is_a_reference(text: str, word: str, full_name: str, record_w
                 or (next_word is not None and next_word in record_words)                  # 3 a word from its records: "Northstar pilot"
                 or _NAME_STANDS_ALONE.match(after)                                       # 4 alone: "Compare Juniper with Northstar"
                 or next_word in _NAME_SUBJECT_VERBS                                      # 5 a subject: "How does Juniper compare"
-                or _NAME_OWNED.search(text[:match.start()])):                            # 6 owned: "our Northstar badge readers"
+                or _NAME_OWNED.search(text[:match.start()])                              # 6 owned: "our Northstar badge readers"
+                or (next_word in _NAME_GROUP_NOUNS                                        # 7 its people: "the Northstar folks"
+                    and _NAME_AFTER_THE.search(text[:match.start()]))):
             return True
     return False
 

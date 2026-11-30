@@ -287,6 +287,16 @@ def test_northstar_declines_questions_about_juniper_by_id_or_full_name(db_url):
                                          "project and ask again.")
 
 
+def test_the_northstar_folks_from_juniper_gets_the_other_project_answer(db_url):
+    """#716: a group noun after "the Northstar" names the other project; the pipeline declines, never "no record"."""
+    query = "Did the Northstar folks approve Slack?"
+    with _client(db_url) as client:
+        for result in (_ask(client, query, JUNIPER), _stream_final(client, query, JUNIPER)):
+            assert result["timing"]["pipeline"] == "software_other_project"
+            assert [c["text"] for c in result["answer"]["claims"]] == [
+                "You have Juniper Office Move open. To ask about Northstar, switch to that project and ask again."]
+
+
 def test_a_project_named_with_a_word_the_active_project_uses_is_not_a_reference(db_url):
     """A created project called "Approved budget" must not turn Juniper's budget questions into a decline."""
     from db import connect
@@ -329,6 +339,19 @@ CUE_TABLE = [
     ("northstar", "How does Juniper compare to us on budget?", True),             # Paige
     ("northstar", "Does Juniper move before or after our pilot?", True),          # Paige
     ("juniper", "Our Northstar badge readers need moving; who owns that?", True),  # Paige: "our" makes it a reference
+    # #716 (Paige, Nov 30): "the <Name>" followed by a group noun names that project's people.
+    ("juniper", "Did the Northstar folks approve Slack?", True),
+    ("juniper", "Did the Northstar people approve Slack?", True),
+    ("juniper", "Did the Northstar crew approve Slack?", True),
+    ("juniper", "Did the Northstar guys approve Slack?", True),
+    ("juniper", "Did the Northstar team approve Slack?", True),
+    ("juniper", "Did the Northstar teams approve Slack?", True),
+    ("northstar", "Did the Juniper group approve Slack?", True),
+    ("northstar", "Did the Juniper staff approve Slack?", True),
+    ("northstar", "What did the Juniper side say about Slack?", True),
+    ("northstar", "Did the Juniper leads approve Slack?", True),
+    ("juniper", "Do Northstar staff get badges for our new office?", False),     # no "the": an ordinary word
+    ("juniper", "Will the Northstar Cafe staff move with us?", False),           # the noun must follow the name
 ]
 
 
