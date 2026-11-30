@@ -34,7 +34,7 @@ PAGES = ["index.html", "404.html", "ai-business-solutions-map.html", "ai-durable
          "ai-governance-handbook.html", "ai-power-user-playbook.html", "ai-professional-edge.html",
          "debugging-ai-systems.html", "implementation-context.html", "legal-ai-governance.html",
          "meridian.html", "project-health-case-study.html", "state-architecture-cost.html",
-         "state-managed-agent-tracing.html", "state-testing-debugging.html", "tastemake.html"]
+         "state-managed-agent-tracing.html", "tastemake.html"]
 # The Library's standalone cheat sheets (own inline styles, no site header).
 PAGES += sorted("cheat-sheets/" + p.name for p in (ROOT / "cheat-sheets").glob("*.html"))
 

@@ -8,7 +8,7 @@ function check(name,ok,detail=''){if(ok){pass++;console.log('ok',name)}else{fail
 
 // Portfolio pages = root pages on the shared stylesheet. project-health.html and state-evals.html are out of scope.
 const pages=fs.readdirSync(root).filter(f=>f.endsWith('.html')).filter(f=>/site-components\.css/.test(fs.readFileSync(path.join(root,f),'utf8')));
-check('the portfolio has its 16 pages',pages.length===16,pages.length+' pages');
+check('the portfolio has its 15 pages',pages.length===15,pages.length+' pages');
 
 for(const page of pages){
   const html=fs.readFileSync(path.join(root,page),'utf8');
@@ -32,6 +32,16 @@ for(const sheet of sheets){
   const darkAt=head.search(/<link href="\.\.\/site-dark\.css" rel="stylesheet">/);
   check(`cheat-sheets/${sheet}: site-dark.css is the last stylesheet in <head>`,darkAt>=0&&!/<link[^>]*\.css|<style/.test(head.slice(darkAt+1)));
 }
+// #721 (Paige, Nov 30): /state-evals gets the shared site header, nav, contact footer and a meta description, and stays
+// light-only like Project Health (DEC-034): no theme script, no dark sheet, no toggle.
+for(const page of ['project-health.html','state-evals.html']){
+  const html=fs.readFileSync(path.join(root,page),'utf8');
+  check(`${page}: stays light-only (no site-theme.js or site-dark.css)`,!/(src|href)="\/?site-(theme\.js|dark\.css)"/.test(html));
+}
+const evals=fs.readFileSync(path.join(root,'state-evals.html'),'utf8');
+check('state-evals.html: has the approved meta description',evals.includes('<meta name="description" content="How State\'s AI behavior is checked: the latest recorded eval run, each scenario\'s controlled setup, and why each check matters.">'));
+check('state-evals.html: has the shared site header and nav',/<div class="topbar"><div class="topinner"><a class="brand-button" href="index.html">[\s\S]*?<nav aria-label="Primary pages" class="nav">[\s\S]*?<select aria-label="Choose page" id="v922MobileNav">/.test(evals)&&evals.includes('<link href="site-shell.css" rel="stylesheet">'));
+check('state-evals.html: has the contact footer',/<footer class="portfolio-contact" aria-label="Contact Paige Edrington">/.test(evals));
 const theme=fs.readFileSync(path.join(root,'site-theme.js'),'utf8');
 check('printing always uses the light theme',/beforeprint[\s\S]*'light'/.test(theme)&&/afterprint/.test(theme));
 

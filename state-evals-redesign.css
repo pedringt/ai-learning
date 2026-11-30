@@ -11,6 +11,10 @@ html body {
   --radius: 22px;
   --rd-pink-soft: #ff5fa2;
   --rd-acid: #f4ff52;
+  --rd-pink: #f0408f;
+  /* site-shell.css's nav and focus rules read these portfolio tokens. */
+  --purple: #5b4de6;
+  --softp: #f1eeff;
   background: transparent !important;
   color: var(--ink);
   overflow-x: hidden;
@@ -34,9 +38,9 @@ html body::after {
 }
 
 html body .shell { max-width: 1240px; }
-html body .topbar { border-bottom-color: var(--line); }
-html body .topbar .brand { font-weight: 950; letter-spacing: -0.035em; }
-html body .topbar .brand::before {
+html body .page-bar { border-bottom-color: var(--line); }
+html body .page-bar .page-brand { font-weight: 950; letter-spacing: -0.035em; }
+html body .page-bar .page-brand::before {
   content: "";
   display: inline-block;
   width: 18px;
@@ -104,4 +108,54 @@ html body :is(h1, h2, h3, h4):not(#_) { font-weight: 700 !important; letter-spac
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+}
+
+/* #721: the shared site header, as on the portfolio pages (site-components.css "Shared chrome: top bar" and the
+   shape-polish nav). This page does not load site-components.css, so the header rules it needs are copied here. */
+html body .topbar {
+  position: sticky;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(232, 231, 239, 0.9);
+  box-shadow: none;
+}
+html body .topbar .topinner { max-width: none; padding: 14px clamp(20px, 4vw, 58px); }
+html body .topbar .brand,
+html body .topbar .brand-button { font-weight: 950 !important; letter-spacing: -0.035em !important; color: var(--ink) !important; text-decoration: none; }
+html body .topbar .brand span { display: inline !important; color: var(--ink) !important; }
+html body .topbar .brand::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  vertical-align: -4px;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: linear-gradient(135deg, #fff 0 42%, var(--rd-acid) 42% 100%);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+html body .topbar .nav { flex: 0 0 auto !important; justify-content: flex-end !important; gap: 22px !important; margin-left: auto !important; margin-right: 0; }
+html body .topbar .top-actions { flex: 0 0 auto !important; min-width: 0 !important; margin-left: 0 !important; }
+html body .topbar .nav a {
+  position: relative;
+  padding: 9px 0 11px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-weight: 700 !important;
+  text-decoration: none;
+  transition: color 160ms ease !important;
+}
+html body .topbar .nav a:hover { background: transparent !important; color: var(--ink) !important; }
+html body .topbar .nav a[aria-current="page"] { background: transparent !important; color: var(--ink) !important; }
+html body .topbar .nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rd-pink) !important;
 }

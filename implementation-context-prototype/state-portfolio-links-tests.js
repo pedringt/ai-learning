@@ -58,6 +58,14 @@ check('those redirects apply on the production host only (never on staging/previ
 check('those redirects are temporary until the move has proven stable',legacy.every(r=>r.permanent===false));
 check('the specific index.html rule comes before the catch-all so it is not shadowed',
   sources.indexOf('/implementation-context-prototype/index.html')<sources.indexOf('/implementation-context-prototype/:path*'));
+// #721 (Paige, Nov 30): the old testing/debugging case study was superseded by Debugging AI Systems and removed.
+const retired=['/state-testing-debugging','/state-testing-debugging.html'].map(source=>redirects.find(r=>r.source===source));
+check('the retired testing/debugging page redirects permanently to Debugging AI Systems, on every host',
+  retired.every(r=>r&&r.destination==='/debugging-ai-systems'&&r.permanent===true&&!r.has),JSON.stringify(retired));
+check('the retired testing/debugging page is gone and nothing links to it',
+  !fs.existsSync(path.join(root,'state-testing-debugging.html'))
+  &&!fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('state-testing-debugging')
+  &&pages.every(page=>!fs.readFileSync(path.join(root,page),'utf8').includes('state-testing-debugging')));
 check('the legacy Vercel redirect points to Context Switch',redirects.some(r=>r.source==='/:path*'&&(r.has||[]).some(h=>h.value==='ai-learning-rouge.vercel.app')&&r.destination==='https://www.contextswitch.tech/:path*'));
 
 // With trailingSlash:false a folder page is served as /docs/review/<name>, so a relative asset path resolves one folder
