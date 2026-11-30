@@ -809,5 +809,12 @@ The mockups were drawn without every live constraint. Several would have reverse
 - A suggested Question (Create or Link / Dismiss suggestion): "Should State track this as an open Question?"
 The buttons, their labels and what they do are unchanged. A Review with no source Evidence keeps its blocked note and gets the question for its kind.
 
+**Amendment (Paige, Nov 29, staging review): one shared page width, and Ask pinned to the window corner.**
+- Every page (Workspace, Current State, Open Items, Notes, History, Settings) uses the same content column, 1040px wide and left-aligned next to the sidebar. Before this, widths ran from 880 to 1040px and History had no limit, so the right edge jumped between pages.
+- Current State keeps a narrower reading measure for its prose inside that column.
+- The Ask button is pinned to the bottom-right corner of the window instead of following each page's right edge (which replaces Nov 5 cleanup step 6a's anchoring).
+- On desktop (wider than 1024px) Ask never covers content: the column keeps a right-hand gutter for the button and narrows below 1040px when the window is too small for both (Paige: "it feels weird to [have] ask cover content on web when there's plenty of space"). At tablet and phone widths the button still floats over content, the accepted compromise.
+- Rejected: filling the screen (long lines, stretched fields), and centering the column.
+
 **Revisit when**
 A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.

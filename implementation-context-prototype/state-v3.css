@@ -490,3 +490,71 @@ html body main p,html body main li,html body main dd,html body main h3,html body
 html body main .open-question-title,html body main .open-question-why,html body .ask-claim,html body .dialog p{overflow-wrap:anywhere}
 html body main .current-state-dated,html body main .current-state-dated li,html body main .project-wiki-prose{min-width:0;max-width:100%}
 html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-row>span{color:var(--v3-muted)!important}
+
+/* ======================================================================
+   One shared page width, and Ask beside the content on desktop (DEC-035 amendment, Paige Nov 29).
+   Every view uses the same 1040px column, left-aligned next to the sidebar. Above 1024px the view keeps a gutter
+   on the right for the Ask button (pinned to the window corner), so the column ends before the button and the
+   button never covers content; the column narrows when the window is too small for both. At 1024px and below
+   the button floats over content (the accepted tablet/phone compromise).
+   ====================================================================== */
+:root{--v3-page-width:1040px;--v3-ask-gutter:196px}
+html body main #viewRoot>*,html body main .view-root>*{width:100%!important;max-width:var(--v3-page-width)!important;margin-left:0!important;margin-right:auto!important;box-sizing:border-box}
+html body main .overview .workspace-attention,html body main .overview .workspace-below-grid,
+html body main .history-page .history-list,html body main .history-page #historyList,
+html:not(#_#_#_#_) .history-page .history-list,html:not(#_#_#_#_) .history-page #historyList,
+html body main .settings-page,html body main .open-items-page,html body main .collection-page{max-width:none!important}
+html body main .project-page.project-document{max-width:var(--v3-page-width)!important}
+html body .ask-state-launcher{right:24px!important;bottom:24px!important;left:auto!important;width:auto;min-width:0;white-space:nowrap}
+@media (min-width:1025px){
+  html body main #viewRoot,html body main .view-root{padding-right:var(--v3-ask-gutter)!important}
+  html body .ask-state-launcher{max-width:calc(var(--v3-ask-gutter) - 48px)}
+}
+
+/* ======================================================================
+   Settings audit fixes (Paige, Nov 29: "looks a little unstyled, some places need padding"). CSS only.
+   ====================================================================== */
+/* 1, 2: sections line up with the page title, one rule between sections, no double rule under the intro. */
+html body main .settings-page .page-head{border-bottom:0!important;padding-bottom:0!important;margin-bottom:18px!important}
+html body main .settings-page .settings-section{padding:28px 0 30px!important}
+html body main .settings-page .settings-section-head{margin-bottom:14px!important}
+/* 7: field labels match the rest of V3.1 (mono, uppercase, muted). */
+html body main .settings-page label,html body main .settings-page .settings-project-name>label,html body main .settings-rule-form label>span:first-child{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important}
+html body main .settings-project-name{display:grid!important;gap:6px!important;max-width:420px}
+html body main .settings-project-name input{min-height:44px!important;padding:10px 12px!important;font-size:15px!important}
+html body main .settings-project-name>*:last-child:not(input){margin-top:2px!important;font-size:13px!important;color:var(--v3-muted)!important}
+/* Project rules: the disclosure, the add form and the list. */
+html body main .settings-rules{margin-top:22px!important;border-top:1px solid var(--v3-rule)!important;padding-top:14px!important}
+html body main .settings-rules>summary{font-size:16px!important;padding:4px 0!important}
+html body main .settings-rules-count{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-muted)!important;margin-left:8px}
+/* 5: the rule field matches the other inputs and the button height. */
+html body main .settings-rule-form{display:grid!important;grid-template-columns:minmax(0,1fr) 180px auto!important;align-items:end!important;gap:10px!important;margin:14px 0 18px!important}
+html body main .settings-rule-form label{display:grid!important;gap:6px!important}
+html body main .settings-rule-form input,html body main .settings-rule-form textarea,html body main .settings-rule-form select{min-height:44px!important;height:44px!important;border:var(--v3-border)!important;border-radius:0!important;font-weight:400!important;font-size:14px!important;padding:0 12px!important;background:var(--v3-white)!important;box-sizing:border-box}
+html body main .settings-rule-form select{padding-right:30px!important}
+html body main .settings-rule-form .btn{min-height:44px!important}
+/* 4: each saved rule is a row with room around it; Remove sits at the row's right. */
+html body main .settings-rule-list{list-style:none!important;margin:0!important;padding:0!important;display:grid!important;gap:8px!important}
+html body main .settings-rule-list li{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:4px 16px!important;padding:12px 16px!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;border-radius:0!important}
+html body main .settings-rule-copy{display:grid!important;gap:3px!important;min-width:0}
+html body main .settings-rule-copy>strong{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important}
+html body main .settings-rule-copy>span{font-family:var(--v3-font-body)!important;font-size:15px!important;text-transform:none!important;letter-spacing:0!important;color:var(--v3-ink)!important}
+html body main .settings-rule-list .text-button{color:var(--v3-blue)!important}
+html body main .settings-rule-list li>button,html body main .settings-rule-list li>.text-button{grid-column:2!important;align-self:center!important}
+/* 9: the re-check day picker is a proper control (44px on phones). */
+html body main .settings-page select:not(.settings-rule-form select){min-height:34px!important;padding:4px 28px 4px 10px!important;font-size:14px!important;margin:0 4px!important}
+/* 8: Slack's connection state reads as a status tag. */
+html body main .settings-slack-status{display:inline-flex!important;align-items:center;width:max-content;max-width:100%;margin-top:14px!important;padding:4px 10px!important;border:1px solid var(--v3-ink)!important;background:var(--v3-paper)!important;font-family:var(--v3-font-mono)!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:var(--v3-ink)!important}
+html body main .settings-channel-heading{border-top:1px solid var(--v3-rule)!important;margin-top:22px!important;padding-top:18px!important}
+/* 3: source cards get side padding and share one border between them. */
+html body main .settings-source-grid,html body main .source-list{display:grid!important;gap:0!important}
+html body main .settings-source-grid>*,html body main .source-list>*{padding:14px 16px!important;margin:0!important}
+html body main .settings-source-grid>*+*,html body main .source-list>*+*{border-top:0!important}
+/* 6: "Coming soon" is a square mono tag like every other tag. */
+html body main .settings-status{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;padding:3px 8px!important}
+@media (max-width:760px){
+  html body main .settings-rule-form{grid-template-columns:1fr!important}
+  html body main .settings-page select:not(.settings-rule-form select){min-height:44px!important}
+  html body main .settings-rule-list li{grid-template-columns:1fr!important}
+  html body main .settings-rule-list li>button,html body main .settings-rule-list li>.text-button{grid-column:1!important;grid-row:auto!important;justify-self:start!important}
+}

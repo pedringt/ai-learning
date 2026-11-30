@@ -201,16 +201,25 @@ def test_question_handoff_card_follows_each_answer_render(browser_and_url):
         page.close()
 
 
-def test_ask_launcher_is_anchored_to_each_drawn_view(browser_and_url):
-    """Step 6a: the launcher's right offset follows the drawn view's right edge; it used to be recomputed by a
-    document-wide MutationObserver, now on each 'state:view-rendered'."""
+def test_ask_launcher_stays_in_the_window_corner_on_every_view(browser_and_url):
+    """DEC-035 amendment (Paige, Nov 29): one shared page width, and the launcher is pinned to the window's
+    bottom-right corner on every view instead of following each page's right edge (the old step 6a)."""
     page = _open(browser_and_url, 1600, 900)
     try:
-        expected = """(() => { const a = document.querySelector('.view-root')?.firstElementChild; if (!a) return null;
-            return Math.max(22, Math.round(innerWidth - a.getBoundingClientRect().right - 22)) + 'px'; })()"""
-        for view in ('notes', 'history', 'overview'):
+        corner = "(() => { const r = document.getElementById('askStateLauncher').getBoundingClientRect(); return [Math.round(innerWidth - r.right), Math.round(innerHeight - r.bottom)]; })()"
+        width = "(() => Math.round(document.querySelector('.view-root')?.firstElementChild?.getBoundingClientRect().width || 0))()"
+        seen = set()
+        for view in ('notes', 'history', 'overview', 'project-overview', 'open-items', 'settings'):
             page.evaluate(f"document.querySelector('.sidebar-nav [data-view=\"{view}\"]').click()")
-            page.wait_for_function(f"document.getElementById('askStateLauncher').style.right === {expected}")
+            page.wait_for_timeout(300)
+            assert page.evaluate(corner) == [24, 24], (view, page.evaluate(corner))
+            seen.add(page.evaluate(width))
+        assert len(seen) == 1, f"every page should share one column width: {seen}"
+        # On desktop the launcher sits in a gutter beside the column, never over content (Paige, Nov 29).
+        for w in (1600, 1280, 1100):
+            page.set_viewport_size({"width": w, "height": 900}); page.wait_for_timeout(200)
+            gap = page.evaluate("(() => document.getElementById('askStateLauncher').getBoundingClientRect().left - document.querySelector('.view-root').firstElementChild.getBoundingClientRect().right)()")
+            assert gap >= 0, (w, gap)
     finally:
         page.close()
 
