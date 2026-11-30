@@ -1,0 +1,602 @@
+/* State V3.1: shared tokens and component styles (#729, DEC-035, Phase 2).
+ *
+ * Loaded last, after state-app.css, so it wins the cascade without editing the older layers.
+ * Styling only: no selector here changes what is shown, only how it looks.
+ * Principle: authoritative information is calm and stable; anything that needs a person interrupts that calm.
+ * Colour roles: blue = interaction, pink = needs a person, lime = treated as true. Colour never carries meaning alone:
+ * every marker sits beside a text label, and lime/pink fills always get an ink border (they are 1.0:1 and 1.9:1 on paper).
+ * Source tokens: docs/design/state-v3.1/tokens.css. Screen layouts come in Phases 3 and 4.
+ */
+
+:root{
+  --v3-ink:#14172B; --v3-paper:#F1F3F0; --v3-white:#FFFFFF;
+  --v3-blue:#2740D8; --v3-pink:#FF8FB1; --v3-pink-bg:#FFE9F0; --v3-lime:#D8FF3E;
+  --v3-muted:#3C4160; --v3-rule:#B7BBC9;
+  --v3-font-head:'Archivo',ui-sans-serif,system-ui,sans-serif;
+  --v3-font-body:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;
+  --v3-font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --v3-border:1.5px solid var(--v3-ink);
+
+  /* Remap the older layers' shared variables onto the V3.1 roles. */
+  --ink:var(--v3-ink); --muted:var(--v3-muted); --line:var(--v3-rule); --border:var(--v3-rule);
+  --bg:var(--v3-paper); --surface:var(--v3-white); --surface2:var(--v3-paper); --soft:var(--v3-paper);
+  --accent:var(--v3-blue); --accent-soft:var(--v3-paper); --shadow:none;
+  --state-ink:var(--v3-ink); --state-muted:var(--v3-muted); --state-line:var(--v3-rule);
+  --state-blue:var(--v3-blue); --state-blue-soft:var(--v3-paper);
+  --mock-blue:var(--v3-blue); --mock-blue-soft:var(--v3-paper); --mock-blue-line:var(--v3-rule);
+  --mock-canvas:var(--v3-paper); --mock-surface:var(--v3-white);
+  --review:var(--v3-ink); --review-soft:var(--v3-pink-bg); --blocker:var(--v3-ink); --blocker-soft:var(--v3-pink-bg);
+  --question:var(--v3-blue); --history-soft:var(--v3-paper);
+}
+
+/* ---- Type and page ---- */
+html,body{background:var(--v3-paper)!important;color:var(--v3-ink)!important}
+body,button,input,select,textarea{font-family:var(--v3-font-body)!important}
+.software-shell,.software-shell .app-sidebar,.software-shell main,.software-shell>section,.software-shell .content{background:var(--v3-paper)!important}
+.software-shell h1,.software-shell h2,.dialog h2,.ask-state-drawer-head h2,
+.project-section-sticky h3,.project-outline-section>h3{font-family:var(--v3-font-head)!important;font-weight:800!important;letter-spacing:-.04em!important;color:var(--v3-ink)!important}
+.software-shell h3{font-family:var(--v3-font-body);color:var(--v3-ink)}
+.eyebrow:not(:has(*)),.meta-label,.result-label,.state-date-line,.open-question-meta,.note-date,.note-source{font-family:var(--v3-font-mono)!important;letter-spacing:.04em}
+.software-shell p,.dialog p{color:inherit}
+.project-heading p,.page-head p,.dialog p,.project-outline-description{color:var(--v3-muted)!important}
+
+/* Secondary text: the older layers hard-code light greys (3.2-3.9:1 on white) for meta lines, dates and chevrons. */
+body:not(.v88-dark) .open-question-meta,body:not(.v88-dark) .note-date,body:not(.v88-dark) .history-entry-date,
+html body .open-items-page .open-question-meta,html body .history-page .history-entry-date,body .review-source-meta,body .quiet-meta,body .blocking-detail,
+body:not(.v88-dark) .question-card-chevron,body:not(.v88-dark) .state-help-copy span{color:var(--v3-muted)!important}
+
+/* ---- Links and text buttons (blue = interaction) ---- */
+.software-shell a,.dialog a,.text-button{color:var(--v3-blue)!important;text-underline-offset:3px}
+.text-button{text-decoration:underline;font-weight:600!important}
+.software-shell a:hover,.dialog a:hover,.text-button:hover{background:var(--v3-lime);color:var(--v3-ink)!important}
+
+/* ---- Buttons ---- */
+.btn,.software-shell .btn{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;font-weight:600!important;letter-spacing:0!important;
+  min-height:44px;padding:10px 16px!important;border-radius:0!important;border:var(--v3-border)!important;
+  background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:none!important}
+.btn.primary,.software-shell .btn.primary,.software-shell .overview-heading-row .overview-add{background:var(--v3-blue)!important;border-color:var(--v3-blue)!important;color:var(--v3-white)!important}
+.btn.small{min-height:36px;padding:7px 11px!important;font-size:11.5px!important}
+.btn:not([disabled]):hover{filter:brightness(.94)}
+.btn:not([disabled]):active{transform:translate(1px,1px)}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+
+/* ---- Focus (3px blue ring; buttons add a lime halo) ---- */
+/* Element selectors match state-shell.css's purple ring rule so this one outranks it. */
+:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[role="button"]:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--v3-blue)!important;outline-offset:2px!important}
+button:focus-visible,.btn:focus-visible{box-shadow:0 0 0 5px var(--v3-lime)!important}
+input:focus,textarea:focus,select:focus,.dialog-input:focus{border-color:var(--v3-blue)!important;box-shadow:none!important}
+
+/* ---- Form controls ---- */
+.software-shell input[type=text],.software-shell input[type=search],.software-shell select,.software-shell textarea,
+.dialog input[type=text],.dialog select,.dialog textarea,.dialog-input{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+
+/* ---- Tags and labels: mono, uppercase, square. Pink = needs a person; ink = blocking. ---- */
+.open-item-label,.attention-kind,.recheck-chip,.note-status,.ask-record-badge,.history-source-badge,.baseline-draft-badge{
+  font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;
+  text-transform:uppercase;border-radius:0!important}
+.open-item-label.review,.open-item-label.recheck-label,.recheck-chip,.recheck-entry .open-item-label,.attention-kind{
+  display:inline-flex;width:max-content;padding:3px 8px!important;background:var(--v3-pink)!important;color:var(--v3-ink)!important;border:0!important}
+.open-item-label.blocking,.attention-item.blocker .attention-kind{display:inline-flex;width:max-content;padding:3px 8px!important;background:var(--v3-ink)!important;color:var(--v3-white)!important;border:0!important}
+/* Every Review row's label carries the class "blocking" for historical reasons (context-open-items-view.js); a Review
+   needs a person, so it is pink. Only Blocking Question labels stay ink. */
+.review-record .open-item-label.blocking,.compact-review .open-item-label.blocking{background:var(--v3-pink)!important;color:var(--v3-ink)!important}
+.open-items-section-count{font-family:var(--v3-font-mono)!important;border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+.open-item-label.blocking::before,.open-item-label.recheck-label::before{content:none!important}
+.open-item-label.question,.open-item-label.answered{color:var(--v3-muted)!important;background:transparent!important}
+.note-status,.ask-record-badge,.history-source-badge,.baseline-draft-badge{padding:3px 8px!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;border:1px solid var(--v3-ink)!important}
+.count-badge,.nav-count{font-family:var(--v3-font-mono)!important;font-weight:600!important;border-radius:0!important;background:var(--v3-pink)!important;color:var(--v3-ink)!important;padding:1px 6px!important}
+.nav-count[hidden],.count-badge[hidden]{display:none!important}
+
+/* ---- Product bar ---- */
+.prototype-productbar{background:var(--v3-paper)!important;border-bottom:var(--v3-border)!important;color:var(--v3-ink)!important}
+.prototype-productbar .product-mark{color:var(--v3-blue)!important}
+.prototype-productbar .product-name{font-family:var(--v3-font-head)!important;font-weight:800!important;letter-spacing:-.04em!important;color:var(--v3-blue)!important;font-size:20px!important}
+.prototype-productbar .product-divider{color:var(--v3-muted)!important}
+.prototype-productbar .product-tagline{font-family:var(--v3-font-mono)!important;color:var(--v3-muted)!important}
+.prototype-productbar .product-case-study{font-family:var(--v3-font-mono)!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+
+/* ---- Sidebar (structure kept, DEC-035) ---- */
+/* The older layers scope many rules as body:not(.v88-dark) X, so these repeat that prefix to outrank them. */
+body:not(.v88-dark) .software-shell .app-sidebar{background:var(--v3-paper)!important;border-right:var(--v3-border)!important}
+.project-switcher{font-family:var(--v3-font-mono)!important;border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+.project-menu{border:var(--v3-border)!important;border-radius:0!important;box-shadow:4px 4px 0 var(--v3-ink)!important}
+.sidebar-nav .nav-item{border-radius:0!important;color:var(--v3-ink)!important;font-weight:500!important}
+.sidebar-nav .nav-item:hover{background:var(--v3-white)!important}
+.sidebar-nav .nav-item.active{background:var(--v3-blue)!important;color:var(--v3-white)!important}
+.sidebar-nav .nav-item.active .nav-icon svg{stroke:var(--v3-white)!important}
+.project-subnav button{border-radius:0!important;color:var(--v3-ink)!important}
+.project-subnav button.active{background:var(--v3-white)!important;box-shadow:inset 3px 0 0 var(--v3-lime)!important;font-weight:600}
+.state-help-card{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important}
+.mobile-primary-nav .nav-item,.mobile-subnav button{border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;border:1px solid var(--v3-ink)!important}
+.mobile-primary-nav .nav-item.active,.mobile-subnav button.active{background:var(--v3-blue)!important;color:var(--v3-white)!important;border-color:var(--v3-blue)!important}
+
+/* ---- Raised surfaces: square, ink border, hard offset shadow ---- */
+.dialog{border-radius:0!important;border:var(--v3-border)!important;box-shadow:8px 8px 0 var(--v3-ink)!important;background:var(--v3-white)!important}
+.overlay{background:rgba(20,23,43,.55)!important}
+.dialog-close{border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+.empty-state,.review-card,.history-list article,.draft{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;box-shadow:none!important}
+
+/* ---- Ask launcher: ink with lime text, offset blue shadow ---- */
+.ask-state-launcher{font-family:var(--v3-font-mono)!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.04em;
+  border-radius:0!important;background:var(--v3-ink)!important;color:var(--v3-lime)!important;border:var(--v3-border)!important;box-shadow:4px 4px 0 var(--v3-blue)!important;min-height:44px}
+
+@media (prefers-reduced-motion:reduce){.btn:not([disabled]):active{transform:none}}
+
+/* ======================================================================
+   Phase 3: Workspace (#729, DEC-035). Markup: context-app.js renderOverview / workspaceAttentionHtml.
+   The older layers style these with `html body ...` and !important, hence the long selectors.
+   ====================================================================== */
+html body main .overview{background:transparent!important}
+html body main .overview .overview-heading h2{font-size:clamp(34px,5vw,48px)!important;line-height:1.02!important;margin:0 0 8px!important}
+html body main .overview .workspace-record-orientation{color:var(--v3-muted)!important;font-size:15px!important}
+html body main .overview [class*="workspace-stage"]{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;color:var(--v3-muted)!important;font-size:14px!important}
+
+/* Needs your attention: the one place on Workspace that interrupts the calm. */
+html body main .overview .workspace-attention{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin-top:28px!important}
+html body main .overview .workspace-attention-head{display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:16px;padding:0 0 10px!important;border:0!important;margin:0!important}
+html body main .overview .workspace-attention .attention-head-icon{display:none!important}
+html body main .overview .workspace-attention-head .eyebrow{display:block!important;color:var(--v3-blue)!important;font-size:11px!important;text-transform:uppercase;margin:0 0 4px!important}
+html body main .overview .workspace-attention-head h3{font-family:var(--v3-font-mono)!important;font-size:15px!important;font-weight:600!important;letter-spacing:0!important;margin:0!important}
+html body main .overview .attention-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:var(--v3-border);background:var(--v3-white)}
+html body main .overview .attention-tile{display:flex;flex-direction:column;gap:6px;padding:20px 22px 22px;min-width:0;border-left:var(--v3-border)}
+html body main .overview .attention-tile:first-child{border-left:0}
+html body main .overview .attention-tile.review,html body main .overview .attention-tile.recheck{background:var(--v3-pink-bg)}
+html body main .overview .attention-tile-label{align-self:flex-start;font-family:var(--v3-font-mono);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;background:var(--v3-pink);color:var(--v3-ink)}
+html body main .overview .attention-tile.blocker .attention-tile-label{background:var(--v3-ink);color:var(--v3-white)}
+html body main .overview .attention-tile-count{font-family:var(--v3-font-head);font-weight:800;font-size:72px;line-height:.95;letter-spacing:-.04em;color:var(--v3-ink);margin-top:6px}
+html body main .overview .attention-tile-line{font-size:14px;line-height:1.45;color:var(--v3-ink)}
+.v3-legend{display:flex;flex-wrap:wrap;gap:18px;margin:10px 0 0;font-family:var(--v3-font-mono);font-size:12px;color:var(--v3-muted)}
+.v3-legend-item{display:inline-flex;align-items:center;gap:7px}
+.v3-legend-item::before,.v3-marker{content:"";display:inline-block;flex:0 0 auto;width:9px;height:9px;border:1.5px solid var(--v3-ink);background:var(--v3-lime)}
+.v3-legend-item.is-attention::before{background:var(--v3-pink)}
+html body main .overview .attention-next-head{font-family:var(--v3-font-mono);font-size:14px;font-weight:600;letter-spacing:0;margin:30px 0 0;padding-bottom:10px;border-bottom:var(--v3-border);color:var(--v3-ink)}
+html body main .overview .attention-list{display:block!important;border:0!important;background:transparent!important;padding:0!important;margin:0!important;gap:0!important}
+html body main .overview .attention-item{display:grid!important;grid-template-columns:114px minmax(0,1fr)!important;align-items:start!important;gap:0 16px!important;width:100%!important;padding:16px 0!important;margin:0!important;
+  border:0!important;border-bottom:1px solid var(--v3-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important}
+html body main .overview .attention-item:hover{background:var(--v3-white)!important}
+html body main .overview .attention-item .attention-row-icon,html body main .overview .attention-item .attention-arrow{display:none!important}
+/* The row repeats its kind label inside and after the copy (older layout); V3.1 shows the outer one in the first column. */
+html body main .overview .attention-item .attention-item-copy .attention-kind{display:none!important}
+html body main .overview .attention-item>.attention-kind{display:inline-flex!important;grid-column:1!important;grid-row:1!important;justify-self:start!important;margin:2px 0 0!important}
+html body main .overview .attention-item-copy{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0}
+html body main .overview .attention-item-copy strong{font-size:16px!important;font-weight:600!important;color:var(--v3-ink)!important;line-height:1.35!important}
+html body main .overview .attention-item-copy>span:not(.attention-kind):not(.attention-row-icon){font-size:14px!important;color:var(--v3-muted)!important;line-height:1.45!important}
+html body main .overview .attention-item.blocker .attention-item-copy>span:not(.attention-kind):not(.attention-row-icon){font-family:var(--v3-font-mono)!important;font-size:12.5px!important}
+
+/* Calm, below: What changed and the Current State preview, flat on paper. */
+html body main .overview .workspace-below-grid{gap:40px!important;margin-top:44px!important}
+html body main .overview .workspace-recent,html body main .overview .workspace-status-card{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+html body main .overview .section-icon{display:none!important}
+html body main .overview .workspace-recent-head,html body main .overview .workspace-status-card>.eyebrow{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:12px;padding:0 0 10px!important;margin:0 0 6px!important;border-bottom:var(--v3-border)!important}
+html body main .overview .workspace-recent-head>.eyebrow{display:none!important}
+html body main .overview .workspace-recent-title,html body main .overview .current-state-title{font-family:var(--v3-font-head)!important;font-weight:800!important;font-size:24px!important;letter-spacing:-.04em!important;color:var(--v3-ink)!important;text-transform:none!important}
+html body main .overview .current-state-title{background:linear-gradient(transparent 62%,var(--v3-lime) 62%,var(--v3-lime) 92%,transparent 92%);padding:0 2px}
+html body main .overview .workspace-section-hint,html body main .overview .current-state-support{font-family:var(--v3-font-body)!important;font-size:14px!important;color:var(--v3-muted)!important;text-transform:none!important;letter-spacing:0!important;margin:4px 0 0!important}
+html body main .overview .workspace-status-card>.eyebrow:has(.current-state-copy){font-family:var(--v3-font-body)!important;text-transform:none!important;letter-spacing:0!important;font-size:0!important}
+html body main .overview .workspace-status-card>.eyebrow>*{font-size:initial}
+html body main .overview .current-state-browse{font-size:13px!important}
+html body main .overview .recent-update-list{position:relative;display:block!important;padding:0 0 0 22px!important;margin:12px 0 0 5px!important;border-left:2px solid var(--v3-ink)!important}
+html body main .overview .recent-update-row{position:relative;display:flex!important;flex-direction:column-reverse!important;gap:3px!important;width:100%!important;padding:0 0 18px!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important}
+html body main .overview .recent-update-row::before{content:"";position:absolute;left:-29px;top:3px;width:10px;height:10px;background:var(--v3-blue)}
+html body main .overview .recent-update-row::after{display:none!important}
+html body main .overview .recent-update-row strong{font-weight:400!important;font-size:15px!important;line-height:1.5!important;color:var(--v3-ink)!important}
+html body main .overview .recent-update-row span{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-muted)!important}
+html body main .overview .recent-update-row:hover strong{text-decoration:underline;text-underline-offset:3px}
+html body main .overview .state-fact-preview ul{list-style:none!important;margin:0!important;padding:0!important}
+html body main .overview .state-fact-preview li{position:relative;padding:14px 0 14px 25px!important;margin:0!important;border-bottom:1px solid var(--v3-rule)!important;font-size:15px!important;line-height:1.55!important;color:var(--v3-ink)!important;background:transparent!important}
+html body main .overview .state-fact-preview li:last-child{border-bottom:0!important}
+html body main .overview .state-fact-preview li::before{content:""!important;position:absolute;left:0;top:21px;width:9px;height:9px;border:1.5px solid var(--v3-ink);background:var(--v3-lime);border-radius:0!important;-webkit-mask:none!important;mask:none!important}
+
+/* Quick tour and reviewer guide: an orientation note, not an interruption. */
+html body main .state-reviewer-guide{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .state-reviewer-guide strong{font-family:var(--v3-font-mono)!important;font-weight:600!important}
+
+@media (max-width:760px){
+  html body main .overview .attention-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html body main .overview .attention-tile{padding:12px 10px 14px}
+  html body main .overview .attention-tile-count{font-size:44px}
+  html body main .overview .attention-tile-line{display:none}
+  html body main .overview .attention-tile-label{font-size:10px;padding:2px 6px}
+  html body main .overview .attention-item{grid-template-columns:1fr!important;gap:6px!important}
+  html body main .overview .attention-item>.attention-kind{grid-row:1!important}
+  html body main .overview .attention-item-copy{grid-column:1!important;grid-row:2!important}
+}
+html body main .overview .attention-item-copy,html body main .overview .attention-item-copy strong,html body main .overview .attention-item-copy>span{text-align:left!important;justify-self:stretch!important;align-self:stretch!important}
+html body main .overview .attention-item>.attention-kind{text-transform:uppercase!important;font-size:11px!important;letter-spacing:.06em!important;padding:3px 8px!important;line-height:1.3!important;border-radius:0!important}
+html body main .overview .attention-item{grid-template-columns:160px minmax(0,1fr)!important}
+html body main .overview .attention-item>.attention-kind{align-self:start!important;white-space:nowrap!important}
+html body main .overview .recent-update-row::before{border-radius:0!important;box-shadow:none!important;border:0!important}
+
+/* ======================================================================
+   Phase 3: Current State (#729). DEC-035 keeps DEC-026's reading view: prose per area plus one re-check line per
+   area. Markup: context-project-view.js. Calm by default; only re-check rows and lines interrupt.
+   ====================================================================== */
+html body main .project-page.project-document{max-width:880px!important;background:transparent!important}
+html body main .project-page .current-state-page-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:18px!important;padding:0 0 22px!important;border:0!important;margin:0!important}
+html body main .project-page .current-state-page-head .eyebrow{color:var(--v3-blue)!important;font-size:11px!important;text-transform:uppercase}
+html body main .project-page .current-state-page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important;margin:6px 0 10px!important}
+html body main .project-page .project-document-summary{font-size:15px!important;line-height:1.55!important;max-width:62ch;margin:0!important}
+html body main .project-page .current-state-page-head .v3-legend{margin-top:14px}
+html body main .project-page .current-state-page-actions{justify-content:flex-start!important;flex-wrap:wrap!important;gap:10px!important}
+html body main .project-page .current-state-page-actions .btn[aria-pressed="true"]{background:var(--v3-ink)!important;color:var(--v3-white)!important}
+html body main .project-page .recheck-pointer{flex-basis:100%;margin:2px 0 0!important;font-size:13px!important;color:var(--v3-muted)!important}
+
+/* Project summary: Stage and Outcome are Current State items, so they get the same lime marker. */
+html body main .project-page .project-document-meta{display:block!important;margin:0 0 18px!important;padding:0!important;border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .project-page .project-document-meta>div{position:relative;display:block!important;padding:14px 18px 14px 40px!important;border:0!important;border-top:1px solid var(--v3-rule)!important;background:transparent!important}
+html body main .project-page .project-document-meta>div:first-child{border-top:0!important}
+html body main .project-page .project-document-meta>div[data-state-id]:not([data-state-id=""])::before{content:"";position:absolute;left:18px;top:19px;width:9px;height:9px;border:1.5px solid var(--v3-ink);background:var(--v3-lime)}
+html body main .project-page .project-document-meta>div[data-state-id]:has(.recheck-chip){background:var(--v3-pink-bg)!important;box-shadow:inset 4px 0 0 var(--v3-pink)}
+html body main .project-page .project-document-meta>div[data-state-id]:has(.recheck-chip)::before{background:var(--v3-pink)}
+html body main .project-page .project-document-meta dt{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important;margin:0 0 4px!important}
+html body main .project-page .project-document-meta dd{margin:0!important;font-size:15px!important;line-height:1.55!important;color:var(--v3-ink)!important;font-weight:400!important}
+/* The meta row with no item id is the re-check count: it needs a person, so it reads as a pink strip. */
+html body main .project-page .project-document-meta>div:not([data-state-id]){display:flex!important;align-items:center;gap:12px;padding:12px 18px!important;background:var(--v3-pink-bg)!important;border-top:var(--v3-border)!important}
+html body main .project-page .project-document-meta>div:not([data-state-id]) dt{margin:0!important;padding:3px 8px;background:var(--v3-pink);color:var(--v3-ink)!important}
+html body main .project-page .project-document-meta>div:not([data-state-id]) dd{font-weight:600!important}
+
+/* Something changed? */
+html body main .project-page .something-changed-cta{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:16px;padding:16px 18px!important;margin:0 0 30px!important;border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .project-page .something-changed-cta strong{font-weight:600!important;color:var(--v3-ink)!important}
+html body main .project-page .something-changed-cta span{color:var(--v3-muted)!important;font-size:14px!important}
+html body main .project-page .something-changed-cta .btn{background:var(--v3-blue)!important;border-color:var(--v3-blue)!important;color:var(--v3-white)!important;flex:0 0 auto}
+
+/* Areas: flat on paper, highlighter titles, readable prose. */
+html body main .project-page .project-outline{display:block!important;gap:0!important}
+html body main .project-page .project-outline-section.project-wiki-section{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0 0 40px!important}
+html body main .project-page .project-section-sticky{background:var(--v3-paper)!important;border:0!important;border-bottom:var(--v3-border)!important;padding:8px 0 8px!important;margin:0 0 10px!important;box-shadow:none!important}
+html body main .project-page .project-section-sticky h3{display:inline!important;font-size:26px!important;line-height:1.2!important;background:linear-gradient(transparent 60%,var(--v3-lime) 60%,var(--v3-lime) 92%,transparent 92%);padding:0 3px!important;margin:0!important}
+html body main .project-page .project-outline-description{font-size:14px!important;line-height:1.5!important;margin:0 0 14px!important}
+html body main .project-page .project-wiki-prose p{font-size:16px!important;line-height:1.75!important;color:var(--v3-ink)!important;max-width:70ch;margin:0 0 16px!important}
+
+/* One re-check line per area (DEC-026, Nov 16 amendment). */
+html body main .project-page .recheck-summary{display:flex!important;align-items:center!important;flex-wrap:wrap;gap:8px 12px!important;padding:12px 16px!important;margin:6px 0 0!important;border:0!important;border-left:4px solid var(--v3-pink)!important;border-radius:0!important;background:var(--v3-pink-bg)!important;color:var(--v3-ink)!important;font-size:14px!important}
+html body main .project-page .recheck-summary>span:not(.recheck-chip){font-weight:600}
+
+/* Re-check filter: Reviews-style rows (DEC-026 option 4b). */
+html body main .project-page .recheck-filter-banner{display:flex!important;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px!important;margin:0 0 22px!important;border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-pink-bg)!important;font-weight:600}
+html body main .project-page .recheck-records{border:0!important;background:transparent!important;padding:0!important}
+html body main .project-page .recheck-records-head{font-family:var(--v3-font-mono)!important;font-size:13px!important;font-weight:600!important;padding:0 0 8px!important;border-bottom:var(--v3-border)!important}
+html body main .project-page .recheck-record{border:0!important;border-bottom:1px solid var(--v3-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;margin:0!important}
+html body main .project-page .recheck-record[open]{background:var(--v3-white)!important;border:var(--v3-border)!important;box-shadow:6px 6px 0 var(--v3-ink)!important;margin:8px 0 14px!important}
+html body main .project-page .recheck-record-title{font-weight:600!important;color:var(--v3-ink)!important}
+html body main .project-page .recheck-record .review-context-block{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important}
+html body main .project-page .recheck-record .review-context-block>span{font-family:var(--v3-font-mono)!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.06em;color:var(--v3-muted)!important}
+
+/* Show dates: every item with its date and controls; lime marker, or pink when it needs a re-check. */
+html body main .project-page .current-state-dated{list-style:none!important;margin:0!important;padding:0!important}
+html body main .project-page .current-state-dated li{position:relative;padding:14px 12px 14px 32px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--v3-rule)!important;border-radius:0!important;background:transparent!important}
+html body main .project-page .current-state-dated li::before{content:"";position:absolute;left:10px;top:21px;width:9px;height:9px;border:1.5px solid var(--v3-ink);background:var(--v3-lime)}
+html body main .project-page .current-state-dated li:has(.recheck-chip){background:var(--v3-pink-bg)!important;box-shadow:inset 4px 0 0 var(--v3-pink)}
+html body main .project-page .current-state-dated li:has(.recheck-chip)::before{background:var(--v3-pink)}
+html body main .project-page .current-state-dated li>p:first-child{font-size:15.5px!important;line-height:1.6!important;color:var(--v3-ink)!important;margin:0 0 8px!important}
+html body main .project-page .state-date-line{font-size:12px!important;color:var(--v3-muted)!important;margin:0 0 6px!important}
+html body main .project-page .recheck-chip{padding:3px 8px!important;font-size:11px!important}
+html body main .project-page .recheck-actions{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 14px!important;margin-top:8px!important}
+html body main .project-page .recheck-interval{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-muted)!important}
+html body main .project-page .recheck-interval select{min-height:32px;padding:4px 8px;font-family:var(--v3-font-mono)!important;font-size:12px!important}
+
+@media (max-width:760px){
+  html body main .project-page .something-changed-cta{flex-direction:column!important;align-items:flex-start!important}
+  html body main .project-page .project-section-sticky h3{font-size:22px!important}
+}
+html body main .project-page .project-outline{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+html body main .project-page .recheck-filter-banner,html body main .project-page .recheck-filter-banner>span{color:var(--v3-ink)!important}
+@media (max-width:760px){
+  html body main .overview .attention-item{grid-template-columns:minmax(0,1fr)!important}
+  html body main .overview .workspace-attention-head{flex-wrap:wrap!important;align-items:flex-start!important}
+  html body main .overview .workspace-attention-head>div{display:block!important}
+}
+
+/* ======================================================================
+   Phase 4: Open Items (#729, DEC-035). Markup: context-open-items-view.js.
+   ====================================================================== */
+html body main .open-items-page .page-head h2,html body main .collection-page .page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
+html body main .open-items-page .review-page-count{font-size:14px!important;padding:2px 8px!important;vertical-align:middle}
+html body main .open-items-page .open-items-count-summary{font-family:var(--v3-font-mono)!important;font-weight:600!important;font-size:13px!important;color:var(--v3-ink)!important}
+html body main .open-items-page .review-help-trigger{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px;border:0!important}
+html body main .open-items-page .review-help-panel{border:var(--v3-border)!important;border-radius:0!important;box-shadow:6px 6px 0 var(--v3-ink)!important;background:var(--v3-white)!important}
+html body main .open-items-page .open-items-section-head{border-bottom:var(--v3-border)!important;border-radius:0!important;background:transparent!important}
+html body main .open-items-page .open-items-section-title{font-family:var(--v3-font-head)!important;font-weight:800!important;font-size:24px!important;letter-spacing:-.04em!important;color:var(--v3-ink)!important}
+html body main .open-items-page .open-items-reviews .open-items-section-count,html body main .open-items-page .open-items-blocking .open-items-section-count{background:var(--v3-pink)!important;border-color:var(--v3-pink)!important}
+html body main .open-items-page [class*="bulk"]{border-radius:0!important}
+html body main .open-items-page .review-bulk-bar,html body main .open-items-page .open-items-bulk{border:var(--v3-border)!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .open-items-page input[type=checkbox]{accent-color:var(--v3-ink);width:18px;height:18px}
+
+/* A Review row, and the open one raised above the rest. */
+html body main .open-items-page .review-record{border-top:1px solid var(--v3-rule)!important}
+html body main .open-items-page .review-record.is-expanded{border:var(--v3-border)!important;box-shadow:6px 6px 0 var(--v3-ink)!important;background:var(--v3-white)!important;margin:14px 0 18px!important}
+html body main .open-items-page .open-question-title{font-weight:600!important;color:var(--v3-ink)!important}
+html body main .open-items-page .open-question-why{color:var(--v3-muted)!important}
+html body main .review-decision-context{display:grid!important;gap:12px!important;margin:4px 0 0!important}
+html body main .review-context-block{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:12px 16px!important}
+html body main .review-context-block>span{display:block;font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important;margin:0 0 6px!important}
+html body main .review-context-block>p{color:var(--v3-ink)!important;font-size:15px!important;line-height:1.55!important;margin:0!important}
+/* Current understanding: what is treated as true now, so a lime rule. */
+html body main .review-decision-context>.review-context-block:first-child:not(.review-evidence-block){box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding-left:20px!important}
+/* A proposed change or addition (it carries a source excerpt): not yet true, so pink and dashed. */
+html body main .review-context-block.review-evidence-block:has(.review-source-excerpt){background:var(--v3-pink-bg)!important;border-style:dashed!important;box-shadow:inset 4px 0 0 var(--v3-pink)!important;padding-left:20px!important}
+html body main .review-context-block.review-evidence-block:has(.review-source-excerpt)>p{font-weight:600!important}
+html body main .review-source-excerpt{border:1px solid var(--v3-ink)!important;border-left:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;padding:10px 12px!important}
+html body main .review-source-excerpt figcaption{font-family:var(--v3-font-mono)!important;color:var(--v3-muted)!important;letter-spacing:.06em!important}
+html body main .review-source-excerpt blockquote p{font-family:var(--v3-font-body)!important;font-style:italic;color:var(--v3-ink)!important}
+/* Your decision: the one interruption on the card. */
+html body main .review-decision{margin:14px 0 0;padding:14px 16px 16px;border:1px solid var(--v3-ink);border-top:4px solid var(--v3-blue);background:var(--v3-white)}
+html body main .review-decision-label{display:block;font-family:var(--v3-font-mono);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--v3-blue)}
+html body main .review-decision-question{margin:4px 0 12px!important;font-size:16px!important;font-weight:600!important;color:var(--v3-ink)!important}
+html body main .review-decision .review-actions{margin:0!important;padding:0!important;border:0!important}
+html body main .review-blocked-note{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-pink-bg)!important;color:var(--v3-ink)!important}
+html body main .reasoning{border-top:0!important;margin-top:12px!important;padding-top:0!important}
+html body main .reasoning summary{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+html body main .reasoning p{color:var(--v3-ink)!important}
+html body main .review-source-excerpt a,html body main .review-source-excerpt button.text-button,html body main .review-source-link-text{color:var(--v3-blue)!important}
+
+/* ======================================================================
+   Phase 4: Notes, History, Settings (#729). Every live control stays (DEC-035); only the look changes.
+   ====================================================================== */
+html body main .collection-page .page-head .eyebrow{color:var(--v3-blue)!important;font-size:11px!important;text-transform:uppercase}
+/* Notes */
+html body main .notes-page .notes-add-hint{color:var(--v3-muted)!important;font-size:13.5px!important}
+html body main .notes-page .notes-toolbar{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .filter{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;font-family:var(--v3-font-mono)!important;font-weight:500!important;min-height:32px}
+html body main .filter.active{background:var(--v3-ink)!important;color:var(--v3-white)!important}
+html body main .notes-page .note-index-row{border:0!important;border-bottom:1px solid var(--v3-rule)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body main .notes-page .note-index-row:hover,html body main .notes-page .note-index-row.is-expanded{background:var(--v3-white)!important}
+html body main .notes-page .note-index-row.is-expanded{border:var(--v3-border)!important;box-shadow:6px 6px 0 var(--v3-ink)!important}
+html body main .notes-page .note-feed-icon{border-radius:0!important;background:var(--v3-white)!important;border:1px solid var(--v3-ink)!important;color:var(--v3-ink)!important}
+html body main .notes-page .note-index-main h3{font-weight:600!important;color:var(--v3-ink)!important}
+html body main .notes-page .note-index-main p{color:var(--v3-ink)!important}
+html body main .notes-page .note-expand-label{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+/* A note that proposed a change needs a person: pink. Drafts are the writer's own: ink outline. */
+html body main .note-status.note-status--review,html body main .note-status[class*="pending"],html body main .note-status[class*="review-proposed"]{background:var(--v3-pink)!important;border-color:var(--v3-pink)!important}
+html body main .note-status--draft{background:var(--v3-paper)!important;border-style:dashed!important}
+
+/* History: BEFORE / NOW; NOW is what Current State treats as true, so it carries the lime rule. */
+html body main .history-page .history-search{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important}
+html body main .history-page .history-entry{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:18px 20px!important;margin:0 0 14px!important}
+html body main .history-page .history-entry-date{font-family:var(--v3-font-mono)!important;font-size:12px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.06em!important}
+html body main .history-page .history-entry-body h3{font-family:var(--v3-font-body)!important;font-weight:600!important;font-size:17px!important;color:var(--v3-ink)!important}
+html body main .history-page .history-change p{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:none!important}
+html body main .history-page .history-change p:first-child{border-color:var(--v3-rule)!important;color:var(--v3-muted)!important;background:var(--v3-paper)!important}
+html body main .history-page .history-change p:last-child{box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding-left:18px!important}
+html body main .history-page .history-change p>span{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;color:var(--v3-muted)!important}
+html body main .history-page .decision-line{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-ink)!important}
+html body main .history-page .history-sources summary{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
+html body main .history-page .history-source-list article{border:0!important;border-left:2px solid var(--v3-ink)!important;border-radius:0!important;background:transparent!important}
+
+/* Settings: flat sections separated by ink rules. */
+html body main .settings-page .settings-section,html body main .settings-section{border:0!important;border-top:var(--v3-border)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body main .settings-page>*:has(>.settings-section),html body main [class*="settings-card"],html body main .settings-sections{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body main .settings-section-head h3,html body main .settings-section h3{font-family:var(--v3-font-head)!important;font-weight:800!important;letter-spacing:-.03em!important;font-size:20px!important}
+html body main .settings-behavior-list li{color:var(--v3-ink)!important}
+html body main .settings-project-name input{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important}
+html body main .settings-rules{border-radius:0!important}
+html body main .settings-rules>summary{font-weight:600!important}
+html body main .settings-switch-track{border-radius:0!important;border:1.5px solid var(--v3-ink)!important;background:var(--v3-white)!important}
+html body main .settings-switch-input:checked+.settings-switch-track{background:var(--v3-blue)!important;border-color:var(--v3-ink)!important}
+html body main .settings-switch-track::after,html body main .settings-switch-thumb{border-radius:0!important;border:1.5px solid var(--v3-ink)!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .settings-switch-input:focus-visible+.settings-switch-track{outline:3px solid var(--v3-blue)!important;outline-offset:2px!important;box-shadow:0 0 0 5px var(--v3-lime)!important}
+html body main .settings-source-grid>*,html body main .source-list>*{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body main .settings-danger{border-top-color:var(--v3-ink)!important}
+/* The older History rules use html:not(#_#_#_) (three-id specificity); these use four so they win. */
+html:not(#_#_#_#_) .history-page .history-list,html:not(#_#_#_#_) .history-page #historyList{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+html:not(#_#_#_#_) .history-page .history-entry{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:18px 20px!important;margin:0 0 14px!important}
+html:not(#_#_#_#_) .history-page .history-entry-body{padding:0!important}
+html:not(#_#_#_#_) .history-page .history-change>p{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding:12px 14px 12px 18px!important}
+html:not(#_#_#_#_) .history-page .history-change>p:first-child{border-color:var(--v3-rule)!important;color:var(--v3-muted)!important;background:var(--v3-paper)!important;box-shadow:none!important;padding-left:14px!important}
+html body main .settings-page .page-head h2,html body main .page-head h2{font-size:clamp(32px,4.5vw,44px)!important;line-height:1.02!important}
+html body main .notes-page .note-results,html body main .notes-page .notes-list,html body main .notes-page [class*="note-index-list"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+
+/* ======================================================================
+   Phase 4: Ask drawer (#729). DEC-035: claims, authority labels and the withheld line stay; only the look changes.
+   Markup: context-product-polish.js (drawer), context-ask.js (answer).
+   ====================================================================== */
+html body .ask-state-drawer{border-radius:0!important;border:0!important;border-left:var(--v3-border)!important;background:var(--v3-white)!important;box-shadow:-8px 0 0 rgba(20,23,43,.08)!important}
+html body .ask-state-drawer-head{border-bottom:var(--v3-border)!important;background:var(--v3-white)!important}
+html body .ask-state-drawer-head h2{font-size:30px!important;line-height:1.05!important}
+/* The read-only line, promoted: it is what makes Ask safe to use. */
+html body .ask-state-drawer-head p{margin-top:10px!important;padding:9px 12px!important;border-left:4px solid var(--v3-blue)!important;background:var(--v3-paper)!important;color:var(--v3-ink)!important;font-weight:600!important;font-size:13.5px!important}
+html body .ask-state-drawer-close{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important}
+html body .ask-state-drawer-form input{border:var(--v3-border)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body .ask-state-drawer-form .btn,html body .ask-state-drawer-form button[type=submit]{border-radius:0!important}
+html body .state-ask-reset{border-radius:0!important}
+html body .ask-state-drawer-help{color:var(--v3-muted)!important;font-size:12.5px!important}
+html body .ask-state-starters button{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:none!important;font-weight:500!important}
+html body .ask-state-starters button:hover{background:var(--v3-paper)!important}
+html body .ask-polish-icon{color:var(--v3-blue)!important}
+/* Answer */
+html body .ask-live-answer{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important}
+html body .ask-live-answer .result-label{color:var(--v3-blue)!important}
+html body .ask-claims{list-style:none!important;padding:0!important;margin:10px 0 0!important}
+html body .ask-claim{padding:12px 0!important;border-bottom:1px solid var(--v3-rule)!important;font-size:15px!important;line-height:1.55!important;color:var(--v3-ink)!important}
+html body .ask-claim:last-child{border-bottom:0!important}
+/* Authority labels keep their words; colour follows the roles. Current State = treated as true; a pending Review
+   needs a person; a blocking Question is ink; everything else (history, evidence, questions) is neutral. */
+html body .ask-record-badge{display:inline-flex!important;align-items:center;gap:6px;margin-right:8px!important}
+html body .ask-record-badge.ask-claim-state::before{content:"";width:8px;height:8px;border:1.5px solid var(--v3-ink);background:var(--v3-lime)}
+html body .ask-record-badge.ask-claim-review{background:var(--v3-pink)!important;border-color:var(--v3-pink)!important}
+html body .ask-record-badge.ask-claim-blocking_question{background:var(--v3-ink)!important;border-color:var(--v3-ink)!important;color:var(--v3-white)!important}
+html body .ask-recheck-note{font-family:var(--v3-font-mono)!important;font-size:11px!important;background:var(--v3-pink-bg)!important;color:var(--v3-ink)!important;border-radius:0!important;padding:2px 6px!important;margin-right:8px}
+html body .ask-withheld-note{border:1px dashed var(--v3-ink)!important;border-radius:0!important;background:var(--v3-paper)!important;color:var(--v3-ink)!important;padding:8px 12px!important;font-size:13px!important}
+/* Source cards under an answer: footnote-style. */
+html body .ask-live-answer section,html body .ask-live-answer [class*="ask-section"]{border-radius:0!important}
+html body .ask-live-answer [class*="card"]{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-paper)!important;box-shadow:none!important}
+
+/* ======================================================================
+   Phase 4: Add Evidence dialog (#729). Styling only; its copy and states are unchanged (the new states stay unapproved).
+   ====================================================================== */
+html body .dialog .eyebrow{color:var(--v3-blue)!important;text-transform:uppercase}
+html body .dialog h2{font-size:30px!important}
+html body .dialog textarea{border:var(--v3-border)!important;border-radius:0!important;min-height:160px}
+html body .dialog .note-example-chips button,html body .dialog [class*="example"] button,html body .dialog .prompt{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;font-family:var(--v3-font-mono)!important;font-size:12px!important}
+html body .dialog .upload-evidence-label{color:var(--v3-blue)!important}
+html body .dialog .dialog-actions{border-top:0!important}
+html body .ask-live-answer{padding:14px 16px!important}
+
+/* ======================================================================
+   Phase 4: phone nav "More" menu (#729, DEC-035). Three tabs plus More; the floating Ask button stays; no bottom bar.
+   ====================================================================== */
+@media (max-width:760px){
+  html body .mobile-primary-nav{overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;flex-wrap:nowrap!important;gap:6px!important;padding-right:12px!important}
+  html body .mobile-primary-nav>.nav-item,html body .mobile-more-toggle{flex:0 1 auto!important;padding:8px 10px!important}
+  html body .mobile-more{position:relative;flex:0 0 auto;margin-left:auto}
+  html body .mobile-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;min-width:170px;padding:6px;background:var(--v3-white);border:var(--v3-border);box-shadow:4px 4px 0 var(--v3-ink)}
+  html body .mobile-more-menu[hidden]{display:none!important}
+  html body .mobile-more-menu .nav-item{width:100%!important;justify-content:flex-start!important;min-height:44px;border:0!important;background:transparent!important;font-size:14px!important;padding:10px 12px!important}
+  html body .mobile-more-menu .nav-item.active{background:var(--v3-blue)!important;color:var(--v3-white)!important}
+  html body .mobile-more-toggle.active{background:var(--v3-blue)!important;color:var(--v3-white)!important;border-color:var(--v3-blue)!important}
+}
+@media (max-width:359px){html body .mobile-primary-nav>.nav-item,html body .mobile-more-toggle{padding:7px 7px!important;font-size:11px!important}}
+/* Narrow phones (320px): the four tabs do not fit on one line, so they wrap rather than clip "More". */
+
+html body main .open-items-page .review-context-block>span,html body main .project-page .review-context-block>span{color:var(--v3-muted)!important}
+
+
+/* ======================================================================
+   Phase 5 fixes (#729, Paige Nov 29: R1-R4 and P1). See docs/qa/v31-phase5-regression-2026-11-29.md.
+   ====================================================================== */
+/* R1: a placeholder ("Stage not yet established") is not treated as true: no marker, muted text. */
+html body main .project-page .project-document-meta>div[data-state-id=""] dd{color:var(--v3-muted)!important;font-style:italic}
+html body main .project-page .project-document-meta>div[data-state-id=""]{padding-left:18px!important}
+
+/* R2: empty Workspace. "You're caught up" is calm: ink heading, its explanation shown, Open Items as a link. */
+html body main .overview .workspace-attention.is-clear{padding:16px 18px!important;border:var(--v3-border)!important;background:var(--v3-white)!important;min-height:0!important}
+html body main .overview .workspace-attention.is-clear .workspace-attention-head h3{color:var(--v3-ink)!important}
+html body main .overview .workspace-attention.is-clear .workspace-attention-head p{display:block!important;margin:6px 0 0!important;color:var(--v3-muted)!important;font-size:14px!important}
+html body main .overview .workspace-attention.is-clear .workspace-attention-head>div{display:block!important}
+html body main .overview .workspace-attention.is-clear .text-button{color:var(--v3-blue)!important;text-decoration:underline!important}
+/* An empty project's Current State card has no fact preview: show its title and its existing status lines. */
+html body main .overview .workspace-status-card>.eyebrow:not(:has(.current-state-copy)){font-family:var(--v3-font-head)!important;font-weight:800!important;font-size:24px!important;letter-spacing:-.04em!important;text-transform:none!important;color:var(--v3-ink)!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-body{display:block!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-item{display:block!important;padding:12px 0!important;border:0!important;border-bottom:1px solid var(--v3-rule)!important;background:transparent!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-value{display:block!important;font-weight:600!important;color:var(--v3-ink)!important;font-size:15px!important}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-row{display:flex!important;flex-wrap:wrap;gap:4px 12px;color:var(--v3-muted)!important;font-size:14px!important}
+
+/* R3: Open Items' own rules (html body .open-items-page ...) outrank the shared ones above, so repeat them here. */
+html body main .open-items-page .review-context-block{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-white)!important;box-shadow:none!important;padding:12px 16px!important}
+html body main .open-items-page .review-context-block>p{color:var(--v3-ink)!important;font-size:15px!important;line-height:1.55!important;margin:0!important}
+html body main .open-items-page .review-decision-context>.review-context-block:first-child:not(.review-evidence-block){box-shadow:inset 4px 0 0 var(--v3-lime)!important;padding-left:20px!important}
+html body main .open-items-page .review-context-block.review-evidence-block:has(.review-source-excerpt){background:var(--v3-pink-bg)!important;border-style:dashed!important;box-shadow:inset 4px 0 0 var(--v3-pink)!important;padding-left:20px!important}
+html body main .open-items-page .review-related-block p{font-style:normal!important;color:var(--v3-ink)!important}
+
+/* R4: a zero count needs nobody, so it is never pink. */
+html body main .overview .attention-tile.is-zero{background:var(--v3-white)!important}
+html body main .overview .attention-tile.is-zero .attention-tile-label{background:var(--v3-white)!important;color:var(--v3-ink)!important;box-shadow:inset 0 0 0 1px var(--v3-ink)}
+html body main .overview .attention-tile.is-zero .attention-tile-count{color:var(--v3-muted)!important}
+html body main .open-items-page .open-items-section.is-empty .open-items-section-count{background:var(--v3-white)!important;border-color:var(--v3-ink)!important}
+
+/* P1: a long unbroken token (a pasted URL) wraps instead of widening the page or being cut off. */
+html body main p,html body main li,html body main dd,html body main h3,html body main strong,html body main blockquote,
+html body main .open-question-title,html body main .open-question-why,html body .ask-claim,html body .dialog p{overflow-wrap:anywhere}
+html body main .current-state-dated,html body main .current-state-dated li,html body main .project-wiki-prose{min-width:0;max-width:100%}
+html body main .overview .workspace-status-card:not(:has(.state-fact-preview)) .workspace-status-row>span{color:var(--v3-muted)!important}
+
+/* ======================================================================
+   One shared page width, and Ask beside the content on desktop (DEC-035 amendment, Paige Nov 29).
+   Every view uses the same 1040px column, left-aligned next to the sidebar. Above 1024px the view keeps a gutter
+   on the right for the Ask button (pinned to the window corner), so the column ends before the button and the
+   button never covers content; the column narrows when the window is too small for both. At 1024px and below
+   the button floats over content (the accepted tablet/phone compromise).
+   ====================================================================== */
+:root{--v3-page-width:1040px;--v3-ask-gutter:196px}
+html body main #viewRoot>*,html body main .view-root>*{width:100%!important;max-width:var(--v3-page-width)!important;margin-left:0!important;margin-right:auto!important;box-sizing:border-box}
+html body main .overview .workspace-attention,html body main .overview .workspace-below-grid,
+html body main .history-page .history-list,html body main .history-page #historyList,
+html:not(#_#_#_#_) .history-page .history-list,html:not(#_#_#_#_) .history-page #historyList,
+html body main .settings-page,html body main .open-items-page,html body main .collection-page{max-width:none!important}
+html body main .project-page.project-document{max-width:var(--v3-page-width)!important}
+html body .ask-state-launcher{right:24px!important;bottom:24px!important;left:auto!important;width:auto;min-width:0;white-space:nowrap}
+@media (min-width:1025px){
+  html body main #viewRoot,html body main .view-root{padding-right:var(--v3-ask-gutter)!important}
+  html body .ask-state-launcher{max-width:calc(var(--v3-ask-gutter) - 48px)}
+}
+
+/* ======================================================================
+   Settings audit fixes (Paige, Nov 29: "looks a little unstyled, some places need padding"). CSS only.
+   ====================================================================== */
+/* 1, 2: sections line up with the page title, one rule between sections, no double rule under the intro. */
+html body main .settings-page .page-head{border-bottom:0!important;padding-bottom:0!important;margin-bottom:18px!important}
+html body main .settings-page .settings-section{padding:28px 0 30px!important}
+html body main .settings-page .settings-section-head{margin-bottom:14px!important}
+/* 7: field labels match the rest of V3.1 (mono, uppercase, muted). */
+html body main .settings-page label,html body main .settings-page .settings-project-name>label,html body main .settings-rule-form label>span:first-child{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important}
+html body main .settings-project-name{display:grid!important;gap:6px!important;max-width:420px}
+html body main .settings-project-name input{min-height:44px!important;padding:10px 12px!important;font-size:15px!important}
+html body main .settings-project-name>*:last-child:not(input){margin-top:2px!important;font-size:13px!important;color:var(--v3-muted)!important}
+/* Project rules: the disclosure, the add form and the list. */
+html body main .settings-rules{margin-top:22px!important;border-top:1px solid var(--v3-rule)!important;padding-top:14px!important}
+html body main .settings-rules>summary{font-size:16px!important;padding:4px 0!important}
+html body main .settings-rules-count{font-family:var(--v3-font-mono)!important;font-size:12px!important;color:var(--v3-muted)!important;margin-left:8px}
+/* 5: the rule field matches the other inputs and the button height. */
+html body main .settings-rule-form{display:grid!important;grid-template-columns:minmax(0,1fr) 180px auto!important;align-items:end!important;gap:10px!important;margin:14px 0 18px!important}
+html body main .settings-rule-form label{display:grid!important;gap:6px!important}
+html body main .settings-rule-form input,html body main .settings-rule-form textarea,html body main .settings-rule-form select{min-height:44px!important;height:44px!important;border:var(--v3-border)!important;border-radius:0!important;font-weight:400!important;font-size:14px!important;padding:0 12px!important;background:var(--v3-white)!important;box-sizing:border-box}
+html body main .settings-rule-form select{padding-right:30px!important}
+html body main .settings-rule-form .btn{min-height:44px!important}
+/* 4: each saved rule is a row with room around it; Remove sits at the row's right. */
+html body main .settings-rule-list{list-style:none!important;margin:0!important;padding:0!important;display:grid!important;gap:8px!important}
+html body main .settings-rule-list li{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:4px 16px!important;padding:12px 16px!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;border-radius:0!important}
+html body main .settings-rule-copy{display:grid!important;gap:3px!important;min-width:0}
+html body main .settings-rule-copy>strong{font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--v3-muted)!important}
+html body main .settings-rule-copy>span{font-family:var(--v3-font-body)!important;font-size:15px!important;text-transform:none!important;letter-spacing:0!important;color:var(--v3-ink)!important}
+html body main .settings-rule-list .text-button{color:var(--v3-blue)!important}
+html body main .settings-rule-list li>button,html body main .settings-rule-list li>.text-button{grid-column:2!important;align-self:center!important}
+/* 9: the re-check day picker is a proper control (44px on phones). */
+html body main .settings-page select:not(.settings-rule-form select){min-height:34px!important;padding:4px 28px 4px 10px!important;font-size:14px!important;margin:0 4px!important}
+/* 8: Slack's connection state reads as a status tag. */
+html body main .settings-slack-status{display:inline-flex!important;align-items:center;width:max-content;max-width:100%;margin-top:14px!important;padding:4px 10px!important;border:1px solid var(--v3-ink)!important;background:var(--v3-paper)!important;font-family:var(--v3-font-mono)!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:var(--v3-ink)!important}
+html body main .settings-channel-heading{border-top:1px solid var(--v3-rule)!important;margin-top:22px!important;padding-top:18px!important}
+/* 3: source cards get side padding and share one border between them. */
+html body main .settings-source-grid,html body main .source-list{display:grid!important;gap:0!important}
+html body main .settings-source-grid>*,html body main .source-list>*{padding:14px 16px!important;margin:0!important}
+html body main .settings-source-grid>*+*,html body main .source-list>*+*{border-top:0!important}
+/* 6: "Coming soon" is a square mono tag like every other tag. */
+html body main .settings-status{border-radius:0!important;border:1px solid var(--v3-ink)!important;background:var(--v3-white)!important;color:var(--v3-ink)!important;font-family:var(--v3-font-mono)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;padding:3px 8px!important}
+@media (max-width:760px){
+  html body main .settings-rule-form{grid-template-columns:1fr!important}
+  html body main .settings-page select:not(.settings-rule-form select){min-height:44px!important}
+  html body main .settings-rule-list li{grid-template-columns:1fr!important}
+  html body main .settings-rule-list li>button,html body main .settings-rule-list li>.text-button{grid-column:1!important;grid-row:auto!important;justify-self:start!important}
+}
+
+/* ======================================================================
+   Sidebar nav: mono labels, no icons (DEC-035 amendment, Paige Nov 29, option A). Icons stay in the markup
+   (index.html) and are hidden here; the active item is a solid blue block and the Open Items count a pink tag.
+   ====================================================================== */
+html body .sidebar-nav .nav-item{display:flex!important;align-items:center!important;gap:10px!important;min-height:42px!important;padding:11px 12px!important;font-family:var(--v3-font-mono)!important;font-size:13px!important;font-weight:500!important;letter-spacing:0!important}
+html body .sidebar-nav .nav-item .nav-icon{display:none!important}
+html body .sidebar-nav .nav-item .nav-label{font:inherit!important;letter-spacing:inherit!important}
+html body .sidebar-nav .nav-item .nav-count{margin-left:auto!important;font-size:11px!important}
+html body .project-subnav button{font-family:var(--v3-font-mono)!important;font-size:12px!important;padding:8px 12px 8px 14px!important}
+/* Phone: the four primary tabs keep the sans font; in mono they need ~373px and don't fit beside each other at 375px. */
+html body .mobile-subnav button,html body .mobile-more-menu .nav-item{font-family:var(--v3-font-mono)!important;font-weight:500!important}
+
+/* Staging review feedback (Paige, Nov 29). */
+/* #1: the active item stays blue while hovered; state-app.css's body:not(.v88-dark) hover rule used to win. */
+body:not(.v88-dark) .sidebar-nav .nav-item:not(.active):hover{background:var(--v3-white)!important;color:var(--v3-ink)!important}
+body:not(.v88-dark) .sidebar-nav .nav-item.active,body:not(.v88-dark) .sidebar-nav .nav-item.active:hover{background:var(--v3-blue)!important;color:var(--v3-white)!important}
+html body .sidebar-nav .nav-item{transition:none!important}
+/* #2: the phone section strip's fade is visible against bordered buttons (same approach as #612, stronger). */
+
+
+
+/* Pre-release batch (Paige, Nov 30). */
+/* Phone help link: was grey (about 4.1:1); interaction blue with an underline (6.7:1). */
+html body .state-mobile-help [data-action="show-demo-help"]{color:var(--v3-blue)!important;text-decoration:underline!important;text-underline-offset:3px;font-family:var(--v3-font-mono)!important;font-weight:600!important}
+/* A heading that receives focus after the quick tour is dismissed shows no ring box; it is a reading target, not a control. */
+html body main h2[tabindex="-1"]:focus{outline:none!important;box-shadow:none!important}
+/* Approved Add Evidence strip: states the authority rule where evidence goes in. */
+html body .dialog .evidence-authority-note{margin:12px 0 4px!important;padding:10px 12px!important;border-left:4px solid var(--v3-blue);background:var(--v3-paper);color:var(--v3-ink)!important;font-size:13.5px!important;line-height:1.5}
+html body .dialog .evidence-authority-note strong{font-weight:600}
+/* Phone nav (DEC-035 amendment, Paige Nov 30): the four main tabs are four equal columns on one row at any phone
+   width or font; a long label wraps inside its own tab. Current State's sections wrap onto rows instead of
+   scrolling sideways, so every section is visible (replaces the #612 fade, which didn't read as scrollable). */
+@media (max-width:760px){
+  html body .mobile-primary-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;margin:0!important;padding:2px 0 10px!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+  html body .mobile-primary-nav>.nav-item,html body .mobile-more,html body .mobile-more-toggle{width:100%!important;min-width:0!important;margin:0!important}
+  html body .mobile-primary-nav>.nav-item,html body .mobile-more-toggle{display:flex!important;flex-wrap:wrap;align-items:center!important;justify-content:center!important;gap:3px!important;min-height:44px;padding:6px 4px!important;font-size:11.5px!important;line-height:1.2!important;white-space:normal!important;text-align:center!important;box-sizing:border-box}
+  html body .mobile-primary-nav .nav-count{font-size:10px!important;padding:0 4px!important}
+  html body .mobile-more{position:relative}
+  html body .mobile-subnav{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin:0!important;padding:8px 0 0!important;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important}
+  html body .mobile-subnav button{flex:0 1 auto!important;white-space:normal!important}
+}

@@ -192,7 +192,7 @@
       const launcher=document.createElement('button');launcher.id='askStateLauncher';launcher.className='ask-state-launcher';launcher.type='button';launcher.dataset.reviewBatchAction='open-ask';launcher.textContent='✦ Ask State';document.body.appendChild(launcher);
     }
     if(!document.getElementById('askStateDrawer')){
-      const drawer=document.createElement('aside');drawer.id='askStateDrawer';drawer.className='ask-state-drawer';drawer.hidden=true;drawer.setAttribute('aria-label','Ask State');drawer.innerHTML=`<div class="ask-state-drawer-head"><div><h2>Ask State</h2><p>Read-only. Asking never changes the project record.</p></div><button class="ask-state-drawer-close" type="button" aria-label="Close Ask State" data-review-batch-action="close-ask">×</button></div><div class="ask-state-drawer-body"><div class="ask-state-drawer-controls"><form class="ask-state-drawer-form" data-review-batch-form="ask"><input id="askStateDrawerInput" autocomplete="off" aria-label="Ask State" placeholder="What do you want to know?"><button class="btn primary" type="submit">Ask</button></form><p class="ask-state-drawer-help">Edit the question and run it again to refine the answer. State does not carry a hidden conversation forward. Questions asked here may be recorded to help improve State.</p><div class="ask-state-starters">${starterButtonsHtml(starters)}</div></div><div class="ask-state-drawer-result" id="askStateDrawerResult" aria-live="polite"></div></div>`;document.body.appendChild(drawer);announceDrawer();
+      const drawer=document.createElement('div');drawer.id='askStateDrawer';drawer.setAttribute('role','complementary');drawer.className='ask-state-drawer';drawer.hidden=true;drawer.setAttribute('aria-label','Ask State');drawer.innerHTML=`<div class="ask-state-drawer-head"><div><h2>Ask State</h2><p>Read-only. Asking never changes the project record.</p></div><button class="ask-state-drawer-close" type="button" aria-label="Close Ask State" data-review-batch-action="close-ask">×</button></div><div class="ask-state-drawer-body"><div class="ask-state-drawer-controls"><form class="ask-state-drawer-form" data-review-batch-form="ask"><input id="askStateDrawerInput" autocomplete="off" aria-label="Ask State" placeholder="What do you want to know?"><button class="btn primary" type="submit">Ask</button></form><p class="ask-state-drawer-help">Edit the question and run it again to refine the answer. State does not carry a hidden conversation forward. Questions asked here may be recorded to help improve State.</p><div class="ask-state-starters">${starterButtonsHtml(starters)}</div></div><div class="ask-state-drawer-result" id="askStateDrawerResult" aria-live="polite"></div></div>`;document.body.appendChild(drawer);announceDrawer();
     }
     syncAskInputs();
   }
@@ -224,7 +224,7 @@
       drawer.setAttribute?.('role','dialog');drawer.setAttribute?.('aria-modal','true');
       // #overlay (Review and other dialogs) can open over the drawer and must stay usable; it is hidden when closed.
       for(const el of document.body?.children||[])if(el!==drawer&&el.id!=='overlay'&&el.hasAttribute&&!el.hasAttribute('inert')&&!['SCRIPT','STYLE','LINK'].includes(el.tagName)){el.setAttribute('inert','');inertedForAsk.push(el);}
-    }else{drawer.removeAttribute?.('role');drawer.removeAttribute?.('aria-modal');}
+    }else{drawer.setAttribute?.('role','complementary');drawer.removeAttribute?.('aria-modal');}  // #729: a named region on desktop, a modal dialog on phones
   }
   document.addEventListener('keydown',event=>{
     if(event.key!=='Tab'||!ui.drawerOpen||!PHONE_DIALOG?.matches||!document.getElementById('overlay')?.hidden)return;
@@ -300,18 +300,10 @@
     repositionLauncher(launcher);
   }
   function repositionLauncher(launcher){
-    // The main content column is left-anchored next to the sidebar with a
-    // width that varies per view (readable-measure caps, not a fixed page
-    // width), so on wide desktop viewports a viewport-edge-pinned launcher
-    // drifts away from whatever the current page actually renders. Anchor it
-    // to the active view's right edge instead, above the mobile breakpoint
-    // where the drawer already goes full-width and this doesn't apply.
-    if(window.innerWidth<=760){launcher.style.removeProperty('right');return;}
-    const activePage=document.querySelector('.view-root')?.firstElementChild;
-    if(!activePage){launcher.style.removeProperty('right');return;}
-    const contentRight=activePage.getBoundingClientRect().right;
-    const gap=Math.max(22,Math.round(window.innerWidth-contentRight-22));
-    launcher.style.setProperty('right',gap+'px','important');
+    // V3.1 (DEC-035 amendment, Paige Nov 29): every page shares one column width, and the launcher is pinned to the
+    // window's bottom-right corner by CSS (state-app.css / state-v3.css), so it no longer follows each page's right
+    // edge. This clears any offset left from the old anchoring (Nov 5 cleanup step 6a).
+    launcher.style.removeProperty('right');
   }
 
   async function currentStateSignature(){

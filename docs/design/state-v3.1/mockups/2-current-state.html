@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>State, Current State v3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:focus-visible{outline:3px solid #2740D8;outline-offset:2px}
+button:focus-visible{outline-color:#2740D8;box-shadow:0 0 0 5px #D8FF3E}
+input[type=checkbox]:checked{outline:2px solid #14172B}
+a{color:#2740D8;text-underline-offset:3px}a:hover{background:#D8FF3E;color:#14172B}
+button:not([disabled]):hover{filter:brightness(0.94)}
+button:not([disabled]):active{transform:translate(1px,1px)}
+</style>
+
+<div style="position:relative;min-height:800px;background:#F1F3F0;font-family:'IBM Plex Sans',sans-serif;color:#14172B;padding-bottom:0">
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 40px;border-bottom:1.5px solid #14172B;flex-wrap:wrap;font:500 13px 'IBM Plex Mono',monospace">
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <span style="font-family:'Archivo',sans-serif;font-weight:800;font-size:24px;letter-spacing:-0.04em;color:#2740D8">State</span>
+      <span style="border:1.5px solid #14172B;padding:3px 10px">Northstar ⌄</span>
+    </div>
+    <span style="color:#3C4160">Maintained project understanding, not reconstructed history</span>
+    <a href="#">Case study ↗</a>
+  </header>
+  <nav aria-label="Primary" style="display:flex;flex-wrap:wrap;border-bottom:1.5px solid #14172B;font:500 13px 'IBM Plex Mono',monospace">
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Workspace</a>
+    <a href="#" aria-current="page" style="padding:12px 22px;background:#2740D8;color:#fff;text-decoration:none;border-right:1.5px solid #14172B">Current State</a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Open Items <span style="background:#FF8FB1;color:#14172B;padding:0 6px;margin-left:4px">11</span></a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Notes</a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">History</a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Settings</a>
+  </nav>
+  <div style="display:flex;flex-wrap:wrap;max-width:1320px">
+  <nav aria-label="On this page" style="flex:0 0 200px;position:sticky;top:20px;align-self:flex-start;padding:36px 0 0 40px;display:flex;flex-direction:column;gap:2px;font-size:14px"><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160;margin-bottom:8px">ON THIS PAGE</div><a href="#overview" style="padding:8px 10px;color:#14172B;text-decoration:none;font-weight:600;border-left:4px solid #D8FF3E;background:#fff">Overview</a><a href="#scope" style="padding:8px 10px;color:#14172B;text-decoration:none;border-left:4px solid transparent">Scope &amp; workflow</a><a href="#security" style="padding:8px 10px;color:#14172B;text-decoration:none;border-left:4px solid transparent">Security &amp; data</a><a href="#evaluation" style="padding:8px 10px;color:#14172B;text-decoration:none;border-left:4px solid transparent">Evaluation &amp; rollout</a></nav>
+  <main style="flex:999 1 560px;min-width:0;padding:36px 40px 96px 48px">
+    <section id="overview" style="display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><div style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:0.08em;color:#2740D8;margin-bottom:6px">MAINTAINED PROJECT UNDERSTANDING</div>
+        <h1 style="margin:0;font-family:'Archivo',sans-serif;font-weight:800;font-size:44px;letter-spacing:-0.045em;line-height:1.05">Current State</h1><p style="margin:6px 0 0;font-size:15px;color:#3C4160;max-width:640px;line-height:1.55">The team’s current shared understanding of Northstar: what is settled enough to use, what remains constrained, and what should not be treated as decided yet.</p></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button style="font:600 12px 'IBM Plex Mono',monospace;background:#fff;color:#14172B;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">Show dates and controls</button><button style="font:600 12px 'IBM Plex Mono',monospace;background:#fff;color:#14172B;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">Copy context</button></div>
+      </div>
+      <div style="display:flex;gap:22px;flex-wrap:wrap;font:500 12px 'IBM Plex Mono',monospace;color:#3C4160"><span><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-right:8px"></span>Treated as true</span><span><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;background:#FF8FB1;border:1.5px solid #14172B;margin-right:8px"></span>Needs attention</span></div>
+      <div style="border:1.5px solid #14172B;background:#fff"><div style="padding:10px 20px;border-bottom:1.5px solid #14172B;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em">PROJECT SUMMARY</div>
+        <div style="display:flex;gap:14px;padding:16px 20px;border-bottom:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span><div><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160;margin-bottom:4px">STAGE</div><p style="margin:0;font-size:16px;line-height:1.6;max-width:760px">Late discovery is nearly complete; implementation planning can begin for the bounded use case while launch-critical security, access-authority, and evaluation questions are resolved.</p></div></div>
+        <div style="display:flex;gap:14px;padding:16px 20px;border-bottom:0"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span><div><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160;margin-bottom:4px">OUTCOME</div><p style="margin:0;font-size:16px;line-height:1.6;max-width:760px">Reduce repetitive support effort without sacrificing response quality or human control.</p></div></div>
+      </div>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px 20px;background:#FFE9F0;border:1.5px solid #14172B;border-left:4px solid #FF8FB1"><span style="flex:none;display:inline-block;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.08em;background:#FF8FB1;color:#14172B;padding:3px 9px;white-space:nowrap">RE-CHECK</span><span style="font-weight:600;font-size:15px">2 statements need a re-check</span><span style="font-size:14px;color:#3C4160;flex:1 1 200px">One in Scope &amp; workflow, one in Security &amp; data. Grouped as 1 item in Open Items.</span><a href="#scope" style="font:500 13px 'IBM Plex Mono',monospace">Review →</a></div>
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;border:1.5px solid #14172B;background:#fff;padding:16px 22px">
+        <div style="flex:1 1 320px"><div style="font-weight:600;font-size:15px">Something changed?</div><div style="font-size:14px;color:#3C4160">Add new information and State will review whether Current State should change.</div></div>
+        <button style="font:600 12px 'IBM Plex Mono',monospace;background:#2740D8;color:#fff;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">+ Add Evidence</button>
+      </div>
+    </section>
+    <section id="scope" aria-label="Scope &amp; workflow" style="padding-top:32px">
+      <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0;font-family:'Archivo',sans-serif;font-weight:800;font-size:26px;letter-spacing:-0.035em"><span style="background:linear-gradient(transparent 58%,#D8FF3E 58%);padding:0 2px">Scope &amp; workflow</span></h2><span style="font-size:14px;color:#3C4160">What the assistant currently does, where it fits, and how the support workflow is expected to work.</span></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">The core pilot use case is Tier 1 troubleshooting assistance. AI drafts and assembles context; a support rep reviews before anything customer-facing is sent.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Standard plan rules are one troubleshooting input, but effective customer access can require account-level confirmation when exceptions exist.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">The assistant supports the rep inside the existing troubleshooting workflow rather than replacing the support queue or customer conversation.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Troubleshooting guidance is grounded in approved support material and relevant account context when that context is available.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 12px 10px 16px;margin:0 0 0 -20px;border-top:1px solid #B7BBC9;background:#FFE9F0;border-left:4px solid #FF8FB1"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#FF8FB1;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Cases that cannot be supported confidently from available information stay with the rep and follow the existing escalation path.</p>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px"><span style="flex:none;display:inline-block;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.08em;background:#FF8FB1;color:#14172B;padding:3px 9px;white-space:nowrap">NEEDS RE-CHECK</span><span style="font:500 12px 'IBM Plex Mono',monospace;color:#3C4160">Last confirmed Aug 6</span><button style="font:600 12px 'IBM Plex Mono',monospace;background:#fff;color:#14172B;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">Still true</button><button style="font:600 12px 'IBM Plex Mono',monospace;background:#fff;color:#14172B;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">Suggest a re-check question</button></div></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Login and authentication troubleshooting are in the first-pilot scope when the assistant can ground guidance without changing the customer account.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Password-reset tickets are approved for automation, but approval does not by itself establish that automation has been implemented or deployed.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">The assistant should preserve the relevant evidence and attempted troubleshooting when a case is handed back to a rep or escalated.</p></div></div>
+    </section>
+    <section id="security" aria-label="Security &amp; data" style="padding-top:32px">
+      <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0;font-family:'Archivo',sans-serif;font-weight:800;font-size:26px;letter-spacing:-0.035em"><span style="background:linear-gradient(transparent 58%,#D8FF3E 58%);padding:0 2px">Security &amp; data</span></h2><span style="font-size:14px;color:#3C4160">The current boundaries that keep the first implementation controlled and reviewable.</span></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Leadership has asked whether 50% autonomous resolution is achievable, but discovery has not established a safe automation percentage and the first implementation remains human-reviewed.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Human review remains required for the pilot. Security wants agreed high-risk failure categories and evidence across them before that boundary is reconsidered.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">The pilot uses the minimum customer and account data needed for troubleshooting, remains read-only, and avoids account-changing actions in the first implementation.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Billing adjustments, ownership changes, refunds, and other sensitive account actions remain outside the assistant's first implementation.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">The first implementation may retrieve and synthesize information but may not execute account changes on the customer's behalf.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Support Slack is not an approved retrieval source for the first pilot while ownership, freshness, and data-governance questions remain unresolved.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 12px 10px 16px;margin:0 0 0 -20px;border-top:1px solid #B7BBC9;background:#FFE9F0;border-left:4px solid #FF8FB1"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#FF8FB1;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">VIP and other specially handled accounts continue through manual support workflows unless a separately reviewed rule establishes otherwise.</p>
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px"><span style="flex:none;display:inline-block;font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.08em;background:#FF8FB1;color:#14172B;padding:3px 9px;white-space:nowrap">NEEDS RE-CHECK</span><span style="font:500 12px 'IBM Plex Mono',monospace;color:#3C4160">Last confirmed Sep 1</span><button style="font:600 12px 'IBM Plex Mono',monospace;background:#fff;color:#14172B;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">Still true</button><button style="font:600 12px 'IBM Plex Mono',monospace;background:#fff;color:#14172B;border:1.5px solid #14172B;padding:10px 16px;min-height:44px;cursor:pointer">Suggest a re-check question</button></div></div></div>
+    </section>
+    <section id="evaluation" aria-label="Evaluation &amp; rollout" style="padding-top:32px">
+      <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0;font-family:'Archivo',sans-serif;font-weight:800;font-size:26px;letter-spacing:-0.035em"><span style="background:linear-gradient(transparent 58%,#D8FF3E 58%);padding:0 2px">Evaluation &amp; rollout</span></h2><span style="font-size:14px;color:#3C4160">How the pilot will be judged and what needs to be true before broader use.</span></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">The pilot is evaluated with response-time improvement, reviewer edits, escalation behavior, unsupported-claim checks, and failure severity rather than a single automation metric.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Rep training covers when to use the assistant, what still requires manual verification, how to inspect support for an answer, and how to flag a bad suggestion.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Unsupported claims about customer configuration, outages, or feature availability are treated as high-risk failures during pilot evaluation.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Implementation planning can proceed with the bounded use case, but pilot launch still requires agreed thresholds for high-risk failures and escalation behavior.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Pilot feedback distinguishes harmless edits from corrections that indicate the assistant misunderstood the case or relied on unsupported information.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Evaluation includes representative routine cases plus edge cases from the agreed high-risk categories; ticket volume alone does not define the test set.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Pilot monitoring tracks severe failures and escalation behavior separately from aggregate speed or edit-rate improvements.</p></div></div>
+      <div style="display:flex;gap:16px;padding:12px 0 12px;border-top:1px solid #B7BBC9"><span aria-hidden="true" style="flex:none;width:9px;height:9px;background:#D8FF3E;border:1.5px solid #14172B;margin-top:9px"></span>
+        <div style="flex:1;min-width:0"><p style="margin:0;font-size:17px;line-height:1.6;max-width:680px">Rollout begins with a bounded internal pilot before any broader support-team availability is considered.</p></div></div>
+    </section>
+  </main>
+  </div>
+  <div style="position:sticky;bottom:0;height:0"><button style="position:absolute;right:40px;bottom:28px;font:600 13px 'IBM Plex Mono',monospace;background:#14172B;color:#D8FF3E;border:0;padding:13px 20px;cursor:pointer;min-height:44px;box-shadow:3px 3px 0 #2740D8">✦ ASK STATE</button></div>
+</div>
+
+</body>
+</html>

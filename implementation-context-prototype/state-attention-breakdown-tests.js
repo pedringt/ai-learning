@@ -31,50 +31,45 @@ function countOccurrences(html,className){
   return (html.match(new RegExp(`class="attention-item [^"]*${className}`,'g'))||[]).length;
 }
 
-// 3 open blocking questions, 0 reviews: only 2 slots exist total, so only 2
-// blocker rows can render even though all 3 are genuinely blocking.
+// V3.1 (#729, DEC-035): three count tiles carry the totals, and "Next in line" shows up to 3 rows with one kept for a
+// blocking Question when there is one. The 2026-09-07 bug (a breakdown claiming totals the rows did not show) is
+// guarded by labelling the rows "Next in line" and putting every total in a tile that matches the header.
+const tileCount=(html,kind)=>{const m=html.match(new RegExp(`attention-tile ${kind}(?: is-zero)?"><span class="attention-tile-label">[^<]*</span><strong class="attention-tile-count">(\\d+)</strong>`));return m?Number(m[1]):null;};
+const rowKinds=html=>[...html.matchAll(/class="attention-item (review|recheck|blocker)"/g)].map(m=>m[1]);
+
+// 3 blocking questions, 0 Reviews: all three fit in the 3 rows.
 api.state.data.reviews=[];
-api.state.data.questions=[
-  {id:'q-1',status:'open',blocking:true,text:'Blocker one',blocks:'launch'},
-  {id:'q-2',status:'open',blocking:true,text:'Blocker two',blocks:'launch'},
-  {id:'q-3',status:'open',blocking:true,text:'Blocker three',blocks:'launch'},
-];
+api.state.data.questions=[1,2,3].map(i=>({id:`q-${i}`,status:'open',blocking:true,text:`Blocker ${i}`,blocks:'launch'}));
 api.state.result=null;
 api.renderOverview();
 let html=stub.innerHTML;
-const renderedBlockers=countOccurrences(html,'blocker');
-check('at most 2 attention rows render even with 3 blocking questions', renderedBlockers<=2, `rendered ${renderedBlockers}`);
-const claimedCount=(html.match(/(\d+) blocking question/)||[])[1];
-check('the breakdown text never claims more blocking questions than are actually rendered as rows',
-  claimedCount===null || Number(claimedCount)<=renderedBlockers,
-  `claimed ${claimedCount}, rendered ${renderedBlockers}`);
-check('a "+N more" note appears when items are truncated', html.includes('more in Open Items'), html);
+check('at most 3 rows, and 3 blocking questions fill them', rowKinds(html).join()==='blocker,blocker,blocker', rowKinds(html).join());
+check('the blocking tile counts all 3', tileCount(html,'blocker')===3, html);
+check('rows are labelled "Next in line", not presented as the total', html.includes('>Next in line<'), html);
+check('the old breakdown line is gone', !html.includes('more in Open Items') && !html.includes('attention-intro-text'), html);
 
-// 2 reviews + 1 blocker: reviews claim both slots, so the blocker gets
-// pushed out entirely -- the breakdown must not claim "1 blocking question"
-// while zero blocker rows render.
-api.state.data.reviews=[
-  {id:'r-1',status:'pending',summary:'Review one'},
-  {id:'r-2',status:'pending',summary:'Review two'},
-];
-api.state.data.questions=[
-  {id:'q-1',status:'open',blocking:true,text:'Blocker one',blocks:'launch'},
-];
-api.renderOverview();
-html=stub.innerHTML;
-const renderedBlockers2=countOccurrences(html,'blocker');
-check('reviews claiming both slots means zero blocker rows render', renderedBlockers2===0, `rendered ${renderedBlockers2}`);
-check('the breakdown does not claim a blocking question exists with nothing shown for it',
-  !/\d+ blocking question/.test(html) || renderedBlockers2>0);
-check('the truncation note covers the hidden blocker in this case too', html.includes('more in Open Items'), html);
-
-// 1 review, 1 blocker, both fit -- no truncation, no "+N more" note needed.
-api.state.data.reviews=[{id:'r-1',status:'pending',summary:'Review one'}];
+// 2 Reviews + 1 blocker: the blocker keeps its slot (the old 2-row list pushed it out).
+api.state.data.reviews=[{id:'r-1',status:'pending',summary:'Review one'},{id:'r-2',status:'pending',summary:'Review two'}];
 api.state.data.questions=[{id:'q-1',status:'open',blocking:true,text:'Blocker one',blocks:'launch'}];
 api.renderOverview();
 html=stub.innerHTML;
-check('everything that fits renders without a truncation note', !html.includes('more in Open Items'), html);
-check('the single blocking question is both counted and rendered as a row', /1 blocking question/.test(html) && countOccurrences(html,'blocker')===1);
+check('2 Reviews and 1 blocking question all render', rowKinds(html).join()==='review,review,blocker', rowKinds(html).join());
+
+// Many Reviews and blockers: 2 Reviews + 1 blocking Question, the Northstar shape in DEC-035.
+api.state.data.reviews=[1,2,3,4,5].map(i=>({id:`r-${i}`,status:'pending',summary:`Review ${i}`}));
+api.state.data.questions=[1,2].map(i=>({id:`q-${i}`,status:'open',blocking:true,text:`Blocker ${i}`,blocks:'launch'}));
+api.renderOverview();
+html=stub.innerHTML;
+check('with more than fit, one row is kept for a blocking Question', rowKinds(html).join()==='review,review,blocker', rowKinds(html).join());
+check('tiles give the full totals: 5 Reviews, 2 blocking', tileCount(html,'review')===5 && tileCount(html,'blocker')===2, html);
+
+// No blocking Questions: Reviews may use all 3 rows.
+api.state.data.questions=[];
+api.renderOverview();
+html=stub.innerHTML;
+check('with no blocker, Reviews fill all 3 rows', rowKinds(html).join()==='review,review,review', rowKinds(html).join());
+check('the blocking tile says 0 rather than disappearing', tileCount(html,'blocker')===0, html);
+check('a zero tile is marked so it is not shown as needing a person (R4)', html.includes('attention-tile blocker is-zero'), html);
 
 // #685 (prod QA, Nov 16): the Workspace said "10 items are waiting on you" while the Open Items badge said 11,
 // because the Workspace left out the bundled DEC-026 re-check entry. Both must count the same things.
@@ -101,8 +96,12 @@ check('a re-check alone is not "You\'re caught up"; it renders a row that opens 
   !html.includes("You're caught up") && /class="attention-item recheck" data-action="open-recheck-items"/.test(html) && /1 item is waiting on you/.test(html), html);
 api.state.data.reviews=[manyReviews[0]];api.state.data.questions=[threeBlockers[0]];api.state.data.knowledge=[flagged('a',true),flagged('b',true)];
 api.renderOverview();html=stub.innerHTML;
-check('the re-check row sits after the Reviews and before blocking questions, and the breakdown says so',
-  html.indexOf('attention-item review')<html.indexOf('attention-item recheck') && !html.includes('attention-item blocker') && /1 review · 1 re-check · \+1 more in Open Items/.test(html), html);
+check('the re-check row sits after the Reviews and before blocking questions',
+  rowKinds(html).join()==='review,recheck,blocker', rowKinds(html).join());
+check('the re-check tile counts the bundled entry once and names how many items it covers',
+  tileCount(html,'recheck')===1 && html.includes('1 entry · 2 items to re-check'), html);
+check('the three tiles add up to the header total',
+  (tileCount(html,'review')+tileCount(html,'recheck')+tileCount(html,'blocker'))===workspaceTotal(), html);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if(fail) process.exit(1);

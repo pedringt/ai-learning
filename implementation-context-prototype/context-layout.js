@@ -83,7 +83,8 @@
   // a "›" block that covered the edge tab's label. The fade is CSS (index.html); this only says whether it applies.
   function syncStripFades(){
     document.querySelectorAll('.mobile-primary-nav,.mobile-subnav').forEach(nav=>{
-      const more=nav.scrollWidth-nav.clientWidth-nav.scrollLeft>1;
+      // V3.1 (#729): the primary strip no longer scrolls (three tabs plus More), so it never fades.
+      const more=getComputedStyle(nav).overflowX!=='visible'&&nav.scrollWidth-nav.clientWidth-nav.scrollLeft>1;
       if(nav.classList.contains('has-more-right')!==more)nav.classList.toggle('has-more-right',more);
     });
   }
@@ -91,6 +92,25 @@
   document.addEventListener('scroll',onScroll,{passive:true,capture:true});
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('resize',onScroll,{passive:true});
+
+  // V3.1 phone nav (#729, DEC-035): a "More" menu holds Notes, History and Settings. Choosing one navigates through the
+  // app's own [data-view] handler; the menu closes on choice, outside click or Escape and returns focus to "More".
+  function setMoreOpen(open,{focusToggle=false}={}){
+    const toggle=document.querySelector('.mobile-more-toggle'), menu=document.getElementById('mobileMoreMenu');
+    if(!toggle||!menu)return;
+    menu.hidden=!open; toggle.setAttribute('aria-expanded',open?'true':'false');
+    if(open)menu.querySelector('[data-view]')?.focus();
+    else if(focusToggle)toggle.focus();
+  }
+  document.addEventListener('click',e=>{
+    const toggle=e.target.closest?.('.mobile-more-toggle');
+    if(toggle){setMoreOpen(toggle.getAttribute('aria-expanded')!=='true');return;}
+    if(e.target.closest?.('#mobileMoreMenu [data-view]')){setMoreOpen(false);return;}
+    if(!e.target.closest?.('.mobile-more'))setMoreOpen(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.getElementById('mobileMoreMenu')?.hidden===false){e.stopPropagation();setMoreOpen(false,{focusToggle:true});}
+  },true);
 
   function run(){syncHelpCard();ensureMobileHelp();syncSubnavSentinel();syncStripFades();reveal();}
   let queued=false;

@@ -775,3 +775,67 @@ Paige asked for it after seeing a preview on the live site. It reverses #428's "
 
 **How it is built**
 `site-theme.js` (loaded in `<head>` before the stylesheets, so there is no light flash) sets `html[data-theme]` and adds the toggle. `site-dark.css` (last in `<head>`) remaps the colour tokens by hand; `tools/dark_css.py` generates the rest from every colour literal the pages apply, scoped with `:where()` so the light cascade still decides which rule wins. After changing portfolio CSS colours, re-run the generator (`python3 tools/dark_css.py <local server>`; `--check` reports whether it is stale).
+
+### DEC-035 — The V3.1 visual redesign restyles State; the live product model stays (#729)
+
+**Status:** Decided (Paige, Nov 29); not built. Phase 1 (a read-only check of the live app against the V3.1 mockups) is done; each later phase needs Paige's go-ahead.
+**Date:** 2026-11-29
+**Related:** #729, DEC-021, DEC-026, DEC-027
+
+**Decision**
+The V3.1 mockups set the visual direction (calm for authoritative information, interruption where a person must decide; blue = interaction, pink = needs a person, lime = treated as true; Archivo / IBM Plex Sans / IBM Plex Mono). Where a mockup differed from the live app, Paige chose:
+- **Current State reading view:** keep DEC-026 (prose per area, one "N items in this area need a re-check" line). The mockup's one-row-per-statement layout with inline re-check controls is not used.
+- **Desktop navigation:** keep the left sidebar, "Need help?" link and quick tour; the mockup's top tab bar is not used.
+- **Ask:** keep DEC-021's claims with authority labels and the withheld line, restyled; promote "Asking never changes Current State". No inline [n] source numbering.
+- **Phone navigation:** three tabs plus a "More" menu (Notes, History, Settings); keep the floating Ask button and Workspace's Add Evidence button. No fixed bottom bar.
+- **Workspace (behavior change):** three count tiles (Awaiting review, Re-check, Blocking) from the existing counts, and "Next in line" shows 3 rows: 2 Reviews and 1 Blocking Question (replacing the 2-row list where Reviews take every slot).
+- **Settings:** every live section in the new layout; the mockup's "Members" section is dropped (State has no logins).
+- **Notes and Add Evidence:** every live control, filter, status badge and the file upload stays.
+- **Wording:** the Open Items section heading becomes "Needs your attention"; each Review gets a "Your decision" block with a question above its buttons (behavior/copy change). Everything else keeps the live wording ("Show dates", "items", the Open Items intro, "What the evidence says").
+
+**Why**
+The mockups were drawn without every live constraint. Several would have reversed settled decisions (DEC-021, DEC-026), dropped working features, or shown things State does not have (members, per-person History).
+
+**Rejected / deferred**
+- The mockup layouts listed above as not used.
+- Still unapproved product proposals from the bundle: Add Evidence processing / submitted / failure states, the "Submitting does not change Current State" strip, Ask answer categories, any new statement-level metadata.
+- ~~The "Your decision" question for Review kinds beyond the mockup's two~~ decided Nov 29 (amendment below).
+
+**Amendment (Paige, Nov 29, Phase 4): the "Your decision" question for each kind of Review.**
+- A proposed addition: "Should this become part of Current State?" (mockup)
+- A tracked concern (Keep tracking / Dismiss concern): "Should State keep tracking this concern?" (mockup)
+- A proposed change to an existing item: "Should Current State change?"
+- A Review whose every proposal removes an item: "Should this be removed from Current State?"
+- A suggested Question (Create or Link / Dismiss suggestion): "Should State track this as an open Question?"
+The buttons, their labels and what they do are unchanged. A Review with no source Evidence keeps its blocked note and gets the question for its kind.
+
+**Amendment (Paige, Nov 29, staging review): one shared page width, and Ask pinned to the window corner.**
+- Every page (Workspace, Current State, Open Items, Notes, History, Settings) uses the same content column, 1040px wide and left-aligned next to the sidebar. Before this, widths ran from 880 to 1040px and History had no limit, so the right edge jumped between pages.
+- Current State keeps a narrower reading measure for its prose inside that column.
+- The Ask button is pinned to the bottom-right corner of the window instead of following each page's right edge (which replaces Nov 5 cleanup step 6a's anchoring).
+- On desktop (wider than 1024px) Ask never covers content: the column keeps a right-hand gutter for the button and narrows below 1040px when the window is too small for both (Paige: "it feels weird to [have] ask cover content on web when there's plenty of space"). At tablet and phone widths the button still floats over content, the accepted compromise.
+- Rejected: filling the screen (long lines, stretched fields), and centering the column.
+
+**Amendment (Paige, Nov 29, staging review): the sidebar uses mono labels and no icons (option A).**
+- The sidebar keeps its structure (DEC-035 above). Its labels change from IBM Plex Sans to IBM Plex Mono, matching the project switcher and the mockup's tabs, and the soft rounded icons are removed. The active item stays a solid blue block, and the Open Items count stays a pink tag.
+- The Current State sub-links and the phone More menu use the same mono labels. The phone's four primary tabs keep the sans font: in mono they need about 373px and don't fit on one row at 375px (found in testing; flagged to Paige).
+- Rejected: square-edged icons (B) and square markers (C).
+
+**Amendment (Paige, Nov 29, staging review feedback).**
+- The Workspace re-check tile keeps the big number 1, because it is the one bundled entry and keeps the tiles adding up to the total and the Open Items badge (DEC-026). Its line now leads with the items: "1 entry · 2 items to re-check". This replaces "One grouped entry covering 2 Current State items due for a re-check."
+- The Open Items intro becomes "Review what State thinks new information means, then decide what it changes, if anything." A tracked-concern Review leaves Current State unchanged, so "decide what happens to Current State" did not fit it. This reverses the Nov 29 choice to keep the live intro.
+- The phone Current State section strip keeps scrolling sideways, with a stronger edge fade: the last 64px fade fully to the background (it was 44px at 25%). This is the same approach as #612, made visible against V3.1's bordered buttons.
+- Fixed with no product change: an older hover rule turned the active sidebar item pale, with white text, while the pointer rested on it.
+
+**Amendment (Paige, Nov 30, pre-release queue).**
+- **Add Evidence states the authority rule.** The dialog shows the bundle's strip: "Submitting does not change Current State. Any proposed change appears in Open Items for you to review." This approves that bundle proposal. The other Add Evidence states (processing, submitted, could not interpret) are folded into #731.
+- **The related-Question offer favors keeping.** After "Keep Current State as is", the "Keep tracking this question?" dialog makes "Yes, keep tracking" the main button; "No, close it" is secondary. Closing a Question is the destructive choice. Both buttons do what they did before.
+- **Tracked, not built:** the phone and tablet Ask placement (#732), Ask answer categories (#733), item metadata (#734), and Current State prose scanning (#735).
+
+**Amendment (Paige, Nov 30, second staging review): phone navigation.**
+- The four main phone tabs (Workspace, Open Items, Current State, More) are four equal columns on one row at every phone width. A long label wraps inside its own tab. This replaces wrapping the whole row, which left "More" alone on a second row at 390px.
+- Current State's section buttons on phones wrap onto rows and no longer scroll sideways, so every section is visible. This replaces the stronger edge fade from the Nov 29 amendment and #612's fade, which still didn't read as scrollable.
+- Rejected: two-by-two tabs, shorter phone labels, a "jump to section" menu, and bringing back a › scroll arrow.
+
+**Revisit when**
+A staging review of a phase shows a kept layout reading worse than the mockup, or a later product decision changes one of the underlying behaviors.

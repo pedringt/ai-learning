@@ -406,3 +406,32 @@ def test_copy_context_never_falls_back_to_the_static_fixture():
         assert page.evaluate("window.__copied") is None
     finally:
         browser.close(); pw.stop()
+
+
+def test_opening_a_review_by_keyboard_keeps_focus_on_it():
+    # V3.1 pre-release batch (Nov 30): the Open Items list redraws when a Review opens, and focus used to fall back to
+    # the top of the page, so keyboard users lost their place.
+    pw, browser, page = _launch_page(hydration_ms=10)
+    try:
+        page.wait_for_timeout(40)
+        page.evaluate("""() => {
+          const t=window.STATE_ASK_TEST_API;
+          for (const n of [1,2]) {
+            const raw={id:'r-key-'+n,review_type:'proposed_update',decision_question:'Update the pilot direction '+n+'?',
+              why_consequential:'New evidence changes the maintained direction.',evidence_id:'e-key-'+n,
+              evidence_content:'A reviewed update.',evidence_source_type:'manual_note',
+              affected_state_items:[{id:'k-pilot',topic:'Pilot direction',statement:'Old direction',version:1}],
+              proposals:[{id:'p-key-'+n,operation:'update',state_item_id:'k-pilot',proposed_statement:'New direction '+n,rationale:'New evidence',status:'pending'}]};
+            t.upsertBackendReview(t.mapApiReview(raw, raw.evidence_content));
+          }
+          t.state.backendStatus.reviews='loaded';
+        }""")
+        page.locator('.sidebar-nav [data-view="open-items"]').click()
+        toggle = page.locator('[data-action="toggle-review-card"][data-review-id="r-key-2"]')
+        toggle.wait_for(timeout=2000)
+        toggle.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(100)
+        assert page.evaluate("[document.activeElement.dataset.reviewId, document.activeElement.getAttribute('aria-expanded')]") == ["r-key-2", "true"]
+    finally:
+        browser.close(); pw.stop()

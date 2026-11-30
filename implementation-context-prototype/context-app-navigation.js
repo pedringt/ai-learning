@@ -76,6 +76,9 @@ window.STATE_APP_NAVIGATION=Object.freeze({install(ctx){
 
   function updateNav(){
     document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view===state.view));
+    // V3.1 phone nav (#729, DEC-035): Notes, History and Settings sit behind "More", so "More" is marked when one is open.
+    const moreToggle=document.querySelector('.mobile-more-toggle');
+    if(moreToggle){const inMore=!!document.querySelector(`#mobileMoreMenu [data-view="${state.view}"]`);moreToggle.classList.toggle('active',inMore);if(inMore)moreToggle.setAttribute('aria-current','page');else moreToggle.removeAttribute('aria-current');}
     const projectActive=state.view==='project-overview';
     const projectToggle=document.querySelector('.project-nav-toggle'); if(projectToggle) projectToggle.classList.toggle('active',projectActive);
     syncProjectSubnav();

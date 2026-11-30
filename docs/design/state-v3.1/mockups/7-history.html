@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>State, History v3</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:focus-visible{outline:3px solid #2740D8;outline-offset:2px}
+button:focus-visible{outline-color:#2740D8;box-shadow:0 0 0 5px #D8FF3E}
+input[type=checkbox]:checked{outline:2px solid #14172B}
+a{color:#2740D8;text-underline-offset:3px}a:hover{background:#D8FF3E;color:#14172B}
+button:not([disabled]):hover{filter:brightness(0.94)}
+button:not([disabled]):active{transform:translate(1px,1px)}
+</style>
+
+<div style="position:relative;min-height:800px;background:#F1F3F0;font-family:'IBM Plex Sans',sans-serif;color:#14172B;padding-bottom:0">
+  <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 40px;border-bottom:1.5px solid #14172B;flex-wrap:wrap;font:500 13px 'IBM Plex Mono',monospace">
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <span style="font-family:'Archivo',sans-serif;font-weight:800;font-size:24px;letter-spacing:-0.04em;color:#2740D8">State</span>
+      <span style="border:1.5px solid #14172B;padding:3px 10px">Northstar ⌄</span>
+    </div>
+    <span style="color:#3C4160">Maintained project understanding, not reconstructed history</span>
+    <a href="#">Case study ↗</a>
+  </header>
+  <nav aria-label="Primary" style="display:flex;flex-wrap:wrap;border-bottom:1.5px solid #14172B;font:500 13px 'IBM Plex Mono',monospace">
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Workspace</a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Current State</a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Open Items <span style="background:#FF8FB1;color:#14172B;padding:0 6px;margin-left:4px">11</span></a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Notes</a>
+    <a href="#" aria-current="page" style="padding:12px 22px;background:#2740D8;color:#fff;text-decoration:none;border-right:1.5px solid #14172B">History</a>
+    <a href="#" style="padding:12px 22px;color:#14172B;text-decoration:none;border-right:1.5px solid #14172B">Settings</a>
+  </nav>
+  <main style="padding:36px 40px 96px;max-width:1000px;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap"><div><h1 style="margin:0;font-family:'Archivo',sans-serif;font-weight:800;font-size:44px;letter-spacing:-0.045em;line-height:1.05">History</h1><p style="margin:6px 0 0;font-size:15px;color:#3C4160;max-width:640px;line-height:1.55">A record of what changed in Current State, and who authorized it.</p></div></div>
+<div style="border-top:1.5px solid #14172B">
+<div style="display:flex;gap:20px;padding:20px 0;border-bottom:1px solid #B7BBC9;flex-wrap:wrap"><div style="flex:0 0 90px;font:500 12px 'IBM Plex Mono',monospace;color:#3C4160;padding-top:3px">Aug 28</div><div style="flex:1 1 360px;min-width:0"><div style="font-weight:600;font-size:17px;margin-bottom:10px">Rollout sequence</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div style="border:1.5px dashed #14172B;padding:12px 14px;background:#fff"><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160;margin-bottom:6px">BEFORE</div><div style="font-size:14px;line-height:1.55;color:#3C4160">Rollout timing was not specified.</div></div><div style="border:1.5px solid #14172B;border-left:6px solid #D8FF3E;padding:12px 14px;background:#fff"><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;margin-bottom:6px">NOW</div><div style="font-size:14px;line-height:1.55">Rollout begins with a bounded internal pilot before any broader support-team availability is considered.</div></div></div>
+<div style="margin-top:10px;font:500 12px 'IBM Plex Mono',monospace;color:#3C4160"><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;background:#2740D8;margin-right:8px"></span>Human accepted this change · Aug 28<a href="#" style="margin-left:14px;color:#2740D8">▸ Why / source</a></div></div></div>
+<div style="display:flex;gap:20px;padding:20px 0;border-bottom:1px solid #B7BBC9;flex-wrap:wrap"><div style="flex:0 0 90px;font:500 12px 'IBM Plex Mono',monospace;color:#3C4160;padding-top:3px">Aug 27</div><div style="flex:1 1 360px;min-width:0"><div style="font-weight:600;font-size:17px;margin-bottom:10px">Rep enablement</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div style="border:1.5px dashed #14172B;padding:12px 14px;background:#fff"><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160;margin-bottom:6px">BEFORE</div><div style="font-size:14px;line-height:1.55;color:#3C4160">No training expectations were recorded.</div></div><div style="border:1.5px solid #14172B;border-left:6px solid #D8FF3E;padding:12px 14px;background:#fff"><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;margin-bottom:6px">NOW</div><div style="font-size:14px;line-height:1.55">Rep training covers when to use the assistant, what still requires manual verification, and how to inspect support.</div></div></div>
+<div style="margin-top:10px;font:500 12px 'IBM Plex Mono',monospace;color:#3C4160"><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;background:#2740D8;margin-right:8px"></span>Human accepted this change · Aug 27<a href="#" style="margin-left:14px;color:#2740D8">▸ Why / source</a></div></div></div>
+<div style="display:flex;gap:20px;padding:20px 0;border-bottom:1px solid #B7BBC9;flex-wrap:wrap"><div style="flex:0 0 90px;font:500 12px 'IBM Plex Mono',monospace;color:#3C4160;padding-top:3px">Aug 26</div><div style="flex:1 1 360px;min-width:0"><div style="font-weight:600;font-size:17px;margin-bottom:10px">Evaluation direction</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div style="border:1.5px dashed #14172B;padding:12px 14px;background:#fff"><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;color:#3C4160;margin-bottom:6px">BEFORE</div><div style="font-size:14px;line-height:1.55;color:#3C4160">Evaluation relied on aggregate quality only.</div></div><div style="border:1.5px solid #14172B;border-left:6px solid #D8FF3E;padding:12px 14px;background:#fff"><div style="font:600 11px 'IBM Plex Mono',monospace;letter-spacing:0.1em;margin-bottom:6px">NOW</div><div style="font-size:14px;line-height:1.55">The pilot is evaluated with response-time improvement, reviewer edits, escalation behavior, and unsupported-claim checks.</div></div></div>
+<div style="margin-top:10px;font:500 12px 'IBM Plex Mono',monospace;color:#3C4160"><span aria-hidden="true" style="display:inline-block;width:8px;height:8px;background:#2740D8;margin-right:8px"></span>Human accepted this change · Aug 26<a href="#" style="margin-left:14px;color:#2740D8">▸ Why / source</a></div></div></div>
+</div>
+  </main>
+  <div style="position:sticky;bottom:0;height:0"><button style="position:absolute;right:40px;bottom:28px;font:600 13px 'IBM Plex Mono',monospace;background:#14172B;color:#D8FF3E;border:0;padding:13px 20px;cursor:pointer;min-height:44px;box-shadow:3px 3px 0 #2740D8">✦ ASK STATE</button></div>
+</div>
+
+</body>
+</html>

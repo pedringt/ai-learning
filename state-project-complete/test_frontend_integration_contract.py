@@ -159,10 +159,12 @@ def test_open_items_action_count_includes_reviews_blockers_and_one_recheck_entry
     # workspaceAttentionHtml()'s own comment and
     # state-attention-breakdown-tests.js for the regression this guards.
     assert "more in Open Items" not in OPEN_ITEMS_VIEW_JS
-    assert "const shownReviews=" in JS and "const shownBlockers=" in JS, (
-        "the attention breakdown must describe what's actually rendered in "
-        "items, not the uncapped reviews/blockers totals"
+    # V3.1 (#729, DEC-035): the breakdown line became three count tiles with the full totals, and the rows are
+    # labelled "Next in line", so a shorter row list is never presented as the total.
+    assert "attention-tile" in JS and ">Next in line<" in JS, (
+        "the attention banner must give full totals in tiles and label the rows as the next ones, not the whole"
     )
+    assert "const shownReviews=" not in JS
 
 
 def test_provider_failure_retry_reuses_saved_evidence():
@@ -282,7 +284,18 @@ def test_r82_open_item_sections_are_collapsible_and_keep_attention_hierarchy():
     # title/copy strings moved to context-open-items-view.js 2026-09-06.
     assert "(key==='questions' && count>5) || key==='answered'" in OPEN_ITEMS_VIEW_JS
     assert "Answered Questions" in OPEN_ITEMS_VIEW_JS
-    assert "Needs your review" in OPEN_ITEMS_VIEW_JS and "Blocking questions" in OPEN_ITEMS_VIEW_JS and "Draft notes" in OPEN_ITEMS_VIEW_JS and "Open questions" in OPEN_ITEMS_VIEW_JS
+    assert "Needs your attention" in OPEN_ITEMS_VIEW_JS and "Blocking questions" in OPEN_ITEMS_VIEW_JS and "Draft notes" in OPEN_ITEMS_VIEW_JS and "Open questions" in OPEN_ITEMS_VIEW_JS
+    # DEC-035 amendment (Paige, Nov 29): each kind of Review asks its own question above the decision buttons.
+    for question in ("Should this become part of Current State?", "Should State keep tracking this concern?",
+                     "Should Current State change?", "Should this be removed from Current State?",
+                     "Should State track this as an open Question?"):
+        assert question in OPEN_ITEMS_VIEW_JS, question
+    # DEC-035 amendment (Paige, Nov 30): the related-Question offer makes keeping it the main choice.
+    review_actions = (FRONTEND / "context-app-review-actions.js").read_text()
+    assert '<button class="btn primary" data-action="close-dialog">Yes, keep tracking</button><button class="btn secondary" data-action="stop-question"' in review_actions
+    # ... and Add Evidence states the authority rule where evidence goes in.
+    dialogs = (FRONTEND / "context-app-dialogs.js").read_text()
+    assert "Submitting does not change Current State.</strong> Any proposed change appears in Open Items for you to review." in dialogs
     assert ".open-items-reviews" in css and ".open-items-blockers" in css and ".open-items-drafts" in css and ".open-items-questions" in css
 
 
