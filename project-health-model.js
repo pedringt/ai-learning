@@ -30,6 +30,7 @@
       links:{
         live:'https://state.contextswitch.tech',
         vercel:'https://vercel.com/cairn10/state',
+        analytics:'https://cloud.umami.is',
         renderProduction:'https://dashboard.render.com/web/srv-dabogoajnfac73dp7h1g',
         neon:'https://console.neon.tech',
         quality:'https://www.contextswitch.tech/state-evals'
@@ -1788,6 +1789,7 @@
     const a=platform?.analytics;
     if(pending)return'Checking…';
     if(a?.available)return'Connected';
+    if(a?.configured===false&&a.reason==='Counted in Umami')return'In Umami (not read)';
     if(a?.configured&&[401,403].includes(Number(a.status)))return'Access denied';
     if(a?.configured&&Number(a.status)===404)return'Dataset unavailable';
     if(a?.configured&&analyticsNotEnabled(a))return'Not enabled';

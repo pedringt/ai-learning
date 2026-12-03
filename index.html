@@ -57,7 +57,7 @@
 .gloss-tooltip{position:absolute;z-index:200;max-width:280px;background:var(--ink);color:var(--bg,#fff);font-size:12.5px;line-height:1.45;padding:9px 12px;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.22);pointer-events:auto}
 
 </style>
-<script src="site-theme.js"></script><link href="site-shell.css" rel="stylesheet">
+<script src="site-theme.js"></script><script defer src="/site-analytics.js"></script><link href="site-shell.css" rel="stylesheet">
 <style id="v932-manager-readiness">
 
 /* Prevent short explanatory bands from inheriting oversized vertical space. */
@@ -343,36 +343,6 @@
 
 </style>
 <link href="site-components.css" rel="stylesheet"/>
-<!-- Vercel Web Analytics -->
-<script>
-  // Owner mode: use ?owner=true once to disable Vercel Analytics in this browser.
-  // Use ?owner=false to re-enable analytics for this browser.
-  (function () {
-    const params = new URLSearchParams(window.location.search);
-    const ownerParam = params.get('owner');
-
-    if (ownerParam === 'true') {
-      localStorage.setItem('paigeOwnerMode', 'true');
-    } else if (ownerParam === 'false') {
-      localStorage.removeItem('paigeOwnerMode');
-    }
-
-    if (ownerParam !== null) {
-      params.delete('owner');
-      const query = params.toString();
-      const cleanUrl = window.location.pathname + (query ? '?' + query : '') + window.location.hash;
-      window.history.replaceState({}, '', cleanUrl);
-    }
-
-    if (localStorage.getItem('paigeOwnerMode') !== 'true') {
-      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-      const analyticsScript = document.createElement('script');
-      analyticsScript.defer = true;
-      analyticsScript.src = '/_vercel/insights/script.js';
-      document.head.appendChild(analyticsScript);
-    }
-  })();
-</script>
 <style>
 .applied-major-grid,.applied-secondary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .applied-major-with-actions .applied-card-primary-link{color:inherit;text-decoration:none}.applied-major-with-actions .applied-card-primary-link::after{content:"";position:absolute;inset:0;z-index:1}.applied-major-with-actions:has(.applied-card-primary-link:focus-visible){outline:3px solid color-mix(in srgb,var(--purple) 55%,transparent);outline-offset:3px}.applied-major-with-actions .applied-card-primary-link:focus-visible{outline:none}.applied-major-with-actions .applied-card-actions{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:auto;padding-top:18px;position:relative;z-index:2}.applied-major-with-actions .applied-card-actions a{color:var(--purple);font-size:12px;font-weight:800;text-decoration:none}.applied-major-with-actions .applied-card-actions a:hover{text-decoration:underline}

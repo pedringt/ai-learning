@@ -7,6 +7,10 @@ const PROJECTS={
     // so the idle Neon "State" project is not monitored. The Render health checks below cover the service.
     databaseNote:'State stores its data in SQLite on its Render disk, not in Neon. The Render health checks cover the service.',
     aiTelemetry:{kind:'state',url:'https://state-api-6waw.onrender.com/api/admin/product-analytics'},
+    // Dec 3: State's page views moved from Vercel Web Analytics to Umami (docs/product/SITE_ANALYTICS.md). Umami's free
+    // Hobby plan has no API, so this card says where the numbers are instead of checking them.
+    analyticsProvider:'umami',
+    analyticsNote:'State\u2019s page views are counted in Umami, in the portfolio\u2019s site (tag \u201cstate\u201d). Umami\u2019s free plan has no API, so Project Health does not read it.',
     render:{
       production:'https://state-api-6waw.onrender.com/health',
       staging:'https://state-api-staging.onrender.com/health'
@@ -109,6 +113,7 @@ function analyticsSignal(currentPayload,recentResult){
 }
 
 async function vercelAnalytics(project){
+  if(project.analyticsProvider==='umami') return {configured:false,reason:'Counted in Umami',detail:project.analyticsNote};
   if(!project.vercelProjectId) return {configured:false,reason:'Not hosted on Vercel',detail:project.analyticsNote||null};
   const token=process.env.VERCEL_TOKEN;
   if(!token) return {configured:false,reason:'VERCEL_TOKEN not configured'};

@@ -685,7 +685,7 @@
       // Cowork, Oct 11: the public card shows whether analytics is connected and receiving data, not raw counts.
       const aSignal=analyticsSignal(a);
       const analyticsNotice=retainedNotice(data,['Analytics'],{hasData:!!a?.available,loadedAt:data.analyticsLoadedAt});
-      const analyticsUrl=p.links?.vercel?(p.links.vercel.replace(/\/$/,'')+'/analytics'):null;
+      const analyticsUrl=p.links?.analytics||(p.links?.vercel?(p.links.vercel.replace(/\/$/,'')+'/analytics'):null);
 
       const failedItems=[];
       const liveFailure=activityReviewItems(data).find(item=>!item.resolved);
@@ -917,7 +917,7 @@
     const a=platform?.analytics;
     const analyticsPanel=doc.getElementById('analyticsPanel');
     analyticsPanel.classList.remove('usage-hidden');
-    const analyticsUrl=p.links?.vercel?(p.links.vercel.replace(/\/$/,'')+'/analytics'):null;
+    const analyticsUrl=p.links?.analytics||(p.links?.vercel?(p.links.vercel.replace(/\/$/,'')+'/analytics'):null);
     if(pending.has('Analytics')){
       analyticsPanel.innerHTML='<div class="panel-title-row"><h3>Site analytics</h3></div><div class="empty" style="margin-top:12px">Loading site analytics…</div>';
     }else if(a?.available){
