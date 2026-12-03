@@ -62,7 +62,8 @@ const platformFetchTest=(async()=>{
     const handler=require('../api/project-health-platform.js');
     let body=null;
     const res={headers:{},setHeader(k,v){this.headers[k]=v;},status(code){this.code=code;return this;},json(payload){body=payload;return this;}};
-    await handler({method:'GET',query:{project:'state',signal:'analytics'}},res);
+    // Dec 3: State's page views moved to Umami, so the Vercel read is exercised on Tastemake.
+    await handler({method:'GET',query:{project:'tastemake',signal:'analytics'}},res);
     assert.strictEqual(res.code,200);
     const text=JSON.stringify(body);
     assert.doesNotMatch(text,/pageviews|visitors|"28"|:28\b|:19\b/,'no raw counts in the public JSON: '+text);
@@ -70,6 +71,13 @@ const platformFetchTest=(async()=>{
     assert.strictEqual(body.analytics.recent,true);
     assert.match(body.privacy.analytics_scope,/no page-view or visitor counts/);
     assert.ok(urls.every(url=>url.startsWith('https://api.vercel.com/v1/query/web-analytics/visits/count?')));
+    // State's card says where its numbers are (Umami, no API on the free plan) and makes no request.
+    const before=urls.length;let stateBody=null;
+    await handler({method:'GET',query:{project:'state',signal:'analytics'}},{headers:{},setHeader(){},status(){return this;},json(p){stateBody=p;return this;}});
+    assert.strictEqual(urls.length,before,'no analytics request for State');
+    assert.strictEqual(stateBody.analytics.configured,false);
+    assert.strictEqual(stateBody.analytics.reason,'Counted in Umami');
+    assert.match(stateBody.analytics.detail,/Umami/);
   }finally{
     global.fetch=originalFetch;
     if(originalToken==null)delete process.env.VERCEL_TOKEN;else process.env.VERCEL_TOKEN=originalToken;

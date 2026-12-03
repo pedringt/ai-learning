@@ -6,7 +6,7 @@
 <link rel="icon" href="favicon.svg">
 <title>Project Health Case Study · Context Switch</title>
 <meta name="description" content="How I built Project Health to help me decide what needs attention across releases, AI quality, incidents, and monitoring gaps.">
-<script src="site-theme.js"></script><link href="site-shell.css" rel="stylesheet"/>
+<script src="site-theme.js"></script><script defer src="/site-analytics.js"></script><link href="site-shell.css" rel="stylesheet"/>
 <link href="site-components.css" rel="stylesheet"/><link href="case-color.css" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box}
@@ -31,23 +31,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 .case-system-page .section>.grid2+p{margin-top:28px}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}.case-system-page .section>.grid2+p{margin-top:24px}.ph-changes{margin-top:22px}.case-system-page .case-meta{grid-template-columns:1fr}.ph-changes,.ph-changes tbody,.ph-changes tr,.ph-changes th,.ph-changes td{display:block;width:auto}.ph-changes thead{display:none}.ph-changes caption{display:block}.ph-changes td{padding-top:0;padding-bottom:10px}.ph-changes td[data-label]::before{content:attr(data-label) ": ";font-weight:700}}
 </style>
-<script>
-(function () {
-  const params = new URLSearchParams(window.location.search);
-  const ownerParam = params.get('owner');
-  if (ownerParam === 'true') localStorage.setItem('paigeOwnerMode','true');
-  else if (ownerParam === 'false') localStorage.removeItem('paigeOwnerMode');
-  if (ownerParam !== null) {
-    params.delete('owner');
-    const query=params.toString();
-    history.replaceState({},'',location.pathname+(query?'?'+query:'')+location.hash);
-  }
-  if (localStorage.getItem('paigeOwnerMode') !== 'true') {
-    window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};
-    const s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s);
-  }
-})();
-</script>
 <!-- social-preview:begin -->
 <meta content="website" property="og:type"/>
 <meta content="https://www.contextswitch.tech/project-health-case-study" property="og:url"/>

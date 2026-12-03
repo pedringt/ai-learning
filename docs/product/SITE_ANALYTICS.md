@@ -1,0 +1,74 @@
+# Site analytics (Umami)
+
+Decided Dec 3, 2026 (DEC-037). The portfolio (www.contextswitch.tech) and the State app (state.contextswitch.tech) count traffic with **Umami Cloud on the free Hobby plan**. Keeping it free mattered more than using the same tool as Please Rewind (PostHog). Vercel Web Analytics is no longer loaded anywhere in this repository.
+
+State's own first-party usage events (`context-analytics.js`, [ANALYTICS_FOUNDATION.md](ANALYTICS_FOUNDATION.md)) are separate and unchanged. Umami adds only page views on State. Do not duplicate State's usage events in Umami.
+
+This is portfolio and demo-visitor traffic. It is never customer adoption or production usage.
+
+## Questions it answers (Paige, Dec 3)
+
+1. Do case studies get read? `read_depth` on each page, plus Umami's own page flow (journeys) for "opened the next one".
+2. Does the portfolio lead to State? `state_demo_click`, and State page views tagged `state`.
+3. Do visitors reach out? `contact_click`.
+4. Which cheat sheets are used? Cheat-sheet page views (new: they were not counted before), `print`, and `outbound_click` for further-reading links.
+
+## Setup
+
+- One Umami website (the Hobby plan allows one): id `238c100f-0a08-472c-9eb3-22acc2c795fa`, the portfolio's existing site. State shares it. Every page view and event carries Umami's `tag`: `portfolio` or `state`. Filter on the tag (or on hostname) to separate them.
+- One loader, `site-analytics.js`. The portfolio serves it at `/site-analytics.js`. The State Vercel project serves only `implementation-context-prototype/`, so a byte-identical copy lives there. `state-site-analytics-tests.js` fails if the copies differ. **Edit both.**
+- Every portfolio page and cheat sheet has `<script defer src="/site-analytics.js"></script>`. The State app's `index.html` and `state-product-health.html` add it only on the production State host.
+
+## Free-plan limits (umami.is/pricing, Dec 3)
+
+| Limit | Value |
+|---|---|
+| Websites | 1 |
+| Events a month | 100,000. **Each page view is one event and each event property counts as one more.** |
+| Retention | 6 months |
+| API access | None on Hobby. So Project Health cannot read Umami. Its State card says the numbers are in Umami instead. |
+
+Keep event properties to one per event. Read depth sends up to 4 events (2 billable each) per page view, so watch the monthly count in Umami's dashboard if traffic grows.
+
+## Privacy rules (same as Please Rewind's)
+
+Nothing is loaded or sent when:
+
+- the page is not on `www.contextswitch.tech`, `contextswitch.tech` or `state.contextswitch.tech` (staging, previews, localhost and file:// never count);
+- the browser sends **Global Privacy Control** or **Do Not Track** (the loader checks both; Umami's own `data-do-not-track` covers DNT only);
+- this browser opted out: open any page once with `?nostats` (or the older `?owner=true`). `?stats` (or `?owner=false`) undoes it. The flag is `localStorage.paigeOwnerMode`, which State's first-party collector also honours. It is per site, so do it once on www.contextswitch.tech and once on state.contextswitch.tech, on each device.
+
+When it does send:
+
+| Sent | Never sent |
+|---|---|
+| Page path, title, screen size, language (Umami's defaults) | Cookies (Umami sets none) |
+| Query parameters `utm_source`, `utm_medium`, `utm_campaign`, `ref`, reduced to short lowercase tokens | Every other query parameter, and the `#hash` |
+| Referrer **origin** (e.g. `https://www.linkedin.com`) | Full referrer URLs |
+| Event names and one fixed-token property | Email addresses, link URLs, typed text, page content |
+
+`beforeSend` in `site-analytics.js` does the URL and referrer trimming. `state-site-analytics-tests.js` checks the host, GPC/DNT and opt-out rules, the trimming, and that no event carries an `@` or a URL.
+
+## Events (portfolio pages only)
+
+| Event | Property | When |
+|---|---|---|
+| `read_depth` | `depth`: 25 / 50 / 75 / 100 | the visitor scrolls that far down the page; each once per page view. A page too short to scroll sends none. |
+| `state_demo_click` | — | a link to state.contextswitch.tech is clicked |
+| `contact_click` | `type`: email / linkedin / github / resume | the mailto link, LinkedIn, a GitHub profile or repo link (not a link to a file in it), or `resume.pdf` |
+| `outbound_click` | `host` (e.g. `openai.com`) | any other link to another site, such as a cheat sheet's further reading. A GitHub link to a file is counted here as `github.com`. |
+| `print` | — | the browser is about to print (the Print / Save PDF button or Cmd-P) |
+
+Umami records the page URL with every event, so the page an event came from needs no property.
+
+## Reading it (suggested Umami views)
+
+- **Case study reading.** Events → `read_depth`, filter by page URL, break down by `depth`. Compare 75/100 counts with the page's views.
+- **Portfolio → State.** `state_demo_click` count by page; then State page views (filter tag `state`).
+- **Reach-outs.** `contact_click` by `type` and page.
+- **Cheat sheets.** Pages report filtered to `/cheat-sheets/`; `print` and `outbound_click` by page.
+- Traffic sources: Umami's referrer and UTM reports.
+
+## Checking it after a deploy
+
+Open a production page, open the network panel, and look for `cloud.umami.is/script.js` and a request to `api-gateway.umami.dev/api/send` (or `cloud.umami.is/api/send`). Then open it with `?nostats` and confirm neither loads. On staging, neither should ever load.

@@ -873,3 +873,26 @@ Unanalyzed notes can accumulate: with no key or no budget, every note is saved a
 
 **Revisit when**
 Unanalyzed notes pile up in practice, or the Add Evidence states from the V3.1 bundle (DEC-035, deferred) are designed.
+
+### DEC-037 — The portfolio and State count traffic with Umami's free plan, with Please Rewind's privacy rules
+
+**Status:** Decided (Paige, Dec 3)
+**Date:** 2026-12-03
+**Related:** docs/product/SITE_ANALYTICS.md, DATA_PRIVACY.md, ANALYTICS_FOUNDATION.md
+
+**Decision**
+- **Tool:** Umami Cloud, free Hobby plan. Keeping it free matters more than using the same tool as Please Rewind (PostHog).
+- **Questions:** whether case studies get read, whether the portfolio leads to State, whether visitors reach out, and which cheat sheets are used.
+- **State:** counted in the portfolio's Umami site (the free plan allows one website), tagged `state`. This replaces the earlier rule that State visits stay out of the portfolio's analytics; filter on the tag to separate them. State sends page views only; its first-party usage events are unchanged.
+- **Privacy:** Please Rewind's rules: production hosts only, Global Privacy Control and Do Not Track honoured, a `?nostats` opt-out, no content or typed text in events.
+- **Vercel Web Analytics removed** from the portfolio and from State. Umami is the only traffic tool. Umami's free plan has no API, so Project Health's State card says the numbers are in Umami instead of checking them.
+
+**Why**
+The portfolio counted page views only, the cheat sheets weren't counted at all, and State had no traffic data. Three pages were counted by two tools.
+
+**Risk**
+The 100K-events-a-month cap counts each event property as an event. Ad blockers block cloud.umami.is, so numbers are a floor. Project Health no longer shows whether State is receiving page views.
+
+**Revisit when**
+Monthly events approach the cap, or a paid plan (API access) becomes worth it.
+

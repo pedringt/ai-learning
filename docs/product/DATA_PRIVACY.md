@@ -135,6 +135,15 @@ A PR should explicitly call out data/privacy impact when it:
 Update `RISKS.md` and this file when those changes are material.
 
 
+## Site traffic analytics (Umami)
+
+Since Dec 3 (DEC-037) the portfolio and the State app count page views and a few click events with Umami Cloud (free plan), replacing Vercel Web Analytics. [SITE_ANALYTICS.md](SITE_ANALYTICS.md) is the full reference. In short:
+
+- Production hosts only. Nothing loads on staging, previews or localhost, when the browser sends Global Privacy Control or Do Not Track, or after `?nostats`.
+- Umami sets no cookies. URLs lose every query parameter except `utm_*` and `ref` (reduced to short tokens) and the hash. Referrers are cut to their origin.
+- Events are fixed names with one fixed-token property: never link URLs, email addresses, typed text or page content. State pages send page views only; State's own usage events stay first-party.
+- Data is held by Umami (a third party) for 6 months.
+
 ## Project Health privacy boundary
 
 Project Health is a portfolio-operations surface across State, Tastemake, and NARC. It may read deployment, infrastructure, database-project metadata, aggregate site analytics, and controlled quality results from external providers.
@@ -145,6 +154,7 @@ Allowed Project Health data is intentionally narrow:
 - Render service reachability, build identifier, and bounded response latency;
 - Neon project/branch health metadata such as project name, region, branch count, and primary-branch state;
 - whether Vercel Web Analytics is connected and receiving page views (30 days) and whether any arrived in the last 7 days, as booleans; the server reads aggregate counts but does not return them (Oct 11);
+- for State, since Dec 3 (DEC-037): no analytics read. State's page views are in Umami, whose free plan has no API, so the card says where they are;
 - the same content-free controlled eval aggregates already allowed above.
 
 Project Health must not expose provider API keys, database connection strings, raw logs, visitor identities, request bodies, State project content, model prompts/responses, or detailed traces merely to make the dashboard richer. Provider credentials stay server-side in environment variables. Missing provider credentials or telemetry are shown as "not connected" rather than inferred.
