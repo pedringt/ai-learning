@@ -51,34 +51,6 @@
         quality:'https://github.com/pedringt/tastemake/actions/workflows/test.yml'
       }
     },
-    {
-      id:'narc',name:'NARC',stageLabel:'In progress',noRuntimeAi:true,description:'Workplace-surveillance satire game with branching consequences.',repo:'pedringt/narc',branch:'main',
-      focus:'Make the first playthrough feel like a coherent workplace simulation rather than a stack of mechanics.',
-      evidence:['First-run playtest','Branch consistency','Confusing choices','Replayable endings'],
-      nextDecision:'Decide whether the first-play flow is clear enough before adding more branches and mechanics.',
-      nextReview:'After the full first-run playtest.',
-      owner:'Product',
-      qualityLabel:'Game Quality',
-      links:{
-        live:'https://narc-opal.vercel.app',
-        vercel:'https://vercel.com/cairn10/narc',
-        quality:'https://github.com/pedringt/narc/actions/workflows/quality-checks.yml'
-      }
-    },
-    {
-      id:'authority-lab',name:'Authority Lab',stageLabel:'v1 released',noRuntimeAi:true,unmeasuredQuality:['the full lifecycle walkthrough'],description:'Prototype for deciding what an AI capability is allowed to do, based on evidence.',repo:'pedringt/authority-lab',branch:'main',
-      focus:'Show authority as explicit, evidence-earned, conditional, reversible, and authorized by a named person.',
-      evidence:['Lifecycle walkthrough','Authority decisions','Record history','Reversibility'],
-      nextDecision:'Walk the v1 flows, then decide whether the Refund recommendation walkthrough is clear enough to add a second capability.',
-      nextReview:'After the next full lifecycle walkthrough.',
-      owner:'Product',
-      qualityLabel:'Prototype Quality',
-      links:{
-        live:'https://authority-lab.vercel.app',
-        vercel:'https://vercel.com/cairn10/authority-lab',
-        quality:'https://github.com/pedringt/authority-lab/actions/workflows/test.yml'
-      }
-    },
     // Added Nov 28; updated Nov 30 after two days of launches, and Dec 4 after the Dec 1–4 releases. Hosted on
     // Cloudflare, not Vercel (host), so Project Health has no deploy, analytics or quality connection for it yet.
     // Facts are as of Dec 4, 2026, from the please-rewind repo docs, the live site and Paige; Paige approved this wording.
@@ -120,6 +92,34 @@
       },
       links:{
         live:'https://pleaserewindgame.com'
+      }
+    },
+    {
+      id:'narc',name:'NARC',stageLabel:'In progress',noRuntimeAi:true,description:'Workplace-surveillance satire game with branching consequences.',repo:'pedringt/narc',branch:'main',
+      focus:'Make the first playthrough feel like a coherent workplace simulation rather than a stack of mechanics.',
+      evidence:['First-run playtest','Branch consistency','Confusing choices','Replayable endings'],
+      nextDecision:'Decide whether the first-play flow is clear enough before adding more branches and mechanics.',
+      nextReview:'After the full first-run playtest.',
+      owner:'Product',
+      qualityLabel:'Game Quality',
+      links:{
+        live:'https://narc-opal.vercel.app',
+        vercel:'https://vercel.com/cairn10/narc',
+        quality:'https://github.com/pedringt/narc/actions/workflows/quality-checks.yml'
+      }
+    },
+    {
+      id:'authority-lab',name:'Authority Lab',stageLabel:'v1 released',noRuntimeAi:true,unmeasuredQuality:['the full lifecycle walkthrough'],description:'Prototype for deciding what an AI capability is allowed to do, based on evidence.',repo:'pedringt/authority-lab',branch:'main',
+      focus:'Show authority as explicit, evidence-earned, conditional, reversible, and authorized by a named person.',
+      evidence:['Lifecycle walkthrough','Authority decisions','Record history','Reversibility'],
+      nextDecision:'Walk the v1 flows, then decide whether the Refund recommendation walkthrough is clear enough to add a second capability.',
+      nextReview:'After the next full lifecycle walkthrough.',
+      owner:'Product',
+      qualityLabel:'Prototype Quality',
+      links:{
+        live:'https://authority-lab.vercel.app',
+        vercel:'https://vercel.com/cairn10/authority-lab',
+        quality:'https://github.com/pedringt/authority-lab/actions/workflows/test.yml'
       }
     }
   ];

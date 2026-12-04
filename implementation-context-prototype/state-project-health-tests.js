@@ -4,12 +4,12 @@ const fs=require('fs');
 const H=require('../project-health.js');
 const RUN_API=require('../api/project-health-run.js')._test;
 
-assert.deepStrictEqual(H.PROJECTS.map(p=>p.id),['state','tastemake','narc','authority-lab','please-rewind']);
-assert.strictEqual(H.PROJECTS[3].stageLabel,'v1 released');
-assert.ok(H.PROJECTS[3].noRuntimeAi);
+assert.deepStrictEqual(H.PROJECTS.map(p=>p.id),['state','tastemake','please-rewind','narc','authority-lab']);
+assert.strictEqual(H.PROJECTS.find(p=>p.id==='authority-lab').stageLabel,'v1 released');
+assert.ok(H.PROJECTS.find(p=>p.id==='authority-lab').noRuntimeAi);
 // Please Rewind (Nov 28): live, no runtime AI, Cloudflare-hosted, no quality or run-workflow connection yet.
 {
-  const pr=H.PROJECTS[4];
+  const pr=H.PROJECTS.find(p=>p.id==='please-rewind');
   assert.strictEqual(pr.stageLabel,'Live');
   assert.ok(pr.noRuntimeAi&&pr.noQualitySource&&pr.noRunWorkflow);
   assert.strictEqual(pr.host,'cloudflare');
@@ -50,7 +50,7 @@ assert.ok(H.PROJECTS[3].noRuntimeAi);
   assert.match(M.healthySummary(on).headline,/Only code changes on GitHub are connected/);
   assert.doesNotMatch(M.cardMarkup(on,false),/No delivery or runtime problems/);
   // Other no-quality-source projects keep their label.
-  const al={...off,project:{...H.PROJECTS[3],noQualitySource:true},delivery};
+  const al={...off,project:{...H.PROJECTS.find(p=>p.id==='authority-lab'),noQualitySource:true},delivery};
   assert.strictEqual(M.projectStatus(al).label,'Healthy \u00b7 quality not measured');
 }
 assert.strictEqual(H.pageEnvironment({location:{hostname:'ai-learning-git-staging-cairn10.vercel.app',search:''}}),'staging');
@@ -489,7 +489,7 @@ assert.ok(blank.pending instanceof Set);
 assert.strictEqual(blank.pending.size,0);
 assert.deepStrictEqual(blank.errors,[]);
 assert.strictEqual(blank.fresh,false);
-const narcBlank=H.emptyProjectData(H.PROJECTS[2]);
+const narcBlank=H.emptyProjectData(H.PROJECTS.find(p=>p.id==='narc'));
 assert.strictEqual(H.projectStatus({...narcBlank,delivery:{vercel:{kind:'good'}},externalQuality:narcQuality,fresh:true}).label,'Watch');
 
 const pendingOnly=H.emptyProjectData(H.PROJECTS[0]);
@@ -739,11 +739,11 @@ assert.doesNotMatch(healthHtml,/id="investigationDemo"/);
 assert.match(H.PROJECTS[0].focus,/without giving AI authority/);
 assert.ok(H.PROJECTS[1].evidence.includes('Recommendation breadth'));
 assert.match(H.PROJECTS[1].nextDecision,/canonical store/);
-assert.match(H.PROJECTS[2].nextDecision,/first-play flow/);
+assert.match(H.PROJECTS.find(p=>p.id==='narc').nextDecision,/first-play flow/);
 assert.match(H.PROJECTS[0].description,/Human-reviewed project truth system/);
 assert.strictEqual(H.PROJECTS[0].qualityLabel,'AI Evals');
 assert.strictEqual(H.PROJECTS[1].qualityLabel,'Recommendation Quality');
-assert.strictEqual(H.PROJECTS[2].qualityLabel,'Game Quality');
+assert.strictEqual(H.PROJECTS.find(p=>p.id==='narc').qualityLabel,'Game Quality');
 assert.match(H.PROJECTS[0].links.vercel,/vercel\.com/);
 assert.match(H.PROJECTS[0].links.renderProduction,/dashboard\.render\.com/);
 assert.match(H.PROJECTS[0].links.neon,/neon\.tech/);
@@ -779,7 +779,7 @@ assert.strictEqual(handoff.handoff,true);
 assert.match(handoff.handoffText,/State project handoff/);
 assert.match(handoff.handoffText,/Next decision/);
 assert.match(handoff.handoffText,/No immediate product decision|Rerun the AI evals|Run the controlled AI evals to get a quality result|Review the failed high-severity scenarios/);
-const narcWithNoAi={...H.emptyProjectData(H.PROJECTS[2]),fresh:true,platform:{analytics:{configured:true,available:true},aiTelemetry:{configured:false,not_applicable:true}}};
+const narcWithNoAi={...H.emptyProjectData(H.PROJECTS.find(p=>p.id==='narc')),fresh:true,platform:{analytics:{configured:true,available:true},aiTelemetry:{configured:false,not_applicable:true}}};
 assert.ok(!H.setupGaps(narcWithNoAi).some(item=>/^AI /.test(item.label)));
 
 
