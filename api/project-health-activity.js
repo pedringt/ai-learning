@@ -13,9 +13,15 @@ const PROJECTS={
   tastemake:{vercelProjectId:'prj_UWguNtKhGJkLr0X3jswk2rgBKLGu',slug:'tastemake'},
   narc:{vercelProjectId:'prj_SKJS8qSkSAiceK5qZ4GkcZEbI41H',slug:'narc'},
   'authority-lab':{vercelProjectId:'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69',slug:'authority-lab'},
-  // Hosted on Cloudflare: no Vercel project, and Project Health has no Cloudflare connection yet.
-  'please-rewind':{host:'cloudflare',slug:'please-rewind'}
+  // Hosted on Cloudflare Workers (script "please-rewind"). Deploys are read with a read-only Cloudflare API token
+  // (Workers Scripts: Read) once CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are set in Vercel; until then
+  // the signal reports "not configured".
+  'please-rewind':{host:'cloudflare',slug:'please-rewind',cloudflareScript:'please-rewind'}
 };
+// Cloudflare keeps no runtime log history Project Health can read, and a failed `wrangler deploy` never reaches
+// Cloudflare, so only successful deploys are listed.
+const CLOUDFLARE_RUNTIME_NOTE='Not monitored: Project Health reads Cloudflare deploys only, not Worker logs or errors.';
+const CLOUDFLARE_FAILURES_NOTE='Cloudflare records successful deploys only; a deploy that fails before upload leaves no record.';
 
 async function timedJson(url,options={}){
   const controller=new AbortController();
@@ -82,8 +88,58 @@ function summarizeDeployments(items){
   };
 }
 
+// Dec 4: Cloudflare's Workers deployments list, reduced to the same shape as the Vercel summary. Only times, ids and
+// the deploy source are kept; author emails and annotations are dropped here and never leave this function.
+function summarizeCloudflareDeployments(items,since){
+  const deployments=(Array.isArray(items)?items:[])
+    .map(item=>({id:String(item?.id||''),created:Date.parse(item?.created_on||'')||0,source:String(item?.source||'').slice(0,40)}))
+    .filter(item=>item.created&&item.created>=since)
+    .sort((a,b)=>b.created-a.created);
+  const latest=deployments[0]||null;
+  return {
+    total:deployments.length,
+    failed:0,
+    skipped:0,
+    ready:deployments.length,
+    recent_failures:[],
+    latest_state:latest?'READY':null,
+    latest_at:latest?latest.created:null,
+    latest_source:latest?latest.source||null:null,
+    failures_note:CLOUDFLARE_FAILURES_NOTE
+  };
+}
+
+async function loadCloudflareActivity(project){
+  const token=process.env.CLOUDFLARE_API_TOKEN,account=process.env.CLOUDFLARE_ACCOUNT_ID;
+  if(!token||!account)return {configured:false,host:'cloudflare',reason:'Cloudflare deploys not configured (CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID)'};
+  const url='https://api.cloudflare.com/client/v4/accounts/'+encodeURIComponent(account)+'/workers/scripts/'+encodeURIComponent(project.cloudflareScript)+'/deployments';
+  const result=await timedJson(url,{headers:{Authorization:'Bearer '+token,Accept:'application/json'},timeoutMs:DEPLOYMENTS_TIMEOUT_MS});
+  if(!result.ok||result.payload?.success===false){
+    const message=Array.isArray(result.payload?.errors)&&result.payload.errors[0]?.message;
+    return {configured:true,host:'cloudflare',available:false,status:result.status,error:safeText(result.error||message||'Cloudflare deployments unavailable',180)};
+  }
+  const since=Date.now()-LOOKBACK_DAYS*24*60*60*1000;
+  // The newest deploy is kept even when it is older than the lookback, so a quiet week still shows what is live.
+  const all=result.payload?.result?.deployments;
+  const summary=summarizeCloudflareDeployments(all,since);
+  if(!summary.latest_at){
+    const newest=summarizeCloudflareDeployments(all,0);
+    summary.latest_state=newest.latest_state;summary.latest_at=newest.latest_at;summary.latest_source=newest.latest_source;
+  }
+  return {
+    configured:true,
+    host:'cloudflare',
+    available:true,
+    lookback_days:LOOKBACK_DAYS,
+    deployments:summary,
+    runtime:{available:false,coverage:'not_monitored',status:null,error:null,note:CLOUDFLARE_RUNTIME_NOTE,issues:[]},
+    observed_at:new Date().toISOString()
+  };
+}
+
 async function loadActivity(project){
-  if(!project.vercelProjectId)return {configured:false,reason:'Hosted on Cloudflare; deploy activity is not connected to Project Health.'};
+  if(project.host==='cloudflare')return loadCloudflareActivity(project);
+  if(!project.vercelProjectId)return {configured:false,reason:'No deploy activity source for this project.'};
   const token=process.env.VERCEL_TOKEN;
   if(!token)return {configured:false,reason:'VERCEL_TOKEN not configured'};
   const headers={Authorization:'Bearer '+token,Accept:'application/json'};
@@ -138,9 +194,9 @@ module.exports=async function handler(req,res){
     activity,
     privacy:{
       content_included:false,
-      runtime_scope:'not monitored (no runtime log history on this Vercel plan)'
+      runtime_scope:project.host==='cloudflare'?'not monitored (Cloudflare deploys only)':'not monitored (no runtime log history on this Vercel plan)'
     }
   });
 };
 
-module.exports._test={PROJECTS,loadActivity,DEPLOYMENTS_TIMEOUT_MS,RUNTIME_NOT_MONITORED_NOTE,safeText,isIgnoredBuildSkip,summarizeDeployments};
+module.exports._test={PROJECTS,loadActivity,loadCloudflareActivity,summarizeCloudflareDeployments,CLOUDFLARE_RUNTIME_NOTE,DEPLOYMENTS_TIMEOUT_MS,RUNTIME_NOT_MONITORED_NOTE,safeText,isIgnoredBuildSkip,summarizeDeployments};

@@ -16,9 +16,10 @@ const noVercelTest=async()=>{
   let fetched=0;global.fetch=async()=>{fetched++;throw new Error('no network in tests');};
   process.env.VERCEL_TOKEN='test-token';
   try{
-    const analytics=await platform.vercelAnalytics(platform.PROJECTS['please-rewind']);
+    // Dec 4: Please Rewind's analytics come from PostHog; with no key set, nothing is fetched.
+    const analytics=await platform.siteAnalytics(platform.PROJECTS['please-rewind']);
     assert.strictEqual(analytics.configured,false);
-    assert.match(analytics.detail,/PostHog and Cloudflare Web Analytics/);
+    assert.match(analytics.detail,/PostHog/);
     const activityApi=require('../api/project-health-activity.js')._test;
     const activity=await activityApi.loadActivity(activityApi.PROJECTS['please-rewind']);
     assert.strictEqual(activity.configured,false);

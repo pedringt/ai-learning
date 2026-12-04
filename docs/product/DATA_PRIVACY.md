@@ -146,7 +146,7 @@ Since Dec 3 (DEC-037) the portfolio and the State app count page views and a few
 
 ## Project Health privacy boundary
 
-Project Health is a portfolio-operations surface across State, Tastemake, and NARC. It may read deployment, infrastructure, database-project metadata, aggregate site analytics, and controlled quality results from external providers.
+Project Health is a portfolio-operations surface across State, Tastemake, NARC, Authority Lab and Please Rewind. It may read deployment, infrastructure, database-project metadata, aggregate site analytics, and controlled quality results from external providers.
 
 Allowed Project Health data is intentionally narrow:
 
@@ -155,6 +155,7 @@ Allowed Project Health data is intentionally narrow:
 - Neon project/branch health metadata such as project name, region, branch count, and primary-branch state;
 - whether Vercel Web Analytics is connected and receiving page views (30 days) and whether any arrived in the last 7 days, as booleans; the server reads aggregate counts but does not return them (Oct 11);
 - for State, since Dec 3 (DEC-037): no analytics read. State's page views are in Umami, whose free plan has no API, so the card says where they are;
+- for Please Rewind, built Dec 4 and active only once Paige sets the keys in Vercel: (a) the Cloudflare Workers deployment list for the `please-rewind` script, read with a read-only `CLOUDFLARE_API_TOKEN` (Workers Scripts: Read) and `CLOUDFLARE_ACCOUNT_ID`, reduced to deploy times, ids and source (author emails and annotations are dropped on the server); (b) whether PostHog is receiving `site_opened` events (30 days) and whether any arrived in the last 7 days, as booleans, read with a read-only personal API key scoped to the game's PostHog project (`PROJECT_HEALTH_POSTHOG_KEY_PLEASE_REWIND`). The query returns two aggregate counts that never leave the server, the same rule as Vercel above. No player-level rows, properties or identifiers are read. Cloudflare Web Analytics is not read;
 - the same content-free controlled eval aggregates already allowed above.
 
 Project Health must not expose provider API keys, database connection strings, raw logs, visitor identities, request bodies, State project content, model prompts/responses, or detailed traces merely to make the dashboard richer. Provider credentials stay server-side in environment variables. Missing provider credentials or telemetry are shown as "not connected" rather than inferred.
