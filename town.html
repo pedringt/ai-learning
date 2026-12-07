@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Context Switch Town — Prototype</title>
+<title>Context Switch Town</title>
 <link href="favicon.svg" rel="icon"/>
 <meta name="robots" content="noindex">
-<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around. A prototype view of Context Switch." name="description"/>
+<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around." name="description"/>
 <meta content="website" property="og:type"/>
 <meta content="https://www.contextswitch.tech/town" property="og:url"/>
-<meta content="Context Switch Town — Prototype" property="og:title"/>
-<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around. A prototype view of Context Switch." property="og:description"/>
+<meta content="Context Switch Town" property="og:title"/>
+<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around." property="og:description"/>
 <meta content="https://www.contextswitch.tech/assets/social/index.png?v=3" property="og:image"/>
 <meta content="2400" property="og:image:width"/>
 <meta content="1260" property="og:image:height"/>
-<meta content="Context Switch Town — Prototype" property="og:image:alt"/>
+<meta content="Context Switch Town" property="og:image:alt"/>
 <meta content="summary_large_image" name="twitter:card"/>
 <script defer src="/site-analytics.js"></script>
 <style>
@@ -57,13 +57,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:640px){#brand small{display:none}}
 </style>
 <div id="top">
-  <div id="brand" class="chip">Context Switch <small>Town prototype</small></div>
+  <div id="brand" class="chip">Context Switch</div>
   <div id="right">
     <button id="skillBtn" class="chip" type="button">Skills</button>
     <button id="dirBtn" class="chip" type="button">Directory</button>
     <div id="views" class="chip" role="group" aria-label="Choose a view">
       <span aria-current="true">Town</span>
-      <a id="classic" href="/">Classic ↗</a>
+      <a id="classic" href="/">Classic</a>
     </div>
   </div>
 </div>
@@ -119,9 +119,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sheet ul{margin:0;padding:0 0 0 18px}
 #sheet li{padding:2px 0;font-size:14px}
 #sheet li span{color:var(--muted)}
-#sheet .dots{display:inline-flex;gap:3px;margin-left:8px;vertical-align:middle}
-#sheet .dots i{width:14px;height:7px;border-radius:4px;background:var(--accent);display:block}
 #sheet ol{margin:0;padding:0;list-style:none}
+#sheet .dir h3{font-size:12px;margin:20px 0 0;padding-bottom:6px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:600;border-bottom:1px solid var(--line)}
+#sheet .dir .drow{padding:12px 0;border-bottom:1px solid var(--line)}
+#sheet .dir .dhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#sheet .dir .dhead strong{font-size:16px}
+#sheet .dir .drow p{margin:2px 0 8px;color:var(--muted);font-size:13px}
+#sheet .dir .dpills{display:flex;flex-wrap:wrap;gap:6px}
+#sheet .dir>.dpills{padding-top:10px}
+#sheet .dir .dpill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;text-decoration:none}
+#sheet .dir .dpill:hover{border-color:var(--ink)}
+#sheet .dir .dwalk{background:none;border:0;padding:2px 0;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+#sheet .dir .dwalk:hover{color:var(--ink)}
+#sheet .dir details{border-bottom:1px solid var(--line)}
+#sheet .dir summary{display:flex;justify-content:space-between;align-items:center;padding:12px 0;cursor:pointer;list-style:none}
+#sheet .dir summary::-webkit-details-marker{display:none}
+#sheet .dir summary strong{font-size:15px}
+#sheet .dir .dcount{font-size:12px;color:var(--muted)}
+#sheet .dir .dcount::after{content:' ▾'}
+#sheet .dir details[open] .dcount::after{content:' ▴'}
+#sheet .dir details>.dwalk{margin:-4px 0 4px}
+#sheet .dir details h4{margin:10px 0 2px;font-size:12px;color:var(--muted);font-weight:600}
+#sheet .dir details ul{list-style:none;margin:0 0 10px;padding:0}
+#sheet .dir details li{padding:5px 0;font-size:14px}
+#sheet .dir details li a{font-weight:600;text-decoration:none}
+#sheet .dir details li a:hover{text-decoration:underline}
+#sheet .dir details li span{display:block;font-size:12px;color:var(--muted)}
 #sheet ol li{padding:8px 0 8px 14px;border-left:3px solid var(--accent);margin-left:4px}
 #sheet ol li b{display:block}
 #close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:18px;line-height:1}
@@ -141,12 +164,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 <div id="intro" role="dialog" aria-labelledby="introTitle">
   <div>
-    <div class="kind">Prototype</div>
-    <h1 id="introTitle">Welcome to Context Switch town</h1>
-    <p>Paige Edrington's portfolio as a place you can walk around. Buildings with an orange tag are the main stops. Prefer a normal website? That is one click away at any time.</p>
+    <h1 id="introTitle">Welcome to Context Switch</h1>
+    <p>Hi, I'm Paige. I build and test AI products, with more than eight years in software QA and project management behind me. Wander around to see my work, starting with the buildings with orange tags. If you'd rather just read, the classic site has everything too.</p>
     <div class="row">
       <button id="go" class="pill" type="button">Explore the town</button>
-      <a class="pill alt" href="/">Classic site ↗</a>
+      <a class="pill alt" href="/">Classic site</a>
     </div>
   </div>
 </div>
@@ -223,8 +245,8 @@ var places=[
  {id:'post',name:'Post Office',kind:'Contact',inside:true,rf:'flat',x:27,z:14,w:9,d:7,h:5,color:0xd98c5f,roof:0x7a3f25,classic:SITE,
   blurb:'Get in touch, or take a résumé with you.',note:'paige.edrington@gmail.com',
   actions:[['Résumé (PDF)',SITE+'resume.pdf'],['LinkedIn','https://www.linkedin.com/in/paige-edrington-38214722']]},
- {id:'arcade',fun:true,name:'Arcade',kind:'Just for fun',rf:'flat',wall:'stucco',x:38,z:-13,w:8,d:7,h:4,color:0x8d7bd6,roof:0x4a3f8a,classic:SITE,
-  blurb:'Home of Please Rewind, a daily movie puzzle game set in an independent video store.',
+ {id:'arcade',name:'Arcade',kind:'Side project',rf:'flat',wall:'stucco',x:38,z:-13,w:8,d:7,h:4,color:0x8d7bd6,roof:0x4a3f8a,classic:SITE,
+  blurb:'Please Rewind is a daily movie puzzle game set in an independent video store. I designed and built it, and it\'s live now with a new puzzle every day.',
   actions:[["Play today's puzzle",'https://pleaserewindgame.com/']]},
  {id:'park',fun:true,name:'Fountain Park',kind:'Just for fun',x:-44,z:13,w:5.4,d:5.4,h:0,classic:SITE,
   blurb:'Nothing to read here. Take a breath.'}
@@ -240,27 +262,37 @@ function link(text,url,cls){var a=el('a',text,cls);a.href=url;if(newTab(url)){a.
 function arrow(text,url){return newTab(url)?text+' ↗':text}
 var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCard=$('itemCard'),classic=$('classic'),hintEl=$('hint');
 if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn, pinch to zoom.';
-var HINT=hintEl.textContent,sheetOpen=false,lastFocus=null,walkToPlace=function(){};
+var TOWN3D=false,HINT=hintEl.textContent,sheetOpen=false,lastFocus=null,walkToPlace=function(){};
 
+// Directory (redesigned Dec 6 with Paige): grouped into projects, writing and about; links as small buttons;
+// the long lists fold. It is also the whole town when 3D is unavailable, so "Walk there" only shows when it can work.
+function short(t){return t.replace(/^Read the case study$/,'Case study').replace(/^Try the live tool$/,'Live tool').replace(/^Open the dashboard$/,'Dashboard')}
+function pills(list){var d=el('div',null,'dpills');list.forEach(function(a){d.appendChild(link(arrow(a[0],a[1]),a[1],'dpill'))});return d}
+function walkBtn(p){if(!TOWN3D)return null;var b=el('button','Walk there','dwalk');b.type='button';b.setAttribute('aria-label','Walk to '+p.name);
+  b.addEventListener('click',function(){closeSheet();walkToPlace(p)});return b}
+function fold(p,title){
+  var d=el('details',null,'dfold'),sm=el('summary');sm.appendChild(el('strong',title));sm.appendChild(el('span',p.items.length+'','dcount'));d.appendChild(sm);
+  var w=walkBtn(p);if(w)d.appendChild(w);
+  var grp=null,ul=null,mixed=p.items.some(function(o){return o[2]!==p.items[0][2]});
+  p.items.forEach(function(it){if(mixed&&it[2]!==grp){grp=it[2];d.appendChild(el('h4',grp));ul=null}
+    if(!ul){ul=el('ul');d.appendChild(ul)}var li=el('li');li.appendChild(link(arrow(it[0],it[1]),it[1]));if(it[3])li.appendChild(el('span',it[3]));ul.appendChild(li)});
+  return d}
 function openDirectory(){
   sheetBody.textContent='';
-  sheetBody.appendChild(el('div','Skip the walk','kind'));
   var h=el('h2','Directory');h.id='sheetTitle';sheetBody.appendChild(h);
-  sheetBody.appendChild(el('p','Every place in town and every link inside it.'));
-  [['Main stops',false],['Just for fun',true]].forEach(function(grp){
-    sheetBody.appendChild(el('h3',grp[0]));
-    places.forEach(function(p){
-      if(!!p.fun!==grp[1])return;
-      var sec=el('section'),h4=el('h4',p.name),b=el('button','Walk there','chip');b.type='button';
-      b.addEventListener('click',function(){closeSheet();walkToPlace(p)});h4.appendChild(b);sec.appendChild(h4);
-      sec.appendChild(el('p',p.blurb));
-      var all=p.actions.filter(function(a){return a[1]!=='#skills'}).map(function(a){return [a[0],a[1]]}).concat(p.items.map(function(i){return [i[0],i[1],i[3]]}));
-      if(p.note)all.push([p.note,'mailto:'+p.note]);
-      if(all.length){var ul=el('ul');all.forEach(function(l){var li=el('li');
-        li.appendChild(l[1]?link(l[0],l[1]):el('strong',l[0]));if(l[2])li.appendChild(el('span',' · '+l[2]));ul.appendChild(li)});sec.appendChild(ul)}
-      sheetBody.appendChild(sec);
-    });
-  });
+  sheetBody.appendChild(el('p','Everything in town, without the walk.'));
+  var P=function(id){return places.filter(function(p){return p.id===id})[0]},box=el('div',null,'dir');
+  box.appendChild(el('h3','Projects'));
+  ['state','taste','health','arcade'].forEach(function(id){var p=P(id),row=el('div',null,'drow'),hd=el('div',null,'dhead');
+    hd.appendChild(el('strong',p.name));var w=walkBtn(p);if(w)hd.appendChild(w);row.appendChild(hd);
+    row.appendChild(el('p',p.blurb));row.appendChild(pills(p.actions.map(function(a){return [short(a[0]),a[1]]})));box.appendChild(row)});
+  box.appendChild(el('h3','Writing'));
+  box.appendChild(fold(P('cases'),'Case studies'));
+  box.appendChild(fold(P('library'),'Library: guides and cheat sheets'));
+  box.appendChild(el('h3','About Paige'));
+  var post=P('post');
+  box.appendChild(pills([['About',SITE],['Experience',SITE+'#experience']].concat(post.actions.map(function(a){return [a[0].replace(' (PDF)',''),a[1]]})).concat([['Email','mailto:'+post.note]])));
+  sheetBody.appendChild(box);
   lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;$('close').focus();
 }
 var CAREER=[['Applied-AI product work','Independent, now. Built State, Tastemake and Project Health.'],['Project manager','Synapse Studios, 2016 to 2022. Several client teams at once.'],['QA analyst','Synapse Studios, from 2013.']];
@@ -271,13 +303,11 @@ var SKILLS=[
  ['AI governance and risk',[['Evaluating a Legal AI Opportunity',SITE+'legal-ai-governance.html'],['AI Governance Handbook',SITE+'ai-governance-handbook.html'],['AI governance, safety and privacy',CS+'AI_Governance_Risk_PM_Cheat_Sheet.html']]],
  ['Customer support and debugging',[['AI Support Workflow Exercise',SITE+'meridian.html'],['Debugging Claude-based agents',CS+'AI_Customer_Success_Guide_to_Debugging_Claude_Agents.html']]]];
 function openSkills(){
-  sheetBody.textContent='';sheetBody.appendChild(el('div','Draft for review','kind'));
+  sheetBody.textContent='';
   var h=el('h2','Skills and career');h.id='sheetTitle';sheetBody.appendChild(h);
-  sheetBody.appendChild(el('p','Each skill is backed by work you can open. The bars count linked pieces, not a self-rating.'));
   sheetBody.appendChild(el('h3','Career track'));var ol=el('ol');CAREER.forEach(function(c){var li=el('li');li.appendChild(el('b',c[0]));li.appendChild(el('span',c[1]));ol.appendChild(li)});sheetBody.appendChild(ol);
   sheetBody.appendChild(el('h3','Skills'));
-  SKILLS.forEach(function(s){var sec=el('section'),h4=el('h4',s[0]),d=el('span',null,'dots');s[1].forEach(function(){d.appendChild(el('i'))});
-    var wrap=el('span');wrap.appendChild(d);h4.appendChild(wrap);sec.appendChild(h4);var ul=el('ul');s[1].forEach(function(l){var li=el('li');li.appendChild(link(l[0],l[1]));ul.appendChild(li)});sec.appendChild(ul);sheetBody.appendChild(sec)});
+  SKILLS.forEach(function(s){var sec=el('section'),h4=el('h4',s[0]);sec.appendChild(h4);var ul=el('ul');s[1].forEach(function(l){var li=el('li');li.appendChild(link(l[0],l[1]));ul.appendChild(li)});sec.appendChild(ul);sheetBody.appendChild(sec)});
   lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;$('close').focus();
 }
 function closeSheet(){sheet.classList.remove('open');sheetOpen=false;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
@@ -306,6 +336,7 @@ var canvas=$('scene'),renderer=null;
 try{if(typeof THREE!=='undefined')renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true})}catch(e){renderer=null}
 if(!renderer){canvas.style.display='none';$('mini').style.display='none';$('intro').style.display='none';
   hintEl.textContent='3D is not available on this device, so here is the directory instead.';openDirectory();return}
+TOWN3D=true;
 var dark=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches;
 var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 var small=Math.min(window.innerWidth,window.innerHeight)<640;
@@ -1102,9 +1133,10 @@ function applyNight(){var k=nightK;hemi.intensity=DAYL.hi+(NIGHTL.hi-DAYL.hi)*k;
 function applyCut(){places.forEach(function(p){if(!p.cut)return;var on=p===near;p.roofG.visible=!on;p.cut.visible=!(on&&south);p.cutN.visible=!(on&&!south)})}
 function setView(dir){camAngT=dir>0?0:Math.PI;syncSide(true)}
 function flipView(){setView(south?-1:1)}
-// Called whenever the camera angle changes: signs keep facing the camera, and the lifted wall follows the camera's side.
-function syncSide(force){SIGNPIV.forEach(function(pv){pv.rotation.y=camAngT});var s2=Math.cos(camAngT)>=0;
-  if(s2!==south||force){south=s2;applyCut();$('rot').setAttribute('aria-pressed',south?'false':'true')}}
+// Called whenever the camera angle changes. Signs and the lifted wall only change when the camera passes to the
+// other side of the street: signs then flip to face it, and hold still while you turn (Paige, Dec 6).
+function syncSide(force){var s2=Math.cos(camAngT)>=0;
+  if(s2!==south||force){south=s2;SIGNPIV.forEach(function(pv){pv.rotation.y=south?0:Math.PI});applyCut();$('rot').setAttribute('aria-pressed',south?'false':'true')}}
 function setZoom(z){zoomT=Math.max(ZMIN,Math.min(ZMAX,z))}
 function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math.round(st.x*10)/10,z:Math.round(st.z*10)/10,night:night}))}catch(e){}}
 $('rot').addEventListener('click',flipView);
@@ -1229,9 +1261,9 @@ function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+
 function setNear(p){
   near=p;setHover(null);hideItem();
   applyCut();hintEl.style.display=p?'none':'';
-  if(p){fillCard(p);classic.href=p.classic;classic.title='Classic view of '+p.name;
+  if(p){fillCard(p);classic.href=p.classic;classic.title='Classic view of '+p.name;classic.textContent=p.classic!==SITE?'Classic: '+p.name:'Classic';
     hintEl.textContent=p.itemWord?(TOUCH?('Tap a '+p.itemWord+' to see its title, or pick one from the list.'):('Hover a '+p.itemWord+' to see its title. Click one to open it.')):HINT}
-  else{card.style.display='none';classic.href=SITE;classic.title='Classic view of the site';hintEl.textContent=HINT}
+  else{card.style.display='none';classic.href=SITE;classic.title='Classic view of the site';classic.textContent='Classic';hintEl.textContent=HINT}
 }
 var v3=new THREE.Vector3();
 function placeCard(){
