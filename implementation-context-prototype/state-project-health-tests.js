@@ -28,11 +28,11 @@ assert.ok(H.PROJECTS.find(p=>p.id==='authority-lab').noRuntimeAi);
   assert.strictEqual(H.analyticsGapDetail({configured:false}),'Not connected yet. This limits trend and adoption context.');
   // Project Health sees no deploys or runtime for a Cloudflare host, so it must not say "No delivery or runtime problems".
   const M=require("../project-health-model.js");
-  // Paige, Nov 28: the repo stays private. No GitHub links, and code activity is off until githubAccess is switched on.
+  // Paige, Nov 28: the repo stays private, so no GitHub links. Dec 7: code activity switched on (githubAccess:true).
   assert.strictEqual(pr.repoPublic,false);
-  assert.strictEqual(pr.githubAccess,false);
-  assert.strictEqual(M.githubConnected(pr),false);
-  const off={project:pr,fresh:true,pending:new Set(),failures:[],delivery:null,activity:{configured:false},timings:{}};
+  assert.strictEqual(pr.githubAccess,true);
+  assert.strictEqual(M.githubConnected(pr),true);
+  const off={project:{...pr,githubAccess:false},fresh:true,pending:new Set(),failures:[],delivery:null,activity:{configured:false},timings:{}};
   const offStatus=M.projectStatus(off);
   // Label confirmed by Paige, Nov 28.
   assert.deepStrictEqual([offStatus.label,offStatus.shortLabel,offStatus.kind],['Live \u00b7 limited monitoring','Limited monitoring','good']);

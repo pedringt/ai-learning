@@ -12,7 +12,8 @@ function setEnv(values){for(const k of ENV_KEYS){if(values[k]==null)delete proce
 function mockFetch(handler){const calls=[];global.fetch=async(url,init)=>{calls.push({url:String(url),init});const r=handler(String(url),init);return {ok:r.status>=200&&r.status<300,status:r.status,json:async()=>r.body};};return calls;}
 const cases=[];
 const test=(name,fn)=>cases.push([name,fn]);
-const pr=M.PROJECTS.find(p=>p.id==='please-rewind');
+// GitHub access was switched on Dec 7; these cases start from GitHub off and switch it on where they test that.
+const pr={...M.PROJECTS.find(p=>p.id==='please-rewind'),githubAccess:false};
 const day=24*60*60*1000;
 
 test('Cloudflare deploys: no token means not configured, and no call is made',async()=>{

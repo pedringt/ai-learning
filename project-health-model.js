@@ -57,9 +57,9 @@
     {
       id:'please-rewind',name:'Please Rewind',stageLabel:'Live',noRuntimeAi:true,noQualitySource:true,noRunWorkflow:true,host:'cloudflare',
       // Paige, Nov 28: the repo stays private, so no GitHub links are shown (repoPublic:false). githubAccess is the
-      // switch for reading code activity: false means Project Health never calls GitHub for this project. Set it to
-      // true once the production dashboard's GitHub token has read-only access to the repo.
-      repoPublic:false,githubAccess:false,
+      // switch for reading code activity: false means Project Health never calls GitHub for this project.
+      // Dec 7: switched on after Paige added the repo to the "Project Health GitHub Actions" token (checked on prod).
+      repoPublic:false,githubAccess:true,
       description:'Daily movie-puzzle browser game. Answers are checked against stored film data, with no AI at runtime.',
       repo:'pedringt/please-rewind',branch:'main',
       focus:'Keep every daily puzzle fair and accurate, with AI-drafted content entering the game only after Paige approves it.',
