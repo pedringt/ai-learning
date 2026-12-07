@@ -80,6 +80,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 #mini{position:fixed;left:16px;bottom:16px;width:156px;height:156px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#20262c;box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer;z-index:3}
 #placeTitle{position:fixed;left:50%;top:20%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:3;color:#fff;opacity:0;transition:opacity .5s;text-shadow:0 2px 10px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.6);white-space:nowrap}
 #placeTitle.on{opacity:1}
+#missionsBtn{position:fixed;left:16px;bottom:184px;z-index:3;font-weight:700;display:none}
+#missionsBtn b{color:var(--accent)}
+#toast{position:fixed;right:16px;bottom:16px;z-index:9;max-width:300px;background:#1f262d;color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+#toast small{display:block;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#f0a27f}
+#toast strong{display:block;font-size:16px}
+#sheet .mis{list-style:none;padding:0;margin:8px 0 0}
+#sheet .mis li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+#sheet .mis .tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+#sheet .mis li.done .tick{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#sheet .mis .mt{flex:1;min-width:0}#sheet .mis .mt span{display:block;font-size:13px;color:var(--muted)}
+#sheet .mis li.done .mt strong{text-decoration:line-through;text-decoration-color:var(--muted)}
+#sheet .mreset{margin-top:22px;background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font-size:13px}
+@media (max-width:760px){#missionsBtn{bottom:140px}#toast{left:12px;right:12px;bottom:140px;max-width:none}}
 #placeTitle small{display:block;font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;opacity:.9}
 #placeTitle b{display:block;font-size:42px;font-weight:800;letter-spacing:.02em;line-height:1.1}
 #placeTitle i{display:block;width:64px;height:3px;margin:8px auto 0;background:#d2562f;border-radius:2px}
@@ -87,6 +101,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:760px){#hint{display:none}#mini{width:112px;height:112px}#placeTitle b{font-size:30px}#placeTitle{top:24%}}
 </style>
 <canvas id="mini" width="312" height="312" aria-hidden="true" title="Map: click a dot to walk there"></canvas>
+<button id="missionsBtn" class="chip" type="button" aria-label="Missions">Missions <b>0/9</b></button>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="placeTitle" aria-hidden="true"><small></small><b></b><i></i></div>
 <div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn, scroll to zoom. Arrow keys and WASD work too.</div>
 
@@ -286,7 +302,7 @@ function fold(p,title){
     if(!ul){ul=el('ul');d.appendChild(ul)}var li=el('li');li.appendChild(link(arrow(it[0],it[1]),it[1]));if(it[3])li.appendChild(el('span',it[3]));ul.appendChild(li)});
   return d}
 function openDirectory(){
-  sheetBody.textContent='';
+  sheetCtx='dir';sheetBody.textContent='';
   var h=el('h2','Directory');h.id='sheetTitle';sheetBody.appendChild(h);
   sheetBody.appendChild(el('p','Everything in town, without the walk.'));
   var P=function(id){return places.filter(function(p){return p.id===id})[0]},box=el('div',null,'dir');
@@ -311,7 +327,7 @@ var SKILLS=[
  ['AI governance and risk',[['Evaluating a Legal AI Opportunity',SITE+'legal-ai-governance.html'],['AI Governance Handbook',SITE+'ai-governance-handbook.html'],['AI governance, safety and privacy',CS+'AI_Governance_Risk_PM_Cheat_Sheet.html']]],
  ['Customer support and debugging',[['AI Support Workflow Exercise',SITE+'meridian.html'],['Debugging Claude-based agents',CS+'AI_Customer_Success_Guide_to_Debugging_Claude_Agents.html']]]];
 function openSkills(){
-  sheetBody.textContent='';
+  sheetCtx='skills';sheetBody.textContent='';
   var h=el('h2','Skills and career');h.id='sheetTitle';sheetBody.appendChild(h);
   sheetBody.appendChild(el('h3','Career track'));var ol=el('ol');CAREER.forEach(function(c){var li=el('li');li.appendChild(el('b',c[0]));li.appendChild(el('span',c[1]));ol.appendChild(li)});sheetBody.appendChild(ol);
   sheetBody.appendChild(el('h3','Skills'));
@@ -339,12 +355,76 @@ function fillCard(p){
   card.style.display='block';
 }
 
+// ---------- Missions and achievements (Dec 7, decided with Paige) ----------
+// Opening any link counts (Paige). One mission per stop, plus a few themed achievements; a HUD counter opens the list;
+// progress is remembered in this browser only (localStorage), nothing is sent anywhere, and Reset clears it.
+// Achievement names and wording are drafts for Paige's review.
+var MKEY='cs-town-missions',prog={stops:{},urls:{}};
+try{var mv=JSON.parse(localStorage.getItem(MKEY)||'null');if(mv&&mv.stops&&mv.urls)prog=mv}catch(e){}
+function saveProg(){try{localStorage.setItem(MKEY,JSON.stringify(prog))}catch(e){}}
+var URLMAP={}; // url -> [{id,label}]
+places.forEach(function(p){(p.actions||[]).forEach(function(a){(URLMAP[a[1]]=URLMAP[a[1]]||[]).push({id:p.id,label:a[0]})});
+  (p.items||[]).forEach(function(it){if(it[1])(URLMAP[it[1]]=URLMAP[it[1]]||[]).push({id:p.id,label:'item'})});
+  if(p.note&&/@/.test(p.note))(URLMAP['mailto:'+p.note]=URLMAP['mailto:'+p.note]||[]).push({id:p.id,label:'Email'})});
+function urlsWhere(f){var out=[];Object.keys(URLMAP).forEach(function(u){if(URLMAP[u].some(f))out.push(u)});return out}
+var LIVE=urlsWhere(function(h){return /^(Try the live tool|Open the dashboard)$/.test(h.label)});
+var ACH=[
+ {id:'live',name:'Hands-on',desc:'Open all three live tools.',done:function(){return LIVE.every(function(u){return prog.urls[u]})},count:function(){return LIVE.filter(function(u){return prog.urls[u]}).length+'/'+LIVE.length}},
+ {id:'case',name:'Case file',desc:'Read a case study.',done:function(){return Object.keys(prog.urls).some(function(u){return (URLMAP[u]||[]).some(function(h){return /case study/i.test(h.label)||h.id==='cases'})})}},
+ {id:'books',name:'Bookworm',desc:'Open three books in the Library.',done:function(){return booksRead()>=3},count:function(){return Math.min(3,booksRead())+'/3'}},
+ {id:'hello',name:'Say hello',desc:'Open a link at the Post Office.',done:function(){return !!prog.stops.post}},
+ {id:'tour',name:'Full tour',desc:'Complete every stop’s mission.',done:function(){return stopsDone()===MSTOPS.length}}];
+// Missions cover the stops that have links (Fountain Park is just for fun, so it has none).
+var MSTOPS=places.filter(function(p){return (p.actions&&p.actions.length)||(p.items&&p.items.length)});
+function booksRead(){return Object.keys(prog.urls).filter(function(u){return (URLMAP[u]||[]).some(function(h){return h.id==='library'})}).length}
+function stopsDone(){return MSTOPS.filter(function(p){return prog.stops[p.id]}).length}
+var mBtn=$('missionsBtn'),toastEl=$('toast'),toastQ=[],toastBusy=false;
+function toast(kind,text){toastQ.push([kind,text]);if(!toastBusy)nextToast()}
+function nextToast(){var t=toastQ.shift();if(!t){toastBusy=false;return}toastBusy=true;toastEl.textContent='';toastEl.appendChild(el('small',t[0]));toastEl.appendChild(el('strong',t[1]));
+  toastEl.classList.add('on');setTimeout(function(){toastEl.classList.remove('on');setTimeout(nextToast,400)},2800)}
+function updateHud(){var b=mBtn.querySelector('b');b.textContent=stopsDone()+'/'+MSTOPS.length}
+var sheetCtx=null; // which sheet a click came from, so Skills links count for Town Hall
+function credit(url,from){
+  if(!url||/^#/.test(url)||url===SITE+'town'||url===SITE+'town.html')return;
+  var before=ACH.filter(function(a){return a.done()}).map(function(a){return a.id});
+  prog.urls[url]=1;
+  var hits=URLMAP[url]||[],id=null;
+  if(from==='card'&&near&&hits.some(function(h){return h.id===near.id}))id=near.id;
+  else if(from==='skills')id='hall';
+  else if(hits.length)id=hits[0].id;
+  if(url===SITE&&!id)id='hall';
+  if(id&&!prog.stops[id]&&MSTOPS.some(function(p){return p.id===id})){prog.stops[id]=1;var pl=places.filter(function(p){return p.id===id})[0];toast('Mission complete',pl.name)}
+  ACH.forEach(function(a){if(a.done()&&before.indexOf(a.id)<0)toast('Achievement',a.name)});
+  saveProg();updateHud()}
+function onLink(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.id==='classic'||a.closest('#views'))return;
+  var href=a.getAttribute('href'),from=a.closest('#card')?'card':a.closest('#itemCard')?'item':a.closest('#sheet')?(sheetCtx||'sheet'):'other';credit(href,from)}
+document.addEventListener('click',onLink,true);document.addEventListener('auxclick',function(e){if(e.button===1)onLink(e)},true);
+function openMissions(){
+  sheetCtx='missions';sheetBody.textContent='';
+  var h=el('h2','Missions');h.id='sheetTitle';sheetBody.appendChild(h);
+  sheetBody.appendChild(el('p','Open a link at each stop to complete its mission. Progress is saved in this browser only.'));
+  var ul=el('ul',null,'mis');
+  MSTOPS.forEach(function(p){var li=el('li',null,prog.stops[p.id]?'done':'');li.appendChild(el('span',prog.stops[p.id]?'✓':'','tick'));
+    var t=el('div',null,'mt');t.appendChild(el('strong',p.name));t.appendChild(el('span','Open a link at '+p.name+'.'));li.appendChild(t);
+    var w=walkBtn(p);if(w)li.appendChild(w);ul.appendChild(li)});
+  sheetBody.appendChild(ul);
+  sheetBody.appendChild(el('h3','Achievements'));
+  var ua=el('ul',null,'mis');
+  ACH.forEach(function(a){var d=a.done(),li=el('li',null,d?'done':'');li.appendChild(el('span',d?'✓':'','tick'));
+    var t=el('div',null,'mt');t.appendChild(el('strong',a.name+(a.count&&!d?' ('+a.count()+')':'')));t.appendChild(el('span',a.desc));li.appendChild(t);ua.appendChild(li)});
+  sheetBody.appendChild(ua);
+  var rb=el('button','Reset progress','mreset');rb.type='button';rb.addEventListener('click',function(){if(!confirm('Clear your missions and achievements in this browser?'))return;prog={stops:{},urls:{}};saveProg();updateHud();openMissions()});
+  sheetBody.appendChild(rb);
+  lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;$('close').focus();
+}
+mBtn.addEventListener('click',openMissions);updateHud();
+
 // ---------- 3D setup ----------
 var canvas=$('scene'),renderer=null;
 try{if(typeof THREE!=='undefined')renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true})}catch(e){renderer=null}
 if(!renderer){canvas.style.display='none';$('mini').style.display='none';$('intro').style.display='none';
   hintEl.textContent='3D is not available on this device, so here is the directory instead.';openDirectory();return}
-TOWN3D=true;
+TOWN3D=true;$('missionsBtn').style.display='block';
 var dark=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches;
 var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 var small=Math.min(window.innerWidth,window.innerHeight)<640;
