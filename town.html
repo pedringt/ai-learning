@@ -89,6 +89,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #card .note{font-size:13px;color:var(--muted);margin-top:8px}
 @media (max-width:640px){#card{left:12px!important;right:12px;top:auto!important;bottom:104px;width:auto}}
+#card .items{max-height:min(28vh,230px);overflow-y:auto;margin:4px -6px 0;padding:0 6px;border-top:1px solid var(--line)}
+#card .items h3{margin:10px 0 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#card .items ul{list-style:none;margin:0;padding:0}
+#card .items li{border-bottom:1px solid var(--line)}
+#card .items li:last-child{border-bottom:0}
+#card .items a,#card .items li>strong{display:block;padding:11px 2px;font-weight:600;text-decoration:none;min-height:44px}
+#card .items li>strong{padding-bottom:0;min-height:0}
+#card .items li>span{display:block;padding:2px 2px 10px;font-size:13px;color:var(--muted)}
 #tip{position:fixed;display:none;pointer-events:none;font-weight:600;font-size:14px;padding:6px 12px;max-width:260px;z-index:6}
 #itemCard{position:fixed;display:none;width:264px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;z-index:7}
 #itemCard strong{display:block;font-size:17px;margin:2px 0 4px}
@@ -148,6 +156,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 (function(){
 'use strict';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
+// Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
+var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
 var SITE=(/^https?:$/.test(location.protocol)?location.origin:'https://www.contextswitch.tech')+'/',CS=SITE+'cheat-sheets/';
 var G='Guide',S1='Product and strategy',S2='Architecture and building',S3='Evals, reliability, governance',CF='Case file';
 
@@ -167,6 +177,7 @@ var places=[
   actions:[['Open the dashboard',SITE+'project-health.html'],['Read the case study',SITE+'project-health-case-study.html']]},
  {id:'library',name:'Library',kind:'Learning library',interior:true,x:17,z:-15,w:18,d:10,h:7,color:0xd9c9a8,roof:0x8a6a4a,classic:SITE,
   blurb:'Every book is a page. Hover one for its title, click to open it. Guides are the tall gold ones.',
+  blurbT:'Every book is a page. Tap one to see its title, or pick from the list. Guides are the tall gold ones.',
   itemWord:'book',
   items:[
    ['AI Business Solutions Map',SITE+'ai-business-solutions-map.html',G],
@@ -193,6 +204,7 @@ var places=[
    ['AI governance, safety and privacy',CS+'AI_Governance_Risk_PM_Cheat_Sheet.html',S3]]},
  {id:'cases',name:'Case Study Office',kind:'Applied work',interior:true,x:-5,z:14,w:12,d:8,h:6,color:0xb7a7c9,roof:0x5e4f7a,classic:SITE,
   blurb:'Four case files are pinned up inside. Hover one, click to read it.',
+  blurbT:'Four case files are pinned up inside. Tap one, or pick from the list.',
   itemWord:'case file',
   items:[
    ['Debugging AI Systems',SITE+'debugging-ai-systems.html',CF,'Tracing failures to the right layer'],
@@ -201,6 +213,7 @@ var places=[
    ['Where AI Earned Its Place in State',SITE+'state-architecture-cost.html',CF,'Architecture and cost']]},
  {id:'exp',name:'Career Path',kind:'Experience',x:11,z:11,w:9,d:1.2,h:0,classic:SITE+'#experience',
   blurb:'Three plaques along the path, oldest first. Hover or click one.',
+  blurbT:'Three plaques along the path, oldest first. Tap one, or read them in the list.',
   itemWord:'plaque',
   actions:[['Experience on the site',SITE+'#experience']],
   items:[
@@ -216,7 +229,7 @@ var places=[
  {id:'park',fun:true,name:'Fountain Park',kind:'Just for fun',x:-44,z:13,w:5.4,d:5.4,h:0,classic:SITE,
   blurb:'Nothing to read here. Take a breath.'}
 ];
-places.forEach(function(p){var s=p.z<0?1:-1;p.s=s;p.door=[p.x,-s*7];p.actions=p.actions||[];p.items=p.items||[];if(p.inside)p.tip='Step up to look inside: the objects are clickable too.'});
+places.forEach(function(p){var s=p.z<0?1:-1;p.s=s;p.door=[p.x,-s*7];p.actions=p.actions||[];p.items=p.items||[];if(p.inside)p.tip='Step up to look inside: the objects are '+(TOUCH?'tappable':'clickable')+' too.';if(TOUCH&&p.blurbT)p.blurb=p.blurbT});
 
 // ---------- DOM helpers ----------
 var $=function(id){return document.getElementById(id)};
@@ -226,6 +239,7 @@ function newTab(url){return !/^mailto:/.test(url)&&(url.indexOf(SITE)!==0||/\.pd
 function link(text,url,cls){var a=el('a',text,cls);a.href=url;if(newTab(url)){a.target='_blank';a.rel='noopener'}return a}
 function arrow(text,url){return newTab(url)?text+' ↗':text}
 var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCard=$('itemCard'),classic=$('classic'),hintEl=$('hint');
+if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn, pinch to zoom.';
 var HINT=hintEl.textContent,sheetOpen=false,lastFocus=null,walkToPlace=function(){};
 
 function openDirectory(){
@@ -276,6 +290,13 @@ function fillCard(p){
   card.appendChild(el('div',p.kind,'kind'));card.appendChild(el('h2',p.name));card.appendChild(el('p',p.blurb));
   if(p.actions.length){var d=el('div',null,'acts');p.actions.forEach(function(a,i){if(a[1]==='#skills'){var b=el('button',a[0],'pill alt');b.type='button';b.addEventListener('click',openSkills);d.appendChild(b)}else d.appendChild(link(arrow(a[0],a[1]),a[1],i?'pill alt':'pill'))});card.appendChild(d)}
   if(p.note){var nt=el('div',null,'note');nt.appendChild(link(p.note,'mailto:'+p.note));card.appendChild(nt)}
+  if(TOUCH&&p.items.length){ // the objects are small to tap on a phone, so list them too, grouped by their kicker
+    var box=el('div',null,'items'),ul=null,grp=null;
+    p.items.forEach(function(it){var g=it[1]?it[2]:null;
+      if(g!==grp||!ul){grp=g;if(g&&p.items.some(function(o){return o[2]!==p.items[0][2]}))box.appendChild(el('h3',g));ul=el('ul');box.appendChild(ul)}
+      var li=el('li');if(it[1])li.appendChild(link(arrow(it[0],it[1]),it[1]));else{li.appendChild(el('strong',it[0]));if(it[3])li.appendChild(el('span',it[3]))}
+      ul.appendChild(li)});
+    card.appendChild(box)}
   if(p.tip)card.appendChild(el('div',p.tip,'note'));
   card.style.display='block';
 }
@@ -1209,7 +1230,7 @@ function setNear(p){
   near=p;setHover(null);hideItem();
   applyCut();hintEl.style.display=p?'none':'';
   if(p){fillCard(p);classic.href=p.classic;classic.title='Classic view of '+p.name;
-    hintEl.textContent=p.itemWord?('Hover a '+p.itemWord+' to see its title. Click one to open it.'):HINT}
+    hintEl.textContent=p.itemWord?(TOUCH?('Tap a '+p.itemWord+' to see its title, or pick one from the list.'):('Hover a '+p.itemWord+' to see its title. Click one to open it.')):HINT}
   else{card.style.display='none';classic.href=SITE;classic.title='Classic view of the site';hintEl.textContent=HINT}
 }
 var v3=new THREE.Vector3();
