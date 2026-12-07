@@ -1375,7 +1375,7 @@ var POST=(function(){
     'vec3 vp(vec2 u){float z=lz(u);return vec3((u*2.-1.)*z/vec2(pX,pY),-z);}'];
   var aoM=sh(HEAD.concat([
     'float ao(vec2 u){vec3 P=vp(u);vec3 l=vp(u-vec2(dp.x,0.))-P,rr=vp(u+vec2(dp.x,0.))-P,dn=vp(u-vec2(0.,dp.y))-P,up=vp(u+vec2(0.,dp.y))-P;'+
-    'vec3 X=abs(l.z)<abs(rr.z)?-l:rr,Y=abs(dn.z)<abs(up.z)?-dn:up;vec3 N=normalize(cross(X,Y));float z=-P.z,R=1.8,occ=0.;',
+    'vec3 X=abs(l.z)<abs(rr.z)?-l:rr,Y=abs(dn.z)<abs(up.z)?-dn:up;vec3 N=normalize(cross(X,Y));float z=-P.z,R=2.6,occ=0.;',
     ' vec2 h=fract(gl_FragCoord.xy*vec2(.1031,.1030));h+=dot(h,h.yx+33.33);float ang=fract((h.x+h.y)*h.x)*6.2832;vec2 sc=vec2(pX,pY)*.5*R/z;',
     ' for(int i=0;i<12;i++){float f=(float(i)+.5)/12.;float a=ang+float(i)*2.3999;vec2 o=vec2(cos(a),sin(a))*sc*f;',
     '  vec3 v=vp(u+o)-P;float vv=dot(v,v);occ+=max(0.,dot(v,N)-.003*z)/(vv+.1)*max(0.,1.-vv/(R*R*4.));}',
@@ -1394,13 +1394,13 @@ var POST=(function(){
     ' float a=(texture2D(tA,vUv+apx*vec2(-.75,-.75)).r+texture2D(tA,vUv+apx*vec2(.75,-.75)).r+texture2D(tA,vUv+apx*vec2(-.75,.75)).r+texture2D(tA,vUv+apx*.75).r)*.25;',
     ' c*=1.-aoK*a;',
     ' c+=texture2D(tB,vUv).rgb*bloom;',
-    ' float l=dot(c,LU);c=mix(vec3(l),c,1.03);',                                   // a touch more saturation
-    ' c=mix(c,c*c*(3.-2.*c),.22);',                                               // gentle S-curve for contrast
-    ' c*=mix(vec3(.97,.99,1.04),vec3(1.04,1.01,.95),smoothstep(.15,.85,l));',    // cool shadows, warm highlights
-    ' vec2 q=vUv-.5;c*=1.-smoothstep(.35,.95,length(q*vec2(1.,.85)))*.32;', // vignette
+    ' float l=dot(c,LU);c=mix(vec3(l),c,1.06);',                                   // a touch more saturation
+    ' c=mix(c,c*c*(3.-2.*c),.55);',                                               // S-curve for contrast
+    ' c*=mix(vec3(.88,.95,1.1),vec3(1.1,1.02,.88),smoothstep(.1,.8,l));',    // cool shadows, warm highlights
+    ' vec2 q=vUv-.5;c*=1.-smoothstep(.28,.9,length(q*vec2(1.,.85)))*.5;', // vignette
     '\n gl_FragColor=vec4(clamp(c,0.,1.),1.);}'].join('\n'),
     {tC:{value:main.texture},tA:{value:null},tB:{value:bA.texture},px:{value:new THREE.Vector2()},apx:{value:new THREE.Vector2()},
-     bloom:{value:.2},aoK:{value:.55}});
+     bloom:{value:.2},aoK:{value:.85}});
   var W=0,H=0;
   function pass(m,target){quad.material=m;renderer.setRenderTarget(target);renderer.render(qscene,qcam)}
   return {render:function(){
@@ -1408,7 +1408,7 @@ var POST=(function(){
     if(w!==W||h!==H){W=w;H=h;main.setSize(w,h);var qw=Math.max(2,w>>2),qh=Math.max(2,h>>2);bA.setSize(qw,qh);bB.setSize(qw,qh);var hw=Math.max(2,w>>1),hh=Math.max(2,h>>1);aoT.setSize(hw,hh);
       fin.uniforms.px.value.set(1/w,1/h);fin.uniforms.apx.value.set(1/hw,1/hh);aoM.uniforms.dp.value.set(1/hw,1/hh);bright.uniforms.px.value.set(1/w,1/h);}
     var e=camera.projectionMatrix.elements;aoM.uniforms.pX.value=e[0];aoM.uniforms.pY.value=e[5];
-    fin.uniforms.bloom.value=0.18+0.7*nightK+(dark?0.25:0);bright.uniforms.th.value=0.82-0.22*Math.max(nightK,dark?1:0);
+    fin.uniforms.bloom.value=0.35+0.7*nightK+(dark?0.3:0);bright.uniforms.th.value=0.84-0.24*Math.max(nightK,dark?1:0);
     renderer.setRenderTarget(main);renderer.render(scene,camera);
     aoM.uniforms.tD.value=main.depthTexture;pass(aoM,aoT);fin.uniforms.tA.value=aoT.texture;
     bright.uniforms.t.value=main.texture;pass(bright,bA);
