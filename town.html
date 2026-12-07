@@ -115,6 +115,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #card .note{font-size:13px;color:var(--muted);margin-top:8px}
 @media (max-width:640px){#card{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}}
+#card.mini{padding:10px 104px 10px 14px}#card.mini p,#card.mini .acts,#card.mini .note,#card.mini .items{display:none}#card.mini h2{font-size:16px;margin:0}
+#card .cbtn{position:absolute;top:7px;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+#card .cx{right:8px}#card .cmore{right:54px}
 #card .items{max-height:min(28vh,230px);overflow-y:auto;margin:4px -6px 0;padding:0 6px;border-top:1px solid var(--line)}
 #card .items h3{margin:10px 0 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #card .items ul{list-style:none;margin:0;padding:0}
@@ -355,6 +358,16 @@ function fillCard(p){
       ul.appendChild(li)});
     card.appendChild(box)}
   if(p.tip)card.appendChild(el('div',p.tip,'note'));
+  // On phones the card arrives as a small bar (name only) so walking past a building does not cover the screen:
+  // tap it to open the links, tap the cross to put it away until you next arrive somewhere.
+  card.classList.remove('mini');
+  if(TOUCH||window.innerWidth<=640){card.classList.add('mini');
+    var mb=el('button','\u25be','cbtn cmore'),xb=el('button','\u00d7','cbtn cx');mb.type=xb.type='button';mb.setAttribute('aria-label','Show links for '+p.name);mb.setAttribute('aria-expanded','false');xb.setAttribute('aria-label','Close');
+    var tog=function(open){card.classList.toggle('mini',!open);mb.textContent=open?'\u25b4':'\u25be';mb.setAttribute('aria-expanded',open?'true':'false');mb.setAttribute('aria-label',(open?'Hide':'Show')+' links for '+p.name)};
+    mb.addEventListener('click',function(e){e.stopPropagation();tog(card.classList.contains('mini'))});
+    xb.addEventListener('click',function(e){e.stopPropagation();card.style.display='none'});
+    card.onclick=function(e){if(card.classList.contains('mini')&&!e.target.closest('a'))tog(true)};
+    card.appendChild(mb);card.appendChild(xb)}else card.onclick=null;
   card.style.display='block';
 }
 
