@@ -997,8 +997,27 @@ function parkedCar(x,z,c){var g=new THREE.Group();g.position.set(x,0,z);g.rotati
     cm(CAR.tire,RUBBER,0,0,0,wg,true);cm(CAR.rim,CHROME,0,0,0,wg);
     for(var k=0;k<5;k++){var sp=cm(CAR.spoke,TRIM,0,0,0,wg);sp.scale.set(1,1,1.25);sp.rotation.x=k*Math.PI*2/5;sp.position.x=w[0]>0?0.02:-0.02}
     wheels.push(wg)});
-  g.userData.wheels=wheels;
+  g.userData.wheels=wheels;CARS.push([g,c]);if(SEDAN)useSedan(g,c);
   colliders.push({x:x,z:z,w:4.4,d:2});return g}
+// The Blender sedan (assets/models/sedan.json, source in design-src/sedan.blend) replaces the built-in car once it
+// loads. If the file is missing or fails, the built-in car above stays.
+var CARS=[],SEDAN=null;
+function decodePart(d){var pb=atob(d.p),nb=atob(d.n),n=pb.length/2,pos=new Float32Array(n),nor=new Float32Array(n),dv=new DataView(new ArrayBuffer(pb.length));
+  for(var i=0;i<pb.length;i++)dv.setUint8(i,pb.charCodeAt(i));for(i=0;i<n;i++)pos[i]=dv.getInt16(i*2,true)/1000;
+  for(i=0;i<n;i++){var b=nb.charCodeAt(i);nor[i]=(b>127?b-256:b)/127}
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.computeBoundingSphere();return g}
+var RIMDARK=new THREE.MeshLambertMaterial({color:0x2a2c30});
+function sedanMat(k,c){return k==='paint'?paint(c):k==='glass'?TINT:k==='chrome'?CHROME:k==='trim'?TRIM:k==='tire'?RUBBER:k==='rimdark'?RIMDARK:
+  k==='headlight'?glow(0xfff6d8):k==='taillight'?glow(0xc8261c):TRIM}
+function useSedan(g,c){
+  for(var i=g.children.length-1;i>=0;i--)g.remove(g.children[i]);
+  Object.keys(SEDAN.body).forEach(function(k){var m=new THREE.Mesh(SEDAN.body[k],sedanMat(k,c));m.castShadow=k!=='headlight'&&k!=='taillight';m.receiveShadow=true;g.add(m)});
+  var wheels=[];SEDAN.wheels.forEach(function(w){var wg=new THREE.Group();wg.position.set(w[0],w[1],w[2]);if(w[0]<0)wg.rotation.y=Math.PI;g.add(wg);
+    var spin=new THREE.Group();wg.add(spin);Object.keys(SEDAN.wheel).forEach(function(k){var m=new THREE.Mesh(SEDAN.wheel[k],sedanMat(k,c));m.castShadow=k==='tire';spin.add(m)});wheels.push(spin)});
+  g.userData.wheels=wheels}
+fetch('/assets/models/sedan.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+  var b={},w={};Object.keys(d.body).forEach(function(k){b[k]=decodePart(d.body[k])});Object.keys(d.wheel).forEach(function(k){w[k]=decodePart(d.wheel[k])});
+  SEDAN={body:b,wheel:w,wheels:d.wheels};CARS.forEach(function(x){useSedan(x[0],x[1])});renderer.shadowMap.needsUpdate=true}).catch(function(){});
 parkedCar(-37,2.3,0xd2562f);parkedCar(24,2.3,0x4f7cac);var DRV=parkedCar(70,-1.75,0xe0b84a);colliders.pop();
 [[-70,-62,26],[-30,-70,34],[20,-66,28],[62,-60,30],[95,-40,24],[-100,-36,26],[-60,66,28],[10,72,32],[70,64,26],[105,30,24],[-105,34,26]].forEach(function(hl){
   var m=M(new THREE.ConeGeometry(hl[2],hl[2]*0.55,9),smat(dark?0x29412f:0x6fb262),hl[0],hl[2]*0.27-0.5,hl[1],null,true);m.rotation.y=hl[0]});
