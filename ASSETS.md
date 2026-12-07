@@ -16,4 +16,6 @@ One row per asset. Rules (art direction brief, 2026-12-07): every downloaded ass
 
 Textures not listed here (grass, asphalt, pavers, siding, brick, shingles, leaves, signs, the buildings' stucco bump and terrazzo) are drawn at runtime by the page's own code.
 
+The palms, sea grape and flowering trees, the beach, sea, lifeguard hut, umbrellas, and the egrets, heron, pelicans and lizards are also built by the page's own code (own work, 2026-12-07): no model or texture files.
+
 Build tool, not shipped: gltfpack 1.3.0 (npm, MIT) compresses each exported building model, for example: `gltfpack -i state_raw.glb -o state.glb -c -kn -km -vp 14 -vn 10 -vt 12`.
