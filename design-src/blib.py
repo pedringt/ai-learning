@@ -27,6 +27,12 @@ MATS = {
  'roof':     ((0.42,0.42,0.41), 1.0, 0.0),
  'metal':    ((0.55,0.57,0.58), 0.5, 0.7),
  'door':     ((0.13,0.22,0.33), 0.35, 0.0),
+ 'dark':     ((0.08,0.08,0.10), 0.6, 0.0),     # cinema panels, cabinet bodies
+ 'lightbox': ((1.0,0.97,0.85), 0.5, 0.0),      # always-lit panels (marquee faces, clock)
+ 'neon_a':   ((1.0,0.35,0.7), 0.3, 0.0),       # first neon colour, set per building in the page
+ 'neon_b':   ((0.3,0.85,1.0), 0.3, 0.0),       # second neon colour
+ 'poster_a': ((0.2,0.35,0.65), 0.6, 0.0),
+ 'poster_b': ((0.8,0.35,0.25), 0.6, 0.0),
 }
 def mat(name):
     m = bpy.data.materials.get(name)
