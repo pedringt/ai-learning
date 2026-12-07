@@ -679,21 +679,25 @@ function furnish(p){ // interiors: the building's links live on objects, readabl
   function legs(cx,cz,w,d,h){[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){box(0.12,h,0.12,DARKWOOD,cx+c[0]*(w/2-0.1),F+h/2,cz+c[1]*(d/2-0.1))})}
   function plant(cx,cz){box(0.6,0.5,0.6,0xb5562f,cx,F+0.25,cz);blob(0.5,0x5b8c42,cx,F+0.95,cz,null,1.1)}
   function chair(cx,cz,c,face){box(0.8,0.4,0.8,c,cx,F+0.45,cz);box(0.8,0.75,0.14,c,cx,F+0.95,cz+face*0.36);box(0.7,0.25,0.7,0x3a4048,cx,F+0.13,cz)}
-  if(p.id==='state'){
-    box(5.6,0.04,3.4,0x2f4a66,x,F+0.02,z+0.5,null,true);
-    box(3.2,0.14,1.3,WOOD,x,F+1.1,z-0.7);legs(x,z-0.7,3.2,1.3,1.05);box(0.5,0.08,0.3,0x22262b,x,F+1.2,z-0.9);box(0.1,0.45,0.1,0x22262b,x,F+1.42,z-0.9);
-    box(1.95,1.2,0.1,0x22262b,x,F+2.2,z-0.9);
-    [1,-1].forEach(function(f){tag(box(1.75,1,0.04,glow(0x8fd0ff),x,F+2.2,z-0.9+f*0.07,null,true),p,it(0,'On the monitor'));
-      for(var i=0;i<3;i++)box(1.2-i*0.3,0.09,0.02,glow(0x2f4a66),x-f*(0.15+i*0.15),F+2.45-i*0.22,z-0.9+f*0.1,null,true)});
-    box(1.1,0.05,0.4,0x3a4048,x,F+1.2,z-0.35);chair(x,z+0.6,0x3a4048,1);
-    var wx=x-2.6,wz=z-1.9;box(0.1,2.9,0.1,0x8a8f96,wx-1.1,F+1.45,wz);box(0.1,2.9,0.1,0x8a8f96,wx+1.1,F+1.45,wz);
-    tag(box(2.3,1.6,0.12,0xfdfdfd,wx,F+2.1,wz),p,it(1,'On the whiteboard'));
-    [1,-1].forEach(function(f){[[0xd2562f,0.5,1.3],[0x2f4a66,0.2,1.7],[0x5fa37a,-0.15,1.1],[0x2f4a66,-0.45,1.5]].forEach(function(l){box(l[2],0.08,0.02,l[0],wx-f*(0.9-l[2]/2-0.1),F+2.1+l[1],wz+f*0.08,null,true)})});
-    var tx=x+2.5,tz=z+1.5;box(2.1,0.12,1.5,WOOD,tx,F+0.95,tz);legs(tx,tz,2.1,1.5,0.9);
-    tag(box(1.8,0.05,1.2,0x3f6fb5,tx,F+1.04,tz),p,it(2,'On the plan table'));
-    [[0,0,1.4,0.05],[0,0.3,1.4,0.05],[0,-0.3,1.4,0.05],[-0.4,0,0.05,1],[0.3,0,0.05,1]].forEach(function(l){box(l[2],0.02,l[3],0xdfeaf7,tx+l[0],F+1.08,tz+l[1],null,true)});
-    box(0.9,2.6,0.8,0x22262b,x+3,F+1.3,z-2.5);for(var d=0;d<6;d++){box(0.12,0.08,0.02,glow(d%3?0x5fe08a:0xffc928),x+2.75+(d%2)*0.3,F+0.6+Math.floor(d/2)*0.7,z-2.09,null,true)}
-    plant(x-3.2,z+2.5);
+  if(p.id==='state'){ // a double-height studio at real sizes: 0.75 m desk, 0.48 m chair seat, 2.0 m rack
+    var f=0.3;
+    box(5,0.02,3.2,0x2f4a66,x,f+0.01,z+0.4,null,true);box(4.6,0.025,2.8,0x41648a,x,f+0.015,z+0.4,null,true);
+    var dz=z-1.15;box(1.8,0.05,0.8,WOOD,x,f+0.74,dz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){box(0.05,0.72,0.05,0x3a4048,x+c[0]*0.85,f+0.36,dz+c[1]*0.35)});
+    box(0.32,0.02,0.2,0x22262b,x,f+0.775,dz-0.15);box(0.06,0.3,0.05,0x22262b,x,f+0.92,dz-0.17);box(1.0,0.6,0.05,0x22262b,x,f+1.3,dz-0.17);
+    [1,-1].forEach(function(fs){tag(box(0.92,0.52,0.02,glow(0x8fd0ff),x,f+1.3,dz-0.17+fs*0.03,null,true),p,it(0,'On the monitor'));
+      for(var i=0;i<3;i++)box(0.6-i*0.15,0.05,0.01,glow(0x2f4a66),x-fs*(0.08+i*0.07),f+1.44-i*0.12,dz-0.17+fs*0.045,null,true)});
+    box(0.45,0.02,0.15,0x3a4048,x,f+0.775,dz+0.15);
+    var cz=dz+0.75;cyl(0.3,0.3,0.03,10,0x22262b,x,f+0.05,cz);cyl(0.03,0.03,0.4,6,0x8a8f96,x,f+0.25,cz);box(0.48,0.07,0.46,0x3a4048,x,f+0.48,cz);box(0.46,0.55,0.06,0x3a4048,x,f+0.8,cz+0.22);
+    var wx=x-2.4,wz=z-2.3;[-0.95,0.95].forEach(function(q){box(0.05,1.9,0.05,0x8a8f96,wx+q,f+0.95,wz);box(0.05,0.03,0.5,0x8a8f96,wx+q,f+0.02,wz)});
+    tag(box(1.8,1.1,0.05,0xfdfdfd,wx,f+1.45,wz),p,it(1,'On the whiteboard'));
+    [1,-1].forEach(function(fs){[[0xd2562f,0.35,0.8],[0x2f4a66,0.15,1.1],[0x5fa37a,-0.05,0.7],[0x2f4a66,-0.25,0.95]].forEach(function(l){box(l[2],0.05,0.01,l[0],wx-fs*(0.75-l[2]/2-0.05),f+1.45+l[1],wz+fs*0.03,null,true)})});
+    var tx=x+2.3,tz=z+1.5;box(1.6,0.05,1.0,WOOD,tx,f+0.9,tz);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){box(0.05,0.88,0.05,DARKWOOD,tx+c[0]*0.72,f+0.44,tz+c[1]*0.42)});
+    tag(box(1.4,0.02,0.85,0x3f6fb5,tx,f+0.935,tz),p,it(2,'On the plan table'));
+    [[0,0,1.1,0.03],[0,0.2,1.1,0.03],[0,-0.2,1.1,0.03],[-0.3,0,0.03,0.7],[0.25,0,0.03,0.7]].forEach(function(l){box(l[2],0.01,l[3],0xdfeaf7,tx+l[0],f+0.95,tz+l[1],null,true)});
+    cyl(0.25,0.25,0.03,10,0x22262b,tx-1.2,f+0.05,tz);cyl(0.03,0.03,0.55,6,0x8a8f96,tx-1.2,f+0.32,tz);cyl(0.2,0.2,0.06,12,0x3a4048,tx-1.2,f+0.65,tz); // drafting stool
+    box(0.6,2.0,0.8,0x22262b,x+3.1,f+1.0,z-2.4);for(var d=0;d<8;d++){box(0.06,0.04,0.01,glow(d%3?0x5fe08a:0xffc928),x+2.95+(d%2)*0.2,f+0.5+Math.floor(d/2)*0.35,z-1.995,null,true)}
+    box(0.45,0.4,0.45,0xb5562f,x-3.1,f+0.2,z+2.5);blob(0.42,0x5b8c42,x-3.1,f+0.85,z+2.5,null,1.3);
+    [-2,0,2].forEach(function(q){cyl(0.006,0.006,2.6,4,0x22262b,x+q,f+4.4,z);ball(0.22,glow(0xfff1d0),x+q,f+3.0,z)}); // globe pendants
   }
   if(p.id==='taste'){
     box(6.2,3.2,0.2,0x1c1c22,x,F+2.4,z-2.7);[-3.3,3.3].forEach(function(q){box(0.5,3.4,0.5,0xa8243a,x+q,F+1.7,z-2.7)});
@@ -836,6 +840,61 @@ function groundSign(p,x,z,hgt,maxW,postC){var s=signBoard(p,x,1.45+hgt*0.5,z,hgt
   [-1,1].forEach(function(q){box(0.18,2.1+hgt*0.4,0.18,postC,q*(s.W/2-0.3),(2.1+hgt*0.4)/2,-0.2,s.pv);ball(0.16,postC,q*(s.W/2-0.3),2.2+hgt*0.4,-0.2,s.pv)})}
 function monument(p,x,z,maxW){var s=signBoard(p,x,1.35,z,1.5,maxW,0.35);box(s.W+0.8,0.6,1,STONE,0,0.3,-0.2,s.pv);box(s.W+0.4,0.25,0.8,WHITE,0,0.72,-0.2,s.pv)}
 
+
+// ---------- State, rebuilt in the Miami art deco style (art direction brief, step 2) ----------
+// Modelled in Blender (design-src/buildings.blend, built by design-src/state_build.py) at real sizes: 3 m storeys,
+// 2.1 m doors, recessed windows, bevelled edges. Shipped as glTF with meshopt compression (assets/models/state.glb),
+// read by three.js r128's own GLTFLoader. Four parts: the street wall and the garden wall lift away like the other
+// open buildings, the roof lifts away, the side walls stay. Surface detail is drawn here, so no texture files ship.
+function loadScript(src){return new Promise(function(ok,no){var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+function noiseNormal(N,str,cells){ // a tileable bumpy-plaster normal map from a few octaves of value noise
+  var h=new Float32Array(N*N),o,x,y;
+  for(o=0;o<4;o++){var C=cells<<o,v=new Float32Array(C*C),amp=1/(1<<o);for(x=0;x<C*C;x++)v[x]=rnd();
+    for(y=0;y<N;y++)for(x=0;x<N;x++){var fx=x*C/N,fy=y*C/N,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;tx=tx*tx*(3-2*tx);ty=ty*ty*(3-2*ty);
+      var a=v[iy%C*C+ix%C],b=v[iy%C*C+(ix+1)%C],c=v[(iy+1)%C*C+ix%C],d=v[(iy+1)%C*C+(ix+1)%C];h[y*N+x]+=amp*(a+(b-a)*tx+(c-a)*ty+(a-b-c+d)*tx*ty)}}
+  var cv=document.createElement('canvas');cv.width=cv.height=N;var g=cv.getContext('2d'),im=g.createImageData(N,N);
+  for(y=0;y<N;y++)for(x=0;x<N;x++){var dx=(h[y*N+(x+1)%N]-h[y*N+(x+N-1)%N])*str,dy=(h[((y+1)%N)*N+x]-h[((y+N-1)%N)*N+x])*str,l=Math.sqrt(dx*dx+dy*dy+1),i=(y*N+x)*4;
+    im.data[i]=(-dx/l*0.5+0.5)*255;im.data[i+1]=(dy/l*0.5+0.5)*255;im.data[i+2]=(1/l*0.5+0.5)*255;im.data[i+3]=255}
+  g.putImageData(im,0,0);var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
+function terrazzoTex(){var N=256,cv=document.createElement('canvas');cv.width=cv.height=N;var g=cv.getContext('2d');g.fillStyle='#e9e2d6';g.fillRect(0,0,N,N);
+  var cols=['#b9aa98','#8d8580','#c98f72','#f7f3ec','#6f7a78','#d6c3a5'];
+  for(var i=0;i<900;i++){var r=0.6+rnd()*2.6,x=rnd()*N,y=rnd()*N;g.fillStyle=cols[i%cols.length];g.beginPath();
+    for(var k=0;k<5;k++){var a=k*1.257+rnd()*0.6,rr=r*(0.6+rnd()*0.6);g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.fill()}
+  var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
+function wallStd(o,grime){var m=new THREE.MeshStandardMaterial(o);m.onBeforeCompile=macroCompile;m.defines=Object.assign({},m.defines,grime?{WALL:''}:{});return m}
+function stateMats(){
+  var bump=noiseNormal(256,2.2,8),fine=noiseNormal(128,1.2,16),env=SKYENV||ENV;
+  var glass=shiny(new THREE.MeshStandardMaterial({color:0x2d4652,metalness:0.1,roughness:0.06,envMap:env,envMapIntensity:1.1}),1.1);glass.emissive=GLASSM.emissive; // lit with the other windows at night
+  return {
+    stucco:wallStd({color:0x5fbfd6,roughness:0.92,normalMap:bump,normalScale:new THREE.Vector2(0.55,0.55)},1),
+    trim:wallStd({color:0xf5f1e8,roughness:0.8,normalMap:fine,normalScale:new THREE.Vector2(0.35,0.35)},0),
+    interior:new THREE.MeshStandardMaterial({color:0xf3eee4,roughness:0.95,normalMap:fine,normalScale:new THREE.Vector2(0.2,0.2)}),
+    base:wallStd({color:0x9aa1a3,roughness:0.85,normalMap:bump,normalScale:new THREE.Vector2(0.8,0.8)},1),
+    accent:new THREE.MeshStandardMaterial({color:0x2f4a66,roughness:0.45}),
+    door:new THREE.MeshStandardMaterial({color:0x2f4a66,roughness:0.35}),
+    frame:shiny(new THREE.MeshStandardMaterial({color:0xd3d7db,metalness:0.85,roughness:0.28,envMap:env,envMapIntensity:0.9}),0.9),
+    metal:shiny(new THREE.MeshStandardMaterial({color:0xa3a9ad,metalness:0.6,roughness:0.45,envMap:env,envMapIntensity:0.6}),0.6),
+    glass:glass,glassblock:glass,
+    terrazzo:new THREE.MeshStandardMaterial({color:0xffffff,map:terrazzoTex(),roughness:0.4}),
+    roof:new THREE.MeshStandardMaterial({color:0x7a766f,roughness:1,normalMap:bump})
+  }}
+var GLTFREADY=null;
+function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/three-r128-GLTFLoader.js').then(function(){return loadScript('/assets/vendor/meshopt_decoder-r128.js')}).then(function(){return MeshoptDecoder.ready}))}
+function stateModel(p){
+  p.model=true;p.blockTop=9.1;p.cut=new THREE.Group();p.cutN=new THREE.Group();p.roofG=new THREE.Group();[p.cut,p.cutN,p.roofG].forEach(function(g){scene.add(g)});
+  // the painted sign sits flat on the stepped parapet; the badge floats above the fins
+  signBoard(p,p.x,7.42,p.z+3.78,1.05,3.0,0,p.cut,p.x,p.z);p.top=10.2;
+  gltfReady().then(function(){return new Promise(function(ok,no){var L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.load('/assets/models/state.glb',ok,null,no)})}).then(function(gl){
+    var MT=stateMats(),root=gl.scene;root.position.set(p.x,0,p.z);scene.add(root);root.updateMatrixWorld(true);
+    var into={state_front:p.cut,state_back:p.cutN,state_roof:p.roofG,state_sides:scene};
+    Object.keys(into).forEach(function(n){var o=root.getObjectByName(n);if(!o)return;into[n].attach(o);
+      o.traverse(function(m){if(!m.isMesh)return;var nm=m.material&&m.material.name;m.material=MT[nm]||MT.stucco;m.castShadow=true;m.receiveShadow=true;
+        if(n!=='state_roof')tag(m,p);if(nm==='glass'||nm==='frame'||nm==='metal')m.castShadow=nm!=='glass'})});
+    scene.remove(root);applyCut();renderer.shadowMap.needsUpdate=true;
+  }).catch(function(e){ // fall back to a plain open shell so the stop still works
+    console.warn('State model',e);[p.cut,p.cutN,p.roofG].forEach(function(g){scene.remove(g)});var sv=CUR;CUR=null;
+    shellOpen(p,'stucco',2.5);door(p.x,p.z+p.d/2,0,p.roof,p.cut);CUR=sv;applyCut()});
+}
 // ---------- Buildings ----------
 places.forEach(function(p){
   var s=p.s,fz=p.z+s*p.d/2,bz=p.z-s*p.d/2,fr=s>0?0:Math.PI,br=s>0?Math.PI:0;
@@ -914,6 +973,7 @@ places.forEach(function(p){
   }
   var brick=(p.id==='hall'||p.id==='post'),shop=p.kind==='Workshop Row',rise=p.id==='hall'?3:2.5,sh=brick?WHITE:p.roof;
   p.accent=p.roof;lot(p,s<0?7:2.5);var FG=null,BG=null,wk=p.wall||(brick?'brick':'siding');
+  if(p.id==='state'){stateModel(p);furnish(p);return}
   if(p.inside){shellOpen(p,wk,rise);FG=s>0?p.cut:p.cutN;BG=s>0?p.cutN:p.cut}else shell(p,wk,rise);
   CUR=FG;
   door(p.x,fz,fr,brick?0x2f4a66:p.roof);
@@ -999,7 +1059,7 @@ var ENV=(function(){var c=document.createElement('canvas');c.width=256;c.height=
   g.fillStyle=gr;g.fillRect(0,0,256,128);g.fillStyle='rgba(255,250,235,.95)';g.beginPath();g.ellipse(70,54,14,6,0,0,7);g.fill(); // the sun's highlight
   var t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;
   try{var pm=new THREE.PMREMGenerator(renderer),e=pm.fromEquirectangular(t).texture;pm.dispose();return e}catch(err){return null}})();
-var SHINY=[];function shiny(m,k){m.userData.env=k;SHINY.push(m);return m}
+var SHINY=[],SKYENV=null;function shiny(m,k){m.userData.env=k;SHINY.push(m);return m}
 // clear-coat paint: a slightly rough coloured base under a glossy lacquer layer that mirrors the sky
 // Sunset sky: pink and peach at the horizon to teal overhead, a warm glow around a sun 4° up and a band of haze,
 // generated as an equirectangular image (assets/sky/sunset.jpg, see ASSETS.md). It sits on a dome that follows the camera, fades to the night colours, and also
@@ -1018,7 +1078,7 @@ new THREE.TextureLoader().load('/assets/sky/sunset.jpg',function(t){
   DAYL.sky.setRGB(r/W/255*0.7,gg/W/255*0.72,b/W/255*0.76);
   var gr=g.createLinearGradient(0,H*0.5,0,H);gr.addColorStop(0,'#6d7468');gr.addColorStop(0.1,'#4a5248');gr.addColorStop(1,'#2e3430');g.fillStyle=gr;g.fillRect(0,H*0.5,W,H*0.5);
   var et=new THREE.CanvasTexture(c);et.mapping=THREE.EquirectangularReflectionMapping;
-  try{var pm=new THREE.PMREMGenerator(renderer),e=pm.fromEquirectangular(et).texture;pm.dispose();SHINY.forEach(function(mm){mm.envMap=e;mm.needsUpdate=true})}catch(err){}
+  try{var pm=new THREE.PMREMGenerator(renderer),e=pm.fromEquirectangular(et).texture;pm.dispose();SKYENV=e;SHINY.forEach(function(mm){mm.envMap=e;mm.needsUpdate=true})}catch(err){}
   applyNight()});
 var PAINT={};function paint(c){return PAINT[c]||(PAINT[c]=shiny(new THREE.MeshPhysicalMaterial({color:c,metalness:0.35,roughness:0.42,clearcoat:1,clearcoatRoughness:0.04,envMap:ENV,envMapIntensity:0.7}),0.7))}
 var TINT=shiny(new THREE.MeshStandardMaterial({color:0x10171e,metalness:0.2,roughness:0.06,envMap:ENV,envMapIntensity:1.4}),1.4);
@@ -1248,6 +1308,7 @@ for(var gi=0;gi<420;gi++){var gx=-60+rnd()*120,gz=(rnd()>0.5?1:-1)*(22+rnd()*20)
   scene.traverse(function(x){if(!x.isMesh||x.isInstancedMesh||!x.visible)return;var mm=Array.isArray(x.material)?x.material[2]||x.material[0]:x.material;
     if(!x.geometry.boundingBox)x.geometry.computeBoundingBox();bb.copy(x.geometry.boundingBox).applyMatrix4(x.matrixWorld);
     var r=[bb.min.x,bb.max.x,bb.min.z,bb.max.z,bb.max.y];if(mm&&mm.map&&mm.map.image===grassImg)G.push(r);else if(bb.min.y<0.5&&bb.max.y>0.02&&!mm.transparent)O.push(r)});
+  places.forEach(function(p){if(p.model)O.push([p.x-p.w/2-0.3,p.x+p.w/2+0.3,p.z-p.d/2-0.7,p.z+p.d/2+0.9,1])}); // modelled buildings load later: keep grass off their floors and steps
   function inR(L,x,z){for(var k=0;k<L.length;k++){var r=L[k];if(x>r[0]-0.15&&x<r[1]+0.15&&z>r[2]-0.15&&z<r[3]+0.15)return r}return null}
   var want=4500,pts=[],tries=0;
   while(pts.length<want*3&&tries<want*4){tries++;var px=(rnd()-0.5)*150,pz=(rnd()-0.5)*100,top=-1;
@@ -1365,6 +1426,8 @@ function mergeBody(g){var by={};
     list.forEach(function(m){g.remove(m)})})}
 var HAIRCAP=new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*0.56);
 // People with adult proportions: about seven heads tall, long legs, narrow shoulders and a small head (Paige, Dec 7).
+// People at real adult height: the model is 2.86 units tall, so 0.612 makes 1.75 m, matching the cars, fences and doors.
+var PSC=0.612;
 function makePerson(SHIRT,PANTS,HAIR,SKIN,long){var g=new THREE.Group();
   // a limb hangs from its joint so the walk cycle can swing it; legs end in shoes, arms in hands
   function limb(x,y,len,r,c,foot){var l=new THREE.Group();l.position.set(x,y,0);g.add(l);cyl(r,r*0.68,len,10,c,0,-len/2,0,l);
@@ -1381,7 +1444,7 @@ function makePerson(SHIRT,PANTS,HAIR,SKIN,long){var g=new THREE.Group();
   ell(0.022,0.03,0.025,SKIN,0,2.58,0.18,g);                                   // nose
   var cap=M(HAIRCAP,smat(HAIR),0,2.63,-0.01,g);cap.scale.set(0.165,0.19,0.19);cap.rotation.x=-0.5; // hair
   if(long){ell(0.15,0.2,0.07,HAIR,0,2.44,-0.13,g)}                           // longer hair down the back
-  mergeBody(g);g.scale.set(1.3,1.3,1.3);scene.add(g);o.c={shirt:SHIRT,pants:PANTS,hair:HAIR,skin:SKIN,long:long};PEOPLE.push(o);if(PMODEL)usePerson(o);return o}
+  mergeBody(g);g.scale.setScalar(PSC);scene.add(g);o.c={shirt:SHIRT,pants:PANTS,hair:HAIR,skin:SKIN,long:long};PEOPLE.push(o);if(PMODEL)usePerson(o);return o}
 // Modelled people (design-src/cars.blend, Person collection): the drawn body above stays as the fallback until this loads.
 var PEOPLE=[],PMODEL=null,PFIX={eye:0x22262b,shoe:0x2d2a2a,sole:0xe8e4dc,belt:0x3a2c22,lip:0xb0706a};
 function usePerson(o){var c=o.c,col=function(k){return k in c?c[k]:PFIX[k]};
@@ -1403,11 +1466,11 @@ var icon=(function(){var c=document.createElement('canvas');c.width=128;c.height
   g.beginPath();for(var si=0;si<10;si++){var sa=-Math.PI/2+si*Math.PI/5,sr=si%2?17:40;g.lineTo(64+Math.cos(sa)*sr,61+Math.sin(sa)*sr)}g.closePath();
   g.fillStyle='#ffd23f';g.fill();g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#a8401f';g.stroke();
   var t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
-  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(1.5,1.97,1);s.renderOrder=11;scene.add(s);return s})();
+  var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(0.85,1.12,1);s.renderOrder=11;scene.add(s);return s})();
 
 var st={x:-24,z:4.85,th:Math.PI/2,v:0};
 var path=[],arriving=null,faceT=null,walkT=0,stuck=0,near=null,camSnap=true;
-var marker=M(new THREE.RingGeometry(0.6,0.9,24),glow(0xffffff,0.85),0,0.22,0,null,true);marker.rotation.x=-Math.PI/2;marker.receiveShadow=false;marker.visible=false;
+var marker=M(new THREE.RingGeometry(0.32,0.48,24),glow(0xffffff,0.85),0,0.22,0,null,true);marker.rotation.x=-Math.PI/2;marker.receiveShadow=false;marker.visible=false;
 
 function blocked(ax,az,bx,bz){
   var n=Math.ceil(Math.hypot(bx-ax,bz-az)/0.6);
@@ -1432,11 +1495,11 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
 // ---------- townspeople and a car that drives through and yields to you ----------
 [[-40,30,4.85,0xc94f3a,0x3a3f4a,0x2b2018,0xd9a877,0],[35,-20,-4.85,0xe0b84a,0x4a5568,0x1c1410,0x8d5a3c,1],[-5,45,4.85,0x7a5fa8,0x2b3a55,0xb08a5a,0xf0c9a0,1],[-45,5,-4.85,0x4f7cac,0x5a4a3a,0x8a8f96,0xe6b894,0]].forEach(function(n,i){
   var P=makePerson(n[3],n[4],n[5],n[6],n[7]),x=n[0],dir=n[1]>n[0]?1:-1,a=Math.min(n[0],n[1]),b=Math.max(n[0],n[1]),wt=0,ph=i*1.7;
-  P.g.scale.set(1.12,1.1+i*0.03,1.12);P.g.position.set(x,0,n[2]);P.g.rotation.y=dir>0?Math.PI/2:-Math.PI/2;
+  P.g.scale.set(PSC*0.97,PSC*(0.93+i*0.04),PSC*0.97);P.g.position.set(x,0,n[2]);P.g.rotation.y=dir>0?Math.PI/2:-Math.PI/2;
   critters.push(function(t,dt){
     if(wt>0){wt-=dt;P.legL.rotation.x=P.legR.rotation.x=P.armL.rotation.x=P.armR.rotation.x=0}
-    else{x+=dir*2.4*dt;if(x>b||x<a){dir=-dir;wt=1+Math.random()*3}if(Math.random()<dt*0.04)wt=2+Math.random()*3;
-      var s=Math.sin(t*7+ph)*0.5;P.legL.rotation.x=s;P.legR.rotation.x=-s;P.armL.rotation.x=-s*0.8;P.armR.rotation.x=s*0.8}
+    else{x+=dir*1.4*dt;if(x>b||x<a){dir=-dir;wt=1+Math.random()*3}if(Math.random()<dt*0.04)wt=2+Math.random()*3;
+      var s=Math.sin(t*5.6+ph)*0.45;P.legL.rotation.x=s;P.legR.rotation.x=-s;P.armL.rotation.x=-s*0.8;P.armR.rotation.x=s*0.8}
     P.g.position.set(x,0,n[2]);P.g.rotation.y=dir>0?Math.PI/2:-Math.PI/2});
 });
 (function(){var x=70,wait=4;DRV.position.x=x;critters.push(function(t,dt){if(wait>0){wait-=dt;return}
@@ -1452,12 +1515,12 @@ var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
 var ZMIN=0.55,ZMAX=1.7,zoom=1,zoomT=1,south=true;
 // Camera: you set the turn (drag sideways) and the tilt (drag up or down, from near street level to overhead);
 // zoom sets the distance. The camera never changes your tilt on its own (Paige, Dec 7: it has to feel fully in your control).
-var CAMR=25.4,TILT0=0.66,TMIN=0.1,TMAX=1.3,tilt=TILT0,tiltT=TILT0,dragHold=0,lift=0;
+var CAMR=12.5,WALKV=6,TILT0=0.66,TMIN=0.1,TMAX=1.3,tilt=TILT0,tiltT=TILT0,dragHold=0,lift=0;
 // Camera collision: if a building sits between the camera and you, the camera rises and moves in (towards an
 // overhead view) just far enough to see over it, then settles back once the way is clear.
 var BLOCKS=null;
 function segHits(ax,ay,az,bx,by,bz){
-  if(!BLOCKS)BLOCKS=places.filter(function(p){return p.w&&p.d&&p.h}).map(function(p){var top=p.h+(p.rf==='flat'?0.8:p.h*0.55+0.6);
+  if(!BLOCKS)BLOCKS=places.filter(function(p){return p.w&&p.d&&p.h}).map(function(p){var top=p.blockTop||p.h+(p.rf==='flat'?0.8:p.h*0.55+0.6);
     return [p.x-p.w/2-0.3,p.x+p.w/2+0.3,top,p.z-p.d/2-0.3,p.z+p.d/2+0.3]});
   var dx=bx-ax,dy=by-ay,dz=bz-az;
   for(var i=0;i<BLOCKS.length;i++){var b=BLOCKS[i],t0=0,t1=0.94,ok=true; // stop short of you, so the building you stand at does not count
@@ -1466,10 +1529,10 @@ function segHits(ax,ay,az,bx,by,bz){
       var u=(lo[k]-ax3[k])/d3[k],v=(hi[k]-ax3[k])/d3[k];if(u>v){var tt=u;u=v;v=tt}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)ok=false}
     if(ok)return true}
   return false}
-// t pulls the camera in towards you (0 = full distance) when a building is in the way, keeping your tilt.
-function camAt(t,ca,far,out){var d=CAMR*far*(1-0.72*t),hz=Math.cos(tilt)*d;out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1.2,2+Math.sin(tilt)*d);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
+// t (0 = no change) brings the camera in and up over whatever is in the way, so it looks down past it at you.
+function camAt(t,ca,far,out){var d=CAMR*far*(1-0.4*t),hz=Math.cos(tilt)*d*(1-0.35*t);out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1,1.4+Math.sin(tilt)*d+7*t);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
 var CAMV={x:0,y:0,z:0};
-function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.7,st.z))return t}return 1}
+function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}return 1}
 var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
 var NIGHTL={hi:0.34,si:0.3,hc:new THREE.Color(0x7f93cf),hg:new THREE.Color(0x1a2433),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
@@ -1653,7 +1716,7 @@ function step(dt){
     }
   }
   var moving=(mvx!==0||mvz!==0);
-  st.v+=((moving?10:0)-st.v)*Math.min(1,10*dt);
+  st.v+=((moving?WALKV:0)-st.v)*Math.min(1,10*dt);
   if(moving)st.th+=angDiff(Math.atan2(mvx,mvz),st.th)*Math.min(1,12*dt);
   // While you walk, the camera eases round behind you (not while you are turning it by hand, and not for reduced motion).
   if(dragHold>0)dragHold-=dt;
@@ -1669,10 +1732,10 @@ function step(dt){
   if(bumped&&path.length){stuck+=dt;if(stuck>4){stopWalk();stuck=0}}else if(!bumped)stuck=0;
   st.x=Math.max(-58,Math.min(58,nx));st.z=Math.max(-40,Math.min(40,nz));
   person.position.set(st.x,0,st.z);person.rotation.y=st.th;
-  if(moving)walkT+=dt*11;
-  var sw=moving?Math.sin(walkT)*0.55:0;
+  if(moving)walkT+=dt*st.v*3;
+  var sw=moving?Math.sin(walkT)*0.62:0;
   legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw*0.8;armR.rotation.x=sw*0.8;
-  icon.position.set(st.x,5.1+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);
+  icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);
   if(!reduce){var tn=performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
   soundTick(performance.now()/1000,moving);
   var best=null,bd=6.5;
@@ -1774,7 +1837,8 @@ function frame(now){
   var need=liftNeeded(ca,far);lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
   tilt+=(tiltT-tilt)*(reduce?1:Math.min(1,10*dt));
   camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);
-  var ahead=2*Math.min(1,tilt/TILT0),lookY=2.2+(1-Math.min(1,tilt/TILT0))*0.6;camera.lookAt(fol.x-Math.sin(ca)*ahead,lookY,fol.z-Math.cos(ca)*ahead);
+  var ahead=2*Math.min(1,tilt/TILT0),lookY=1.25+(1-Math.min(1,tilt/TILT0))*0.4;camera.lookAt(fol.x-Math.sin(ca)*ahead,lookY,fol.z-Math.cos(ca)*ahead);
+  if(FREECAM){camera.position.set(FREECAM[0],FREECAM[1],FREECAM[2]);camera.lookAt(FREECAM[3],FREECAM[4],FREECAM[5])} // test hook only
   // close in, a nearer clipping plane so nothing near the lens is cut off; further out, a far one for depth precision
   var nr=Math.max(1,Math.min(4,CAMV.d*0.12));if(Math.abs(nr-camera.near)>0.05){camera.near=nr;camera.updateProjectionMatrix()}
   if(Math.abs(nightK-night)>0.002){nightK+=(night-nightK)*Math.min(1,dt*2.5);if(Math.abs(nightK-night)<0.01)nightK=night;applyNight()}
@@ -1788,7 +1852,7 @@ function frame(now){
   placeCard();drawMini();
   requestAnimationFrame(frame);
 }
-window.__town={get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near}};
+var FREECAM=null;window.__town={freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near}};
 requestAnimationFrame(frame);
 })();
 </script>

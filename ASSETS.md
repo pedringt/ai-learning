@@ -9,5 +9,10 @@ One row per asset. Rules (art direction brief, 2026-12-07): every downloaded ass
 | Fastback coupe model | `assets/models/muscle.json` | Made for this project in Blender (`design-src/cars.blend`, Muscle collection); original design, not a real make | Own work | 2026-12-07 |
 | Person model | `assets/models/person.json` | Made for this project in Blender (`design-src/cars.blend`, Person collection) | Own work | 2026-12-07 |
 | Sunset sky | `assets/sky/sunset.jpg` | Generated for this project (equirectangular gradient with sun glow and haze, Python script) | Own work | 2026-12-07 |
+| State building model | `assets/models/state.glb` | Made for this project in Blender (`design-src/buildings.blend`, built by `design-src/state_build.py` with `design-src/blib.py`); original streamline art deco design, exported as glTF and compressed with gltfpack 1.3.0 (meshopt) | Own work | 2026-12-07 |
+| glTF loader (library) | `assets/vendor/three-r128-GLTFLoader.js` | npm package `three@0.128.0`, file `examples/js/loaders/GLTFLoader.js` (https://www.npmjs.com/package/three/v/0.128.0) | MIT | 2026-12-07 |
+| Meshopt decoder (library) | `assets/vendor/meshopt_decoder-r128.js` | npm package `three@0.128.0`, file `examples/js/libs/meshopt_decoder.js` (part of meshoptimizer, https://github.com/zeux/meshoptimizer) | MIT | 2026-12-07 |
 
-Textures not listed here (grass, asphalt, pavers, siding, brick, shingles, leaves, signs) are drawn at runtime by the page's own code.
+Textures not listed here (grass, asphalt, pavers, siding, brick, shingles, leaves, signs, State's stucco bump and terrazzo) are drawn at runtime by the page's own code.
+
+Build tool, not shipped: gltfpack 1.3.0 (npm, MIT) compresses the exported building model: `gltfpack -i state_raw.glb -o state.glb -c -kn -km -vp 14 -vn 10 -vt 12`.
