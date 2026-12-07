@@ -430,12 +430,12 @@ TOWN3D=true;$('missionsBtn').style.display='block';
 var dark=false;
 var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 var small=Math.min(window.innerWidth,window.innerHeight)<640;
-// Golden hour: a low, warm sun, peach haze at the horizon and a deeper blue overhead (Paige, Dec 7).
-var SKY=dark?0x1b2733:0xf0c49a,SKYTOP=dark?0x0e1622:0x6b9bd4;
+// Late afternoon into sunset (art direction brief, Dec 7): a low warm sun, pink haze at the horizon, teal overhead.
+var SKY=dark?0x1b2733:0xf2b8ac,SKYTOP=dark?0x0e1622:0x3f8f9c;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 
-var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,50,150);
+var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);
 // The sky is a vertical gradient drawn on a small canvas; night mode redraws it.
 var skyC=document.createElement('canvas');skyC.width=2;skyC.height=128;var skyG=skyC.getContext('2d'),skyT=new THREE.CanvasTexture(skyC);scene.background=skyT;
 function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorStop(0,'#'+top.getHexString());g.addColorStop(0.62,'#'+top.clone().lerp(hor,0.6).getHexString());g.addColorStop(1,'#'+hor.getHexString());
@@ -443,14 +443,14 @@ function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorS
 drawSky(new THREE.Color(SKYTOP),new THREE.Color(SKY));
 // The camera stays at least ~24 units from the town, so a near plane of 4 (not 0.1) keeps depth precise and stops close surfaces flickering.
 var camera=new THREE.PerspectiveCamera(40,1,4,400);
-var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xc4d8f0,dark?0x1f2a24:0x8f7d62,dark?0.46:0.66);scene.add(hemi);
-var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffc488,dark?0.6:1.55);sun.castShadow=true;
+var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xa9d2d6,dark?0x1f2a24:0xa0705e,dark?0.46:0.85);scene.add(hemi);
+var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffa66a,dark?0.6:2.7);sun.castShadow=true;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
 var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=170;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
 scene.add(sun);scene.add(sun.target);
 // The sun's shadow area follows you. It moves in whole shadow-map texels along the light's own axes, so shadow edges
 // stay put as you walk instead of re-rasterising (which read as flicker). It also widens when you zoom out.
-var SUN_OFF=new THREE.Vector3(56,30,36),SUN_D=SUN_OFF.clone().normalize(),SUN_R=new THREE.Vector3(0,1,0).cross(SUN_D).normalize(),SUN_U=SUN_D.clone().cross(SUN_R),SUN_V=new THREE.Vector3(),shadowHalf=48;
+var SUN_OFF=new THREE.Vector3(60,15.5,38.6),SUN_D=SUN_OFF.clone().normalize(),SUN_R=new THREE.Vector3(0,1,0).cross(SUN_D).normalize(),SUN_U=SUN_D.clone().cross(SUN_R),SUN_V=new THREE.Vector3(),shadowHalf=48;
 function placeSun(){
   var half=48*Math.max(1,zoomT||1);
   if(Math.abs(half-shadowHalf)>0.5){shadowHalf=half;sc.left=sc.bottom=-half;sc.right=sc.top=half;sc.updateProjectionMatrix()}
@@ -511,7 +511,7 @@ function macroCompile(sh){sh.uniforms.macroMap={value:MACRO};
       +'\n#ifdef WALL\nfloat gm=texture2D(macroMap,vec2(vMacro.x+vMacro.y,vMY*0.2)/7.0).r;diffuseColor.rgb*=1.0-(1.0-smoothstep(0.0,1.3,vMY))*(0.2+0.25*(1.0-gm))-0.12*(1.0-texture2D(macroMap,vec2((vMacro.x+vMacro.y)/3.0,0.5)).r);\n#endif')}
 function macro(m,tracks,wall){m.onBeforeCompile=macroCompile;if(tracks)m.defines={TRACKS:''};if(wall)m.defines={WALL:''};return m}
 // Sunlight through leaves: when you look towards the sun, foliage glows warm yellow-green at its thin edges.
-var LEAFU={sunDir:{value:new THREE.Vector3(56,30,36).normalize()},day:{value:1}};
+var LEAFU={sunDir:{value:new THREE.Vector3(60,15.5,38.6).normalize()},day:{value:1}};
 function leafCompile(sh){sh.uniforms.sunDir=LEAFU.sunDir;sh.uniforms.leafDay=LEAFU.day;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLW;varying vec3 vLN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLW=(modelMatrix*vec4(transformed,1.0)).xyz;vLN=normalize(mat3(modelMatrix)*objectNormal);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 sunDir;uniform float leafDay;varying vec3 vLW;varying vec3 vLN;')
@@ -1001,11 +1001,11 @@ var ENV=(function(){var c=document.createElement('canvas');c.width=256;c.height=
   try{var pm=new THREE.PMREMGenerator(renderer),e=pm.fromEquirectangular(t).texture;pm.dispose();return e}catch(err){return null}})();
 var SHINY=[];function shiny(m,k){m.userData.env=k;SHINY.push(m);return m}
 // clear-coat paint: a slightly rough coloured base under a glossy lacquer layer that mirrors the sky
-// Physical golden-hour sky, rendered in Blender (multiple-scattering sky, sun 6° up; design-src/cars.blend, SkyBake scene)
-// and saved as assets/sky/golden.jpg. It sits on a dome that follows the camera, fades to the night colours, and also
+// Sunset sky: pink and peach at the horizon to teal overhead, a warm glow around a sun 4° up and a band of haze,
+// generated as an equirectangular image (assets/sky/sunset.jpg, see ASSETS.md). It sits on a dome that follows the camera, fades to the night colours, and also
 // becomes the picture that paint, glass and puddles reflect. The canvas gradient above stays as the fallback.
 var SKYDOME=null,SKYU={map:{value:null},night:{value:0},top:{value:new THREE.Color()},hor:{value:new THREE.Color()},fogC:{value:new THREE.Color()},sunAz:{value:Math.atan2(36,56)}};
-new THREE.TextureLoader().load('/assets/sky/golden.jpg',function(t){
+new THREE.TextureLoader().load('/assets/sky/sunset.jpg',function(t){
   var m=new THREE.ShaderMaterial({uniforms:SKYU,side:THREE.BackSide,depthWrite:false,fog:false,
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform sampler2D map;uniform float night,sunAz;uniform vec3 top,hor,fogC;varying vec3 vD;void main(){vec3 d=normalize(vD);float az=atan(d.z,d.x);'+
@@ -1742,7 +1742,7 @@ var POST=(function(){
     ' vec2 q=vUv-.5;c*=1.-smoothstep(.35,.95,length(q*vec2(1.,.85)))*.3;', // vignette
     '\n gl_FragColor=vec4(clamp(c,0.,1.),1.);}'].join('\n'),
     {tC:{value:main.texture},tA:{value:null},tB:{value:bA.texture},px:{value:new THREE.Vector2()},apx:{value:new THREE.Vector2()},
-     bloom:{value:.2},aoK:{value:.65},expo:{value:1.6}});
+     bloom:{value:.2},aoK:{value:.65},expo:{value:1.85}});
   var W=0,H=0;
   function pass(m,target){quad.material=m;renderer.setRenderTarget(target);renderer.render(qscene,qcam)}
   return {render:function(){
