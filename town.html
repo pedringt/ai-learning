@@ -425,7 +425,9 @@ try{if(typeof THREE!=='undefined')renderer=new THREE.WebGLRenderer({canvas:canva
 if(!renderer){canvas.style.display='none';$('mini').style.display='none';$('intro').style.display='none';
   hintEl.textContent='3D is not available on this device, so here is the directory instead.';openDirectory();return}
 TOWN3D=true;$('missionsBtn').style.display='block';
-var dark=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches;
+// The 3D scene is always built in daylight colours; only the ☾ button makes it night. The computer's dark mode
+// darkens the page's cards and buttons (CSS) but not the town (Paige, Dec 7: it stayed night with the sun button on).
+var dark=false;
 var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 var small=Math.min(window.innerWidth,window.innerHeight)<640;
 // Golden hour: a low, warm sun, peach haze at the horizon and a deeper blue overhead (Paige, Dec 7).
