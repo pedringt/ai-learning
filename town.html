@@ -1484,55 +1484,100 @@ function lizard(x,z,c){var g=new THREE.Group();g.position.set(x,0.21,z);g.rotati
 [[-30,4.6,0x6fae4a],[-9,-4.7,0x8a7a52],[4,5,0x6fae4a],[20,-4.9,0x6fae4a],[41,4.7,0x8a7a52],[-46,-4.8,0x6fae4a],[-20,-29.4,0x8a7a52],[14,-29.6,0x6fae4a]].forEach(function(l){lizard(l[0],l[1],l[2])});
 
 // ---------- Player ----------
-// People: rounded toy figures. Hair is a cap tipped back so the face shows (the old hair sphere covered the head
-// like a helmet), with a fringe, ears, nose, cheeks and eyes; shoulders, a collar, hips and rounded shoes.
-// Folds a figure's still parts (everything but the swinging limbs) into one vertex-coloured mesh per shading type.
-var BODYM={};
-function mergeBody(g){var by={};
-  g.children.slice().forEach(function(m){if(!m.isMesh||!m.material.userData.plain)return;var k=m.material.userData.plain;(by[k]=by[k]||[]).push(m)});
-  Object.keys(by).forEach(function(k){var list=by[k];if(list.length<2)return;var n=0,parts=list.map(function(m){m.updateMatrix();
-      var q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();q.applyMatrix4(m.matrix);n+=q.attributes.position.count;return q});
-    var pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),off=0;
-    parts.forEach(function(q,i){var c=list[i].material.color,cnt=q.attributes.position.count;pos.set(q.attributes.position.array,off*3);nor.set(q.attributes.normal.array,off*3);
-      for(var v=0;v<cnt;v++){col[(off+v)*3]=c.r;col[(off+v)*3+1]=c.g;col[(off+v)*3+2]=c.b}off+=cnt;q.dispose()});
-    var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-    var mm=new THREE.Mesh(geo,BODYM[k]||(BODYM[k]=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:k==='flat'})));mm.castShadow=true;mm.receiveShadow=true;g.add(mm);
-    list.forEach(function(m){g.remove(m)})})}
-var HAIRCAP=new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*0.56);
-// People with adult proportions: about seven heads tall, long legs, narrow shoulders and a small head (Paige, Dec 7).
-// People at real adult height: the model is 2.86 units tall, so 0.612 makes 1.75 m, matching the cars, fences and doors.
-var PSC=0.612;
-function makePerson(SHIRT,PANTS,HAIR,SKIN,long){var g=new THREE.Group();
-  // a limb hangs from its joint so the walk cycle can swing it; legs end in shoes, arms in hands
-  function limb(x,y,len,r,c,foot){var l=new THREE.Group();l.position.set(x,y,0);g.add(l);cyl(r,r*0.68,len,10,c,0,-len/2,0,l);
-    if(foot)ell(0.085,0.06,0.17,0x2d2a2a,0,-len-0.02,0.06,l);else ell(0.05,0.08,0.04,SKIN,0,-len-0.06,0,l);return l}
-  var o={g:g,legL:limb(-0.1,1.42,1.36,0.105,PANTS,1),legR:limb(0.1,1.42,1.36,0.105,PANTS,1)};
-  ell(0.2,0.13,0.14,PANTS,0,1.46,0,g);                                       // hips
-  var t=cyl(0.24,0.19,0.78,12,SHIRT,0,1.9,0,g);t.scale.z=0.62;               // torso, wider at the chest
-  ell(0.29,0.09,0.15,SHIRT,0,2.27,0,g);                                       // shoulders
-  o.armL=limb(-0.28,2.26,1.0,0.065,SHIRT,0);o.armR=limb(0.28,2.26,1.0,0.065,SHIRT,0);
-  cyl(0.055,0.06,0.16,8,SKIN,0,2.38,0,g);                                     // neck
-  ell(0.15,0.19,0.17,SKIN,0,2.6,0.01,g);                                      // head
-  [-1,1].forEach(function(q){ell(0.025,0.045,0.02,SKIN,q*0.15,2.59,0,g);       // ears
-    ell(0.02,0.014,0.01,0x22262b,q*0.055,2.63,0.165,g)});                     // eyes
-  ell(0.022,0.03,0.025,SKIN,0,2.58,0.18,g);                                   // nose
-  var cap=M(HAIRCAP,smat(HAIR),0,2.63,-0.01,g);cap.scale.set(0.165,0.19,0.19);cap.rotation.x=-0.5; // hair
-  if(long){ell(0.15,0.2,0.07,HAIR,0,2.44,-0.13,g)}                           // longer hair down the back
-  mergeBody(g);g.scale.setScalar(PSC);scene.add(g);o.c={shirt:SHIRT,pants:PANTS,hair:HAIR,skin:SKIN,long:long};PEOPLE.push(o);if(PMODEL)usePerson(o);return o}
-// Modelled people (design-src/cars.blend, Person collection): the drawn body above stays as the fallback until this loads.
-var PEOPLE=[],PMODEL=null,PFIX={eye:0x22262b,shoe:0x2d2a2a,sole:0xe8e4dc,belt:0x3a2c22,lip:0xb0706a};
-function usePerson(o){var c=o.c,col=function(k){return k in c?c[k]:PFIX[k]};
-  function fill(grp,part){Object.keys(part).forEach(function(k){var m=new THREE.Mesh(part[k],smat(col(k)));m.castShadow=true;m.receiveShadow=true;grp.add(m)})}
-  var limbs=[o.legL,o.legR,o.armL,o.armR];
-  for(var i=o.g.children.length-1;i>=0;i--)if(limbs.indexOf(o.g.children[i])<0)o.g.remove(o.g.children[i]);
-  limbs.forEach(function(l){for(var i=l.children.length-1;i>=0;i--)l.remove(l.children[i])});
-  fill(o.g,PMODEL.body);fill(o.g,PMODEL.hair);if(c.long)fill(o.g,PMODEL.hairLong);
-  var J=PMODEL.joints.arm;o.armL.position.set(-J[0],J[1],0);o.armR.position.set(J[0],J[1],0);
-  fill(o.legL,PMODEL.leg);fill(o.legR,PMODEL.leg);fill(o.armL,PMODEL.arm);fill(o.armR,PMODEL.arm)}
-fetch('/assets/models/person.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){var m={};
-  Object.keys(d).forEach(function(g){if(g==='joints'){m[g]=d[g];return}m[g]={};Object.keys(d[g]).forEach(function(k){m[g][k]=decodePart(d[g][k])})});
-  PMODEL=m;PEOPLE.forEach(usePerson);renderer.shadowMap.needsUpdate=true}).catch(function(){});
-var PL=makePerson(0x2f8f8a,0x2b3a55,0x5a3a28,0xf0c9a0,1),person=PL.g,legL=PL.legL,legR=PL.legR,armL=PL.armL,armR=PL.armR;
+// People at real adult size (1.75 m). Each is one jointed figure: a body built from smooth cross-sections (so the chest,
+// waist, hips, calves and forearms have real shapes), dressed in a short-sleeved shirt and trousers or shorts, with a
+// face, hands, shoes and one of a few hairstyles. Fifteen joints carry it: knees and elbows bend, the hips and
+// shoulders counter-turn as it walks, and it shifts its weight and looks about when it stands. Built in code, no files.
+var PBONES=['hips','spine','chest','neck','head','armL','foreL','armR','foreR','thighL','shinL','footL','thighR','shinR','footR'];
+var PPARENT={spine:'hips',chest:'spine',neck:'chest',head:'neck',armL:'chest',foreL:'armL',armR:'chest',foreR:'armR',thighL:'hips',shinL:'thighL',footL:'shinL',thighR:'hips',shinR:'thighR',footR:'shinR'};
+var PGEO={},PMATS={},PEOPLE=[];
+function pmat(c){return PMATS[c]||(PMATS[c]=new THREE.MeshLambertMaterial({color:c,skinning:true,side:THREE.DoubleSide}))}
+function personGeo(fem,shorts){
+  var A=[],bi={},i,sx=fem?0.166:0.188,hx=fem?0.092:0.088;for(i=0;i<7;i++)A.push({p:[],n:[],si:[],sw:[]});PBONES.forEach(function(b,k){bi[b]=k});
+  var bind={hips:[0,0.93,0],spine:[0,1.08,0],chest:[0,1.28,0],neck:[0,1.49,0],head:[0,1.55,0],armL:[-sx,1.41,0],foreL:[-sx-0.02,1.12,0],armR:[sx,1.41,0],foreR:[sx+0.02,1.12,0],
+    thighL:[-hx,0.92,0],shinL:[-hx+0.004,0.5,0],footL:[-hx+0.006,0.085,0],thighR:[hx,0.92,0],shinR:[hx-0.004,0.5,0],footR:[hx-0.006,0.085,0]};
+  function vtx(m,p,n,w){var a=A[m];a.p.push(p[0],p[1],p[2]);a.n.push(n[0],n[1],n[2]);a.si.push(bi[w[0]],w.length>2?bi[w[2]]:0,0,0);a.sw.push(w[1],w.length>2?w[3]:0,0,0)}
+  function mix(a,b,t){t=Math.max(0,Math.min(1,t));return t<=0?[a,1]:t>=1?[b,1]:[a,1-t,b,t]}
+  function loft(m,R,seg,capA,capB){var k,j;
+    function pt(r,j){var a=j/seg*6.2832,ca=Math.cos(a),sa=Math.sin(a),e=r.e||1,x=(ca<0?-1:1)*Math.pow(Math.abs(ca),e),y=(sa<0?-1:1)*Math.pow(Math.abs(sa),e);
+      var lu=Math.hypot(r.u[0],r.u[1],r.u[2])||1e-6,lv=Math.hypot(r.v[0],r.v[1],r.v[2])||1e-6,n=[r.u[0]*ca/(lu*lu)+r.v[0]*sa/(lv*lv),r.u[1]*ca/(lu*lu)+r.v[1]*sa/(lv*lv),r.u[2]*ca/(lu*lu)+r.v[2]*sa/(lv*lv)],l=Math.hypot(n[0],n[1],n[2])||1;
+      return [[r.c[0]+r.u[0]*x+r.v[0]*y,r.c[1]+r.u[1]*x+r.v[1]*y,r.c[2]+r.u[2]*x+r.v[2]*y],[n[0]/l,n[1]/l,n[2]/l]]}
+    for(k=0;k<R.length-1;k++)for(j=0;j<seg;j++){var a=pt(R[k],j),b=pt(R[k],j+1),c=pt(R[k+1],j+1),d=pt(R[k+1],j);
+      [[a,R[k]],[d,R[k+1]],[c,R[k+1]],[a,R[k]],[c,R[k+1]],[b,R[k]]].forEach(function(q){vtx(m,q[0][0],q[0][1],q[1].w)})}
+    [[capA,R[0],R[1]],[capB,R[R.length-1],R[R.length-2]]].forEach(function(q){if(!q[0])return;var r=q[1],o=q[2],n=[r.c[0]-o.c[0],r.c[1]-o.c[1],r.c[2]-o.c[2]],l=Math.hypot(n[0],n[1],n[2])||1;n=[n[0]/l,n[1]/l,n[2]/l];
+      for(j=0;j<seg;j++){vtx(m,r.c,n,r.w);vtx(m,pt(r,j)[0],n,r.w);vtx(m,pt(r,j+1)[0],n,r.w)}})}
+  function blobAt(m,c,r,w){var g=personGeo.sp||(personGeo.sp=new THREE.SphereGeometry(1,8,6).toNonIndexed()),P=g.attributes.position;
+    for(var k=0;k<P.count;k++){var x=P.getX(k),y=P.getY(k),z=P.getZ(k),n=[x/r[0],y/r[1],z/r[2]],l=Math.hypot(n[0],n[1],n[2])||1;vtx(m,[c[0]+x*r[0],c[1]+y*r[1],c[2]+z*r[2]],[n[0]/l,n[1]/l,n[2]/l],w)}}
+  function tw(y){return y<0.98?['hips',1]:y<1.14?mix('hips','spine',(y-0.98)/0.16):y<1.3?mix('spine','chest',(y-1.14)/0.16):y<1.47?['chest',1]:y<1.515?mix('chest','neck',(y-1.47)/0.045):y<1.555?mix('neck','head',(y-1.515)/0.04):['head',1]}
+  function V(y,rx,rz,zc,xc,w,e){return {c:[xc||0,y,zc||0],u:[rx,0,0],v:[0,0,rz],w:w||tw(y),e:e||1}}
+  // torso: [height, half-width, half-depth, forward offset]
+  var T=fem?[[0.8,0.09,0.085,0],[0.86,0.162,0.108,0],[0.93,0.18,0.118,-0.008],[1.0,0.166,0.108,0],[1.08,0.128,0.092,0.004],[1.18,0.14,0.1,0.012],[1.29,0.156,0.124,0.028],[1.38,0.166,0.106,0.008],[1.435,0.156,0.09,0],[1.475,0.09,0.07,-0.005]]
+          :[[0.8,0.09,0.085,0],[0.86,0.152,0.104,0],[0.93,0.168,0.112,-0.005],[1.0,0.163,0.108,0],[1.08,0.148,0.1,0.005],[1.18,0.16,0.108,0.008],[1.3,0.18,0.12,0.012],[1.39,0.187,0.112,0.005],[1.435,0.176,0.096,0],[1.475,0.1,0.075,-0.005]];
+  function at(y){for(var k=0;k<T.length-1;k++)if(y<=T[k+1][0]){var f=(y-T[k][0])/(T[k+1][0]-T[k][0]);return T[k].map(function(v,q){return v+(T[k+1][q]-v)*f})}return T[T.length-1]}
+  loft(2,T.filter(function(r){return r[0]<=1.0}).map(function(r){return V(r[0],r[1],r[2],r[3],0,null,0.9)}),14,true,false);               // hips and seat, in the trousers' colour
+  var sh=[at(0.975)].concat(T.filter(function(r){return r[0]>=1.0})).map(function(r,k){return V(r[0],r[1]+(k?0.008:0.014),r[2]+(k?0.008:0.014),r[3],0,null,0.9)});
+  sh.push(V(1.492,0.07,0.064,-0.004));loft(1,sh,14,false,false);                                                                          // shirt, hanging just over the waistband
+  // neck and head
+  var hs=fem?0.96:1,H=[[1.45,0.06,0.058,-0.004],[1.5,0.052,0.054,-0.004],[1.535,0.048,0.052,0],[1.548,0.046,0.052,0.012],[1.565,0.058,0.07,0.016],[1.59,0.066,0.084,0.014],[1.625,0.071,0.092,0.008],[1.66,0.074,0.096,0.004],[1.695,0.074,0.096,0],[1.725,0.068,0.088,-0.004],[1.745,0.052,0.068,-0.006],[1.757,0.026,0.035,-0.006]];
+  loft(0,H.map(function(r){return V(r[0],r[1]*hs,r[2]*(r[0]>1.54?hs:1),r[3])}),14,false,true);
+  var hd=['head',1];blobAt(0,[0,1.63,0.1*hs+0.003],[0.011,0.02,0.014],hd);                                                                 // nose
+  [-1,1].forEach(function(q){blobAt(0,[q*0.073*hs,1.645,0],[0.008,0.022,0.013],hd);                                                       // ears
+    blobAt(5,[q*0.028,1.662,0.0915*hs],[0.012,0.0068,0.004],hd);blobAt(4,[q*0.028,1.662,0.0935*hs],[0.0072,0.0056,0.0035],hd);            // eyes
+    blobAt(4,[q*0.028,1.679,0.0915*hs],[0.014,0.0032,0.005],hd)});                                                                         // brows
+  blobAt(6,[0,1.597,0.0955*hs],[0.017,0.0045,0.005],hd);                                                                                   // mouth
+  // arms: hanging at the sides, palms to the thighs. [distance from the shoulder, radius]
+  [-1,1].forEach(function(q){var S=q<0?'L':'R',J=bind['arm'+S],ax=[q*0.07,-1,0],al=Math.hypot(ax[0],ax[1]);ax=[ax[0]/al,ax[1]/al,0];var ux=[-ax[1],ax[0],0];
+    function AR(t,rx,rz,grow){var w=t<0.24?['arm'+S,1]:t<0.36?mix('arm'+S,'fore'+S,(t-0.24)/0.12):['fore'+S,1];grow=grow||0;rz=rz||rx;
+      return {c:[J[0]+ax[0]*t,J[1]+ax[1]*t,0],u:[ux[0]*(rx+grow),ux[1]*(rx+grow),0],v:[0,0,rz+grow],w:w}}
+    loft(0,[[0.1,0.048],[0.17,0.044],[0.26,0.039],[0.3,0.038],[0.34,0.04],[0.42,0.036],[0.52,0.028],[0.565,0.025],[0.59,0.016,0.032],[0.64,0.017,0.038],[0.69,0.013,0.034],[0.725,0.008,0.02]].map(function(r){return AR(r[0],r[1],r[2])}),10,false,true);
+    blobAt(0,[J[0]+ax[0]*0.63,J[1]+ax[1]*0.63,0.036],[0.01,0.03,0.011],['fore'+S,1]);                                                      // thumb
+    loft(1,[[-0.022,0.016],[-0.01,0.034],[0.015,0.044],[0.06,0.046],[0.12,0.045],[0.165,0.046]].map(function(r){return AR(r[0],r[1],0,0.007)}),10,true,false)}); // sleeve
+  // legs: [height, half-width, half-depth, forward offset]
+  var LG=[[0.94,0.075,0.085,0],[0.86,0.082,0.09,0],[0.72,0.074,0.082,0],[0.58,0.06,0.066,0],[0.5,0.052,0.057,0.004],[0.44,0.05,0.056,-0.006],[0.36,0.053,0.06,-0.014],[0.26,0.044,0.05,-0.01],[0.16,0.035,0.04,-0.004],[0.085,0.032,0.038,0]];
+  [-1,1].forEach(function(q){var S=q<0?'L':'R';
+    function lw(y){return y>0.56?['thigh'+S,1]:y>0.44?mix('thigh'+S,'shin'+S,(0.56-y)/0.12):['shin'+S,1]}
+    function lx(y){return q*(hx-0.008*(0.94-y))}
+    if(shorts){loft(0,LG.filter(function(r){return r[0]<=0.58}).map(function(r){return V(r[0],r[1],r[2],r[3],lx(r[0]),lw(r[0]))}),12,false,true);
+      loft(2,[[0.94,0.089,0.099,0],[0.86,0.096,0.104,0],[0.72,0.09,0.097,0],[0.56,0.082,0.088,0]].map(function(r){return V(r[0],r[1],r[2],r[3],lx(r[0]),lw(r[0]))}),12,false,true)}
+    else loft(2,[[0.94,0.089,0.099,0],[0.86,0.096,0.104,0],[0.72,0.088,0.096,0],[0.58,0.074,0.08,0],[0.5,0.068,0.073,0.002],[0.4,0.066,0.072,-0.008],[0.26,0.061,0.066,-0.006],[0.1,0.057,0.062,0]].map(function(r){return V(r[0],r[1],r[2],r[3],lx(r[0]),lw(r[0]))}),12,false,true);
+    // shoe, lofted from heel to toe
+    var f0=A[3].p.length;loft(3,[[-0.075,0.02,0.02,0.045],[-0.06,0.034,0.04,0.05],[-0.01,0.04,0.052,0.055],[0.06,0.044,0.042,0.046],[0.12,0.047,0.032,0.036],[0.17,0.042,0.024,0.028],[0.195,0.025,0.014,0.02]].map(function(r){
+      return {c:[lx(0.085),r[3],r[0]],u:[r[1],0,0],v:[0,r[2],0],w:['foot'+S,1]}}),10,true,true);
+    for(var k=f0+1;k<A[3].p.length;k+=3)if(A[3].p[k]<0.006)A[3].p[k]=0.006});
+  var n=0;A.forEach(function(a){n+=a.p.length/3});var P=new Float32Array(n*3),N=new Float32Array(n*3),SI=new Uint16Array(n*4),SW=new Float32Array(n*4),geo=new THREE.BufferGeometry(),off=0;
+  A.forEach(function(a,m){var c=a.p.length/3;P.set(a.p,off*3);N.set(a.n,off*3);SI.set(a.si,off*4);SW.set(a.sw,off*4);geo.addGroup(off,c,m);off+=c});
+  geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));
+  geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,0.9,0),1.3);return {geo:geo,bind:bind}}
+// hair, as a still shape fixed to the head: 0 short, 1 long, 2 a bun, 3 a bob, 4 close-cropped
+var HAIRG={};
+function hairGeo(style){if(HAIRG[style])return HAIRG[style];var parts=[];
+  function add(g,sx,sy,sz,x,y,z,rx){g.scale(sx,sy,sz);if(rx)g.rotateX(rx);g.translate(x,y-1.55,z);g.computeVertexNormals();parts.push(g.toNonIndexed())}
+  var th=style===4?0.5:0.56;add(new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*th),style===4?0.077:0.081,style===4?0.094:0.1,style===4?0.1:0.105,0,1.668,-0.004,-0.42);
+  if(style===1){add(new THREE.SphereGeometry(1,12,8),0.078,0.125,0.04,0,1.58,-0.075);[-1,1].forEach(function(q){add(new THREE.SphereGeometry(1,8,6),0.016,0.09,0.034,q*0.07,1.6,-0.046)})}
+  if(style===2)add(new THREE.SphereGeometry(1,10,8),0.036,0.034,0.036,0,1.735,-0.085);
+  if(style===3){add(new THREE.SphereGeometry(1,12,8),0.084,0.075,0.062,0,1.635,-0.045);[-1,1].forEach(function(q){add(new THREE.SphereGeometry(1,8,6),0.02,0.065,0.05,q*0.075,1.63,-0.012)})}
+  var n=0;parts.forEach(function(g){n+=g.attributes.position.count});var P=new Float32Array(n*3),N=new Float32Array(n*3),off=0;
+  parts.forEach(function(g){P.set(g.attributes.position.array,off*3);N.set(g.attributes.normal.array,off*3);off+=g.attributes.position.count});
+  var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));return HAIRG[style]=geo}
+function makePerson(SHIRT,PANTS,HAIR,SKIN,long,opt){opt=opt||{};var fem=opt.fem!=null?opt.fem:!!long,key=(fem?'f':'m')+(opt.shorts?'s':'t'),G=PGEO[key]||(PGEO[key]=personGeo(fem,!!opt.shorts));
+  var g=new THREE.Group(),B={},bones=PBONES.map(function(n){var b=new THREE.Bone();b.name=n;B[n]=b;return b});
+  PBONES.forEach(function(n){var p=PPARENT[n],a=G.bind[n],q=p?G.bind[p]:[0,0,0];B[n].position.set(a[0]-q[0],a[1]-q[1],a[2]-q[2]);if(p)B[p].add(B[n])});
+  var lip=new THREE.Color(SKIN);lip.setRGB(lip.r*0.82,lip.g*0.56,lip.b*0.56);
+  var mesh=new THREE.SkinnedMesh(G.geo,[SKIN,SHIRT,PANTS,opt.shoe==null?0x2d2a2a:opt.shoe,0x22262b,0xf4f1ea,lip.getHex()].map(pmat));
+  mesh.add(B.hips);mesh.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;g.add(mesh);
+  var hm=new THREE.Mesh(hairGeo(opt.hair!=null?opt.hair:(long?1:0)),smat(HAIR));hm.castShadow=true;B.head.add(hm);
+  g.scale.setScalar((fem?0.95:1)*(opt.k||1));scene.add(g);
+  var o={g:g,B:B,seed:PEOPLE.length*2.1+0.7,hipY:G.bind.hips[1],amt:0};PEOPLE.push(o);posePerson(o,0,0,0,0);return o}
+// ph: where the figure is in its stride; go: 1 while walking, 0 standing (eased); t: the clock, for breathing and looking about
+function groundY(x,z){var a=Math.abs(z);return a<3.42?0.1:a<5.95?0.2:(z>SHORE&&z<SHORE+2.8)?0.12:z<SHORE?0.03:0.06}
+function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)*7);var a=o.amt,idle=1-a,s=Math.sin(ph),br=Math.sin(t*1.5+o.seed),sway=Math.sin(t*0.45+o.seed);
+  [['L',ph,-1],['R',ph+Math.PI,1]].forEach(function(q){var p=q[1],sn=Math.sin(p),kf=Math.max(0,Math.cos(p+0.35)),th=-(0.44*sn+0.05)*a,kn=(0.08+0.95*kf*kf)*a,ap=p+Math.PI,as=Math.sin(ap);
+    B['thigh'+q[0]].rotation.x=th+0.02*idle*sway*q[2];B['shin'+q[0]].rotation.x=kn;B['foot'+q[0]].rotation.x=-(th+kn)*0.7+0.18*Math.max(0,-sn)*a;
+    B['arm'+q[0]].rotation.x=-0.42*as*a;B['arm'+q[0]].rotation.z=q[2]*(0.02+0.012*idle*br);B['fore'+q[0]].rotation.x=-(0.2+0.26*Math.max(0,as))*a-0.1*idle});
+  B.hips.position.y=o.hipY-0.02*a*(0.5-0.5*Math.cos(ph*2))-0.004*idle;B.hips.rotation.y=0.1*s*a;B.hips.rotation.z=0.03*Math.cos(ph)*a+0.02*idle*sway;
+  B.spine.rotation.x=0.05*a+0.01*idle*br;B.spine.rotation.z=-0.02*idle*sway;B.chest.rotation.y=-0.2*s*a;B.chest.rotation.x=0.012*idle*br;
+  B.neck.rotation.y=0.1*s*a;B.head.rotation.y=0.16*idle*Math.sin(t*0.31+o.seed*2);B.head.rotation.x=0.04*idle*Math.sin(t*0.23+o.seed)}
+var PL=makePerson(0x2f8f8a,0x2b3a55,0x3b2418,0xf0c9a0,1,{hair:1,shoe:0xeeeae0}),person=PL.g;
 // floating marker: a map pin with a yellow star, always facing the camera
 var icon=(function(){var c=document.createElement('canvas');c.width=128;c.height=168;var g=c.getContext('2d');
   g.beginPath();g.moveTo(64,162);g.bezierCurveTo(22,104,8,84,8,60);g.arc(64,60,56,Math.PI,0);g.bezierCurveTo(120,84,106,104,64,162);g.closePath();
@@ -1567,14 +1612,18 @@ walkToPlace=function(p){walkTo(p.door[0],p.door[1],p)};
 function stopWalk(){path=[];arriving=null;marker.visible=false}
 
 // ---------- townspeople and a car that drives through and yields to you ----------
-[[-40,30,4.85,0xc94f3a,0x3a3f4a,0x2b2018,0xd9a877,0],[35,-20,-4.85,0xe0b84a,0x4a5568,0x1c1410,0x8d5a3c,1],[-5,45,4.85,0x7a5fa8,0x2b3a55,0xb08a5a,0xf0c9a0,1],[-45,5,-4.85,0x4f7cac,0x5a4a3a,0x8a8f96,0xe6b894,0]].forEach(function(n,i){
-  var P=makePerson(n[3],n[4],n[5],n[6],n[7]),x=n[0],dir=n[1]>n[0]?1:-1,a=Math.min(n[0],n[1]),b=Math.max(n[0],n[1]),wt=0,ph=i*1.7;
-  P.g.scale.set(PSC*0.97,PSC*(0.93+i*0.04),PSC*0.97);P.g.position.set(x,0,n[2]);P.g.rotation.y=dir>0?Math.PI/2:-Math.PI/2;
+// [from x, to x, z, shirt, trousers, hair, skin, long hair, {fem, shorts, hair style, shoe, k: height}]
+[[-40,30,4.85,0xc94f3a,0x3a3f4a,0x2b2018,0xd9a877,0,{hair:4}],[35,-20,-4.85,0xf2c94c,0xe9e2d0,0x1c1410,0x8d5a3c,1,{shorts:1,hair:2,shoe:0xf4f1ea}],
+ [-5,45,4.85,0x7a5fa8,0x2b3a55,0xb08a5a,0xf0c9a0,1,{hair:3}],[-45,5,-4.85,0x4f7cac,0xc9b79a,0x8a8f96,0xe6b894,0,{shorts:1,k:1.03}],
+ [20,-50,5.2,0xf7a8b8,0x3a4a5a,0x3a2416,0xc68f6a,1,{hair:1,k:0.97}],[-30,50,-5.2,0xf4f1ea,0x2f5f6a,0x1c1410,0x6f4a34,0,{hair:4,shorts:1,k:1.02}],
+ [50,10,-30,0x9fe0cf,0xf2d9b8,0xd9b25a,0xf0c9a0,1,{hair:2,shorts:1,shoe:0xe8642a}],[-52,-8,-29.6,0xe8642a,0x2b3a55,0x4a2f20,0xa9764f,0,{shorts:1,k:0.98}]].forEach(function(n,i){
+  var P=makePerson(n[3],n[4],n[5],n[6],n[7],n[8]),x=n[0],dir=n[1]>n[0]?1:-1,a=Math.min(n[0],n[1]),b=Math.max(n[0],n[1]),wt=0,ph=i*1.7,sp=1.25+(i%3)*0.12,face=0;
+  P.g.position.set(x,0,n[2]);
   critters.push(function(t,dt){
-    if(wt>0){wt-=dt;P.legL.rotation.x=P.legR.rotation.x=P.armL.rotation.x=P.armR.rotation.x=0}
-    else{x+=dir*1.4*dt;if(x>b||x<a){dir=-dir;wt=1+Math.random()*3}if(Math.random()<dt*0.04)wt=2+Math.random()*3;
-      var s=Math.sin(t*5.6+ph)*0.45;P.legL.rotation.x=s;P.legR.rotation.x=-s;P.armL.rotation.x=-s*0.8;P.armR.rotation.x=s*0.8}
-    P.g.position.set(x,0,n[2]);P.g.rotation.y=dir>0?Math.PI/2:-Math.PI/2});
+    if(wt>0)wt-=dt;
+    else{x+=dir*sp*dt;ph+=dt*sp*4.4;if(x>b||x<a){dir=-dir;wt=1+Math.random()*3}if(Math.random()<dt*0.04)wt=2+Math.random()*4}
+    posePerson(P,ph,wt>0?0:1,t,dt);var want=dir>0?Math.PI/2:-Math.PI/2;face+=(want-face)*Math.min(1,dt*5);
+    P.g.position.set(x,groundY(x,n[2]),n[2]);P.g.rotation.y=face});
 });
 (function(){var x=70,wait=4;DRV.position.x=x;critters.push(function(t,dt){if(wait>0){wait-=dt;return}
   var ahead=x-st.x,stop=Math.abs(st.z+1.75)<2.6&&ahead>0&&ahead<8;if(!stop){x-=9*dt;DRV.userData.wheels.forEach(function(w){w.rotation.x-=9*dt/WR})}if(x<-170){x=170;wait=3+Math.random()*8}DRV.position.x=x})})();
@@ -1815,10 +1864,10 @@ function step(dt){
   }
   if(bumped&&path.length){stuck+=dt;if(stuck>4){stopWalk();stuck=0}}else if(!bumped)stuck=0;
   st.x=Math.max(-58,Math.min(58,nx));st.z=Math.max(-40,Math.min(40,nz));
-  person.position.set(st.x,0,st.z);person.rotation.y=st.th;
-  if(moving)walkT+=dt*st.v*3;
-  var sw=moving?Math.sin(walkT)*0.62:0;
-  legL.rotation.x=sw;legR.rotation.x=-sw;armL.rotation.x=-sw*0.8;armR.rotation.x=sw*0.8;
+  person.position.set(st.x,person.position.y+(groundY(st.x,st.z)-person.position.y)*Math.min(1,dt*12),st.z);person.rotation.y=st.th;
+  if(moving)walkT+=dt*(3.2+st.v*1.25);
+  posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
+  if(POSET!=null)posePerson(PL,POSET,1,0,1); // test hook only
   icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);
   if(!reduce){var tn=performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
   soundTick(performance.now()/1000,moving);
@@ -1939,7 +1988,7 @@ function frame(now){
   placeCard();drawMini();
   requestAnimationFrame(frame);
 }
-var FREECAM=null;window.__town={freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near}};
+var POSET=null,FREECAM=null;window.__town={poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 if(Math.abs(st.x+24)<2&&st.z>3&&st.z<7){setView(-1);camAng=camAngT}
 requestAnimationFrame(frame);
