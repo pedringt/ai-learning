@@ -454,8 +454,14 @@ function door(x,z,rot,color,parent){
   box(1.9,3,0.1,WHITE,0,1.5,0.03,g);box(1.5,2.7,0.14,color,0,1.35,0.05,g);box(0.8,0.6,0.16,GLASSM,0,2.1,0.05,g);
   ball(0.09,0xe0b84a,0.5,1.3,0.15,g);box(2.6,0.25,1.2,STONE,0,0.12,0.6,g);return g;
 }
+// Picket fence built from real pickets and two rails (a cut-out texture shimmered, worst when seen side-on after
+// turning the camera). mergeStatic folds all of it into one mesh, so the extra pieces cost nothing per frame.
+var PICKTOP=null;
 function fence(x1,x2,z){var len=x2-x1;if(len<0.5)return;
-  var m=M(new THREE.PlaneGeometry(len,1.15),tmat('picket',WHITE,len/1.8,1,{alphaTest:0.5,alphaToCoverage:true,side:THREE.DoubleSide}),(x1+x2)/2,0.58,z,null,true);m.receiveShadow=false}
+  var n=Math.max(1,Math.round(len/0.45)),sp=len/n;
+  for(var i=0;i<n;i++){var x=x1+sp*(i+0.5);box(0.16,0.92,0.06,WHITE,x,0.48,z,null,true);
+    M(PICKTOP||(PICKTOP=new THREE.ConeGeometry(0.113,0.2,4)),WHITE,x,1.04,z,null,true).rotation.y=Math.PI/4}
+  [0.32,0.78].forEach(function(y){box(len,0.07,0.04,WHITE,(x1+x2)/2,y,z-0.06,null,true)})}
 var hedged={};
 function hedge(x,z1,z2){var k=x+'|'+z1;if(hedged[k])return;hedged[k]=1;var len=Math.abs(z2-z1),zc=(z1+z2)/2;
   box(0.9,1.1,len,smat(HEDGE),x,0.55,zc);colliders.push({x:x,z:zc,w:0.5,d:len})}
@@ -1059,14 +1065,38 @@ function bird(off,zc,spd){var g=new THREE.Group();scene.add(g);var C=0x3a4048;el
 bird(0,-8,7);bird(4,-6.5,7);bird(7.5,-9.8,7);bird(90,14,6);
 
 // ---------- Player ----------
+// People: rounded toy figures. Hair is a cap tipped back so the face shows (the old hair sphere covered the head
+// like a helmet), with a fringe, ears, nose, cheeks and eyes; shoulders, a collar, hips and rounded shoes.
+// Folds a figure's still parts (everything but the swinging limbs) into one vertex-coloured mesh per shading type.
+var BODYM={};
+function mergeBody(g){var by={};
+  g.children.slice().forEach(function(m){if(!m.isMesh||!m.material.userData.plain)return;var k=m.material.userData.plain;(by[k]=by[k]||[]).push(m)});
+  Object.keys(by).forEach(function(k){var list=by[k];if(list.length<2)return;var n=0,parts=list.map(function(m){m.updateMatrix();
+      var q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();q.applyMatrix4(m.matrix);n+=q.attributes.position.count;return q});
+    var pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),off=0;
+    parts.forEach(function(q,i){var c=list[i].material.color,cnt=q.attributes.position.count;pos.set(q.attributes.position.array,off*3);nor.set(q.attributes.normal.array,off*3);
+      for(var v=0;v<cnt;v++){col[(off+v)*3]=c.r;col[(off+v)*3+1]=c.g;col[(off+v)*3+2]=c.b}off+=cnt;q.dispose()});
+    var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+    var mm=new THREE.Mesh(geo,BODYM[k]||(BODYM[k]=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:k==='flat'})));mm.castShadow=true;mm.receiveShadow=true;g.add(mm);
+    list.forEach(function(m){g.remove(m)})})}
+var HAIRCAP=new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*0.56);
 function makePerson(SHIRT,PANTS,HAIR,SKIN,long){var g=new THREE.Group();
-  function limb(x,y,len,r,c,foot){var l=new THREE.Group();l.position.set(x,y,0);g.add(l);cyl(r,r*0.9,len,10,c,0,-len/2,0,l);
-    if(foot)box(r*2.2,0.16,r*3.2,0x3a2a22,0,-len-0.02,r*0.6,l);else ball(r*1.05,SKIN,0,-len-0.03,0,l);return l}
-  var o={g:g,legL:limb(-0.2,1.02,0.92,0.17,PANTS,1),legR:limb(0.2,1.02,0.92,0.17,PANTS,1)};
-  cyl(0.36,0.4,1.05,12,SHIRT,0,1.52,0,g);ball(0.37,SHIRT,0,2,0,g,0.5);
-  o.armL=limb(-0.5,2,0.8,0.12,SHIRT,0);o.armR=limb(0.5,2,0.8,0.12,SHIRT,0);
-  cyl(0.13,0.13,0.2,8,SKIN,0,2.15,0,g);ball(0.4,SKIN,0,2.6,0,g);ball(0.43,HAIR,0,2.68,-0.08,g);if(long)ball(0.3,HAIR,0,2.45,-0.28,g);
-  ball(0.05,0x22262b,-0.15,2.62,0.37,g);ball(0.05,0x22262b,0.15,2.62,0.37,g);g.scale.set(1.2,1.2,1.2);scene.add(g);return o}
+  function limb(x,y,len,r,c,foot){var l=new THREE.Group();l.position.set(x,y,0);g.add(l);cyl(r,r*0.85,len,10,c,0,-len/2,0,l);
+    if(foot)ell(r*1.15,0.12,r*1.7,0x3a2a22,0,-len-0.04,r*0.55,l);else ball(r*1.1,SKIN,0,-len-0.04,0,l);return l}
+  var o={g:g,legL:limb(-0.18,1.02,0.9,0.16,PANTS,1),legR:limb(0.18,1.02,0.9,0.16,PANTS,1)};
+  cyl(0.37,0.37,0.24,12,PANTS,0,1.06,0,g);                       // hips
+  cyl(0.33,0.39,0.88,12,SHIRT,0,1.58,0,g);                       // torso
+  ell(0.47,0.2,0.3,SHIRT,0,2.0,0,g);                            // shoulders
+  o.armL=limb(-0.47,2.0,0.78,0.11,SHIRT,0);o.armR=limb(0.47,2.0,0.78,0.11,SHIRT,0);
+  cyl(0.12,0.13,0.22,8,SKIN,0,2.16,0,g);ell(0.17,0.05,0.15,SHIRT,0,2.1,0.02,g); // neck and collar
+  ell(0.4,0.42,0.38,SKIN,0,2.62,0,g);                           // head
+  [-1,1].forEach(function(q){ball(0.08,SKIN,q*0.39,2.6,-0.02,g);                    // ears
+    ell(0.045,0.06,0.03,0x22262b,q*0.14,2.64,0.35,g);ell(0.06,0.035,0.02,0xe58f84,q*0.23,2.52,0.31,g)}); // eyes, cheeks
+  ball(0.055,SKIN,0,2.56,0.39,g);                               // nose
+  var cap=M(HAIRCAP,smat(HAIR),0,2.64,-0.02,g);cap.scale.set(0.44,0.46,0.42);cap.rotation.x=-0.55; // hair cap
+  var fr=ell(0.27,0.06,0.1,HAIR,0.05,2.87,0.27,g);fr.rotation.set(0.95,0,-0.22); // side-swept fringe
+  if(long){ell(0.36,0.4,0.16,HAIR,0,2.42,-0.27,g)}              // long hair down the back
+  mergeBody(g);g.scale.set(1.2,1.2,1.2);scene.add(g);return o}
 var PL=makePerson(0x2f8f8a,0x2b3a55,0x5a3a28,0xf0c9a0,1),person=PL.g,legL=PL.legL,legR=PL.legR,armL=PL.armL,armR=PL.armR;
 // floating marker: a map pin with a yellow star, always facing the camera
 var icon=(function(){var c=document.createElement('canvas');c.width=128;c.height=168;var g=c.getContext('2d');
