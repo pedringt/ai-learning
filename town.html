@@ -80,7 +80,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:760px){#hint{display:none}#mini{width:132px;height:78px}}
 </style>
 <canvas id="mini" width="352" height="208" aria-hidden="true" title="Map: click a dot to walk there"></canvas>
-<div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Arrow keys and WASD work too.</div>
+<div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn, scroll to zoom. Arrow keys and WASD work too.</div>
 
 <style>
 #card{position:fixed;display:none;width:280px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px 16px;z-index:5}
@@ -292,18 +292,32 @@ var SKY=dark?0x1b2733:0xb8e6fb;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 var scene=new THREE.Scene();scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,85,180);
-var camera=new THREE.PerspectiveCamera(40,1,0.1,400);
+// The camera stays at least ~24 units from the town, so a near plane of 4 (not 0.1) keeps depth precise and stops close surfaces flickering.
+var camera=new THREE.PerspectiveCamera(40,1,4,400);
 var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xe6f4ff,dark?0x1f2a24:0x9cc48a,dark?0.5:0.66);scene.add(hemi);
 var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xfff4dc,dark?0.55:0.88);sun.castShadow=true;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
 var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=170;sun.shadow.bias=-0.0008;
 scene.add(sun);scene.add(sun.target);
+// The sun's shadow area follows you. It moves in whole shadow-map texels along the light's own axes, so shadow edges
+// stay put as you walk instead of re-rasterising (which read as flicker). It also widens when you zoom out.
+var SUN_OFF=new THREE.Vector3(34,62,26),SUN_D=SUN_OFF.clone().normalize(),SUN_R=new THREE.Vector3(0,1,0).cross(SUN_D).normalize(),SUN_U=SUN_D.clone().cross(SUN_R),SUN_V=new THREE.Vector3(),shadowHalf=48;
+function placeSun(){
+  var half=48*Math.max(1,zoomT||1);
+  if(Math.abs(half-shadowHalf)>0.5){shadowHalf=half;sc.left=sc.bottom=-half;sc.right=sc.top=half;sc.updateProjectionMatrix()}
+  var tex=2*shadowHalf/sun.shadow.mapSize.x;
+  SUN_V.set(st.x,0,st.z);var a=Math.round(SUN_V.dot(SUN_R)/tex)*tex,b=Math.round(SUN_V.dot(SUN_U)/tex)*tex,d=SUN_V.dot(SUN_D);
+  SUN_V.copy(SUN_R).multiplyScalar(a).addScaledVector(SUN_U,b).addScaledVector(SUN_D,d);
+  sun.target.position.copy(SUN_V);sun.position.copy(SUN_V).add(SUN_OFF);
+}
 
 // materials: flat, smooth, and tiled canvas textures (siding, brick, shingles, planks, grass, asphalt, pavers)
 var mats={},smats={},cvs={},CUR=null;
-function mat(c){return mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c,flatShading:true}))}
-function smat(c){return smats[c]||(smats[c]=new THREE.MeshLambertMaterial({color:c}))}
-function glow(c,o){return new THREE.MeshBasicMaterial({color:c,transparent:o!=null,opacity:o==null?1:o})}
+// plain: a solid colour nothing changes later, so mergeStatic may fold it into vertex colours.
+function mat(c){return mats[c]||(mats[c]=plain(new THREE.MeshLambertMaterial({color:c,flatShading:true}),'flat'))}
+function smat(c){return smats[c]||(smats[c]=plain(new THREE.MeshLambertMaterial({color:c}),'smooth'))}
+function plain(m,k){m.userData.plain=k;return m}
+function glow(c,o){var m=new THREE.MeshBasicMaterial({color:c,transparent:o!=null,opacity:o==null?1:o});return o==null?plain(m,'basic'):m}
 var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
 function canvasFor(kind){
   if(cvs[kind])return cvs[kind];
@@ -389,7 +403,7 @@ function door(x,z,rot,color,parent){
   ball(0.09,0xe0b84a,0.5,1.3,0.15,g);box(2.6,0.25,1.2,STONE,0,0.12,0.6,g);return g;
 }
 function fence(x1,x2,z){var len=x2-x1;if(len<0.5)return;
-  var m=M(new THREE.PlaneGeometry(len,1.15),tmat('picket',WHITE,len/1.8,1,{transparent:true,alphaTest:0.5,side:THREE.DoubleSide}),(x1+x2)/2,0.58,z,null,true);m.receiveShadow=false}
+  var m=M(new THREE.PlaneGeometry(len,1.15),tmat('picket',WHITE,len/1.8,1,{alphaTest:0.5,alphaToCoverage:true,side:THREE.DoubleSide}),(x1+x2)/2,0.58,z,null,true);m.receiveShadow=false}
 var hedged={};
 function hedge(x,z1,z2){var k=x+'|'+z1;if(hedged[k])return;hedged[k]=1;var len=Math.abs(z2-z1),zc=(z1+z2)/2;
   box(0.9,1.1,len,smat(HEDGE),x,0.55,zc);colliders.push({x:x,z:zc,w:0.5,d:len})}
@@ -782,7 +796,7 @@ function tree(x,z,k,sp){ // sp: 0 = a conifer, 1 = a broadleaf, or a species nam
 [[-14,5.75],[26,-5.75]].forEach(function(h){cyl(0.2,0.24,0.7,8,0xd23c2f,h[0],0.35,h[1]);ball(0.2,0xd23c2f,h[0],0.75,h[1]);box(0.6,0.14,0.14,0xd23c2f,h[0],0.5,h[1])});
 cyl(0.36,0.3,0.9,10,0x4a6a5a,22,0.45,-5.75);cyl(0.38,0.38,0.08,10,0x33483e,22,0.94,-5.75);
 function parkedCar(x,z,c){var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.PI/2;scene.add(g);
-  box(2,0.6,4,c,0,0.7,0,g);box(1.9,0.25,3.6,c,0,1.08,0,g);box(1.7,0.65,2,0xf6efe2,0,1.5,0.15,g);box(1.72,0.45,1.6,GLASSM,0,1.5,0.15,g);box(1.5,0.45,2.02,GLASSM,0,1.5,0.15,g);
+  box(2,0.6,4,c,0,0.7,0,g);box(1.9,0.25,3.6,c,0,1.08,0,g);box(1.7,0.65,2,0xf6efe2,0,1.5,0.15,g);box(1.76,0.42,1.5,GLASSM,0,1.5,0.15,g);box(1.56,0.38,2.08,GLASSM,0,1.5,0.15,g);
   [[-1,-1.3],[1,-1.3],[-1,1.3],[1,1.3]].forEach(function(w){cyl(0.42,0.42,0.3,12,0x22262b,w[0],0.42,w[1],g).rotation.z=Math.PI/2;cyl(0.2,0.2,0.32,8,0xc9c9c9,w[0],0.42,w[1],g).rotation.z=Math.PI/2});
   box(0.4,0.2,0.06,glow(0xfff4b8),-0.65,0.8,-2.01,g,true);box(0.4,0.2,0.06,glow(0xfff4b8),0.65,0.8,-2.01,g,true);box(0.4,0.2,0.06,glow(0xd23c2f),-0.65,0.8,2.01,g,true);box(0.4,0.2,0.06,glow(0xd23c2f),0.65,0.8,2.01,g,true);
   colliders.push({x:x,z:z,w:4,d:2});return g}
@@ -865,6 +879,7 @@ logAt(-10,-33,0.4);logAt(40,34,-0.5);logAt(-52,-30,1.1);stump(22,-34);stump(-30,
 rock(-18,-35,1.6);rock(-16.8,-34.2,0.9);rock(33,-33,1.4);rock(10,36,1.3);rock(-44,33,1.5);rock(56,-25,1.2);
 tree(-50.5,7.5,1,'cherry');tree(-37.5,19.5,0.95,'cherry');tree(-52,-9,1.1,'maple');tree(31.5,12,0.8,'birch');
 
+var preDeer=scene.children.length;
 // deer
 function deer(x,z,rot,k,buck){var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;g.scale.set(k,k,k);scene.add(g);var C=0xa37c54,D=0x7a5a3c,Lt=0xd9c4a0;
   ell(0.3,0.33,0.8,C,0,1.32,0,g);ell(0.25,0.2,0.62,Lt,0,1.16,0,g);ell(0.27,0.3,0.3,C,0,1.36,-0.55,g);ell(0.1,0.16,0.06,0xffffff,0,1.4,-0.86,g);
@@ -879,6 +894,7 @@ function deer(x,z,rot,k,buck){var g=new THREE.Group();g.position.set(x,0,z);g.ro
 }
 deer(-36,-23,0.6,1,true);deer(-33.4,-25.4,-0.4,0.9,false);deer(-31.8,-23.6,0.2,0.6,false);
 
+var DEER=scene.children.slice(preDeer);
 // more trees: woods around the edge of town, clear of buildings and gardens
 function scatter(n,x0,x1,z0,z1){for(var i=0,tries=0;i<n&&tries<n*8;tries++){var x=x0+rnd()*(x1-x0),z=z0+rnd()*(z1-z0);
   if(!free(x,z,3.2))continue;tree(x,z,0.85+rnd()*0.7,rnd()>0.42?1:0);i++;if(rnd()>0.6)TUFTS.push([x+1.2,z+0.8],[x-1,z+1.1],[x+0.3,z-1.3])}}
@@ -896,6 +912,49 @@ for(var gi=0;gi<420;gi++){var gx=-60+rnd()*120,gz=(rnd()>0.5?1:-1)*(22+rnd()*20)
   [0x5b8c42,0x6a9a4a].forEach(function(col,k){var list=TUFTS.filter(function(_,j){return j%2===k}),g=new THREE.InstancedMesh(new THREE.ConeGeometry(0.09,0.6,4),mat(col),list.length*3);
     for(i=0;i<list.length;i++)for(var b=0;b<3;b++){d.position.set(list[i][0]+(b-1)*0.14,0.28,list[i][1]+(b%2)*0.1);d.rotation.set((b-1)*0.25,i,(b-1)*-0.3);d.scale.set(1,0.8+((i+b)%3)*0.25,1);d.updateMatrix();g.setMatrixAt(i*3+b,d.matrix)}
     g.receiveShadow=true;scene.add(g)});
+})();
+
+// Everything built so far is still, apart from the driving car and the deer: merge still meshes that share a material
+// into one mesh each, so the town draws in far fewer calls. Groups whose visibility or rotation changes
+// (lifting roofs and walls, signs that turn to the camera) keep their own merged meshes. Clickable pieces merge per place;
+// items (books, case files, plaques) stay separate because they grow on hover.
+(function mergeStatic(){
+  scene.updateMatrixWorld(true);
+  var PLAINM={flat:new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}),smooth:new THREE.MeshLambertMaterial({vertexColors:true}),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
+  var CONT=new Set([scene]),SKIP=new Set([DRV].concat(DEER)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
+  SIGNPIV.forEach(function(c){CONT.add(c)});
+  places.forEach(function(p){['roofG','cut','cutN'].forEach(function(k){if(p[k])CONT.add(p[k])})});
+  var list=[];scene.traverse(function(o){list.push(o)});
+  list.forEach(function(o){
+    if(!o.isMesh||o.isInstancedMesh||o.userData.item||!o.visible)return;
+    var m=o.material;if(Array.isArray(m)||m.transparent)return;
+    var c=o.parent,ok=true;for(var a=o;a;a=a.parent)if(SKIP.has(a))ok=false;
+    while(c&&!CONT.has(c)){if(!c.visible)ok=false;c=c.parent}
+    if(!ok||!c||o.matrixWorld.determinant()<=0)return;
+    var g=o.geometry;if(!g.attributes.position||!g.attributes.normal||!g.attributes.uv)return;
+    var pl=clickable.indexOf(o)>=0?o.userData.place:null;
+    var key=c.uuid+'|'+(m.userData.plain?'P'+m.userData.plain:m.uuid)+'|'+o.castShadow+'|'+o.receiveShadow+'|'+(pl?pl.id:'');
+    if(!groups.has(key))groups.set(key,{c:c,m:m,cast:o.castShadow,recv:o.receiveShadow,pl:pl,meshes:[]});
+    groups.get(key).meshes.push(o);
+  });
+  groups.forEach(function(G){
+    if(G.meshes.length<2)return;
+    inv.copy(G.c.matrixWorld).invert();
+    var parts=G.meshes.map(function(o){var g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+      mtx.multiplyMatrices(inv,o.matrixWorld);g.applyMatrix4(mtx);return g});
+    var n=0;parts.forEach(function(g){n+=g.attributes.position.count});
+    var pk=G.m.userData.plain,pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=pk?new Float32Array(n*3):null,off=0;
+    parts.forEach(function(g,pi){var cnt=g.attributes.position.count;pos.set(g.attributes.position.array,off*3);nor.set(g.attributes.normal.array,off*3);uv.set(g.attributes.uv.array,off*2);
+      if(col){var cc=G.meshes[pi].material.color;for(var v=0;v<cnt;v++){col[(off+v)*3]=cc.r;col[(off+v)*3+1]=cc.g;col[(off+v)*3+2]=cc.b}}
+      off+=cnt;g.dispose()});
+    var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    if(col)geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+    geo.computeBoundingSphere();geo.computeBoundingBox();
+    var mm=new THREE.Mesh(geo,pk?PLAINM[pk]:G.m);mm.castShadow=G.cast;mm.receiveShadow=G.recv;G.c.add(mm);
+    if(G.pl){mm.userData.place=G.pl;clickable.push(mm)}
+    G.meshes.forEach(function(o){o.parent.remove(o);var i=clickable.indexOf(o);if(i>=0)clickable.splice(i,1)});
+  });
 })();
 
 // rabbits hop about and keep their distance from you
@@ -1009,6 +1068,8 @@ var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
   critters.push(function(t){m.position.set(c[0]+Math.sin(t*b+a)*r,0.8+Math.sin(t*1.3+a)*0.5,c[1]+Math.cos(t*b*0.7+a)*r);m.visible=Math.sin(t*2+a*3)>-0.3})})()}});
 
 // ---------- view, day and night ----------
+// zoom: 1 is the default distance; ZMIN..ZMAX is how far the wheel, pinch or +/- keys can go. side: which side of the street the camera is on.
+var ZMIN=0.55,ZMAX=1.7,zoom=1,zoomT=1,south=true;
 var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
 var NIGHTL={hi:0.34,si:0.3,hc:new THREE.Color(0x7f93cf),hg:new THREE.Color(0x1a2433),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
@@ -1017,10 +1078,15 @@ function applyNight(){var k=nightK;hemi.intensity=DAYL.hi+(NIGHTL.hi-DAYL.hi)*k;
   scene.background.copy(DAYL.sky).lerp(NIGHTL.sky,k);scene.fog.color.copy(scene.background);
   GLASSM.emissive.copy(DAYL.ge).lerp(NIGHTL.ge,k);GLASSM.color.copy(DAYL.gc).lerp(NIGHTL.gc,k);
   POOLS.forEach(function(m){m.opacity=k*0.3});NLIGHTS.forEach(function(l){l.intensity=k*1.1});FLIES.visible=k>0.5}
-function applyCut(){places.forEach(function(p){if(!p.cut)return;var on=p===near,south=camAngT===0;p.roofG.visible=!on;p.cut.visible=!(on&&south);p.cutN.visible=!(on&&!south)})}
-function setView(dir){camAngT=dir>0?0:Math.PI;SIGNPIV.forEach(function(pv){pv.rotation.y=camAngT});applyCut();$('rot').setAttribute('aria-pressed',dir>0?'false':'true')}
+function applyCut(){places.forEach(function(p){if(!p.cut)return;var on=p===near;p.roofG.visible=!on;p.cut.visible=!(on&&south);p.cutN.visible=!(on&&!south)})}
+function setView(dir){camAngT=dir>0?0:Math.PI;syncSide(true)}
+function flipView(){setView(south?-1:1)}
+// Called whenever the camera angle changes: signs keep facing the camera, and the lifted wall follows the camera's side.
+function syncSide(force){SIGNPIV.forEach(function(pv){pv.rotation.y=camAngT});var s2=Math.cos(camAngT)>=0;
+  if(s2!==south||force){south=s2;applyCut();$('rot').setAttribute('aria-pressed',south?'false':'true')}}
+function setZoom(z){zoomT=Math.max(ZMIN,Math.min(ZMAX,z))}
 function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math.round(st.x*10)/10,z:Math.round(st.z*10)/10,night:night}))}catch(e){}}
-$('rot').addEventListener('click',function(){setView(camAngT===0?-1:1)});
+$('rot').addEventListener('click',flipView);
 $('nite').addEventListener('click',function(){night=night?0:1;this.textContent=night?'☀':'☾';this.setAttribute('aria-label',night?'Switch to day':'Switch to night');save()});
 $('go').addEventListener('click',function(){if(!reduce)sweep=1;save()});
 try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(sv&&sv.seen){$('intro').style.display='none';
@@ -1053,7 +1119,9 @@ var MAP={ArrowUp:'f',w:'f',W:'f',ArrowDown:'b',s:'b',S:'b',ArrowLeft:'l',a:'l',A
 window.addEventListener('keydown',function(e){
   if(e.key==='Escape'){hideItem();if(sheetOpen)closeSheet();return}
   if(sheetOpen||$('intro').style.display!=='none'||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==='q'||e.key==='Q'||e.key==='e'||e.key==='E'){setView(camAngT===0?-1:1);return}
+  if(e.key==='q'||e.key==='Q'||e.key==='e'||e.key==='E'){flipView();return}
+  if(e.key==='+'||e.key==='='){setZoom(zoomT/1.15);e.preventDefault();return}
+  if(e.key==='-'||e.key==='_'){setZoom(zoomT*1.15);e.preventDefault();return}
   var k=MAP[e.key];if(k){keys[k]=true;stopWalk();faceT=null;e.preventDefault()}
 });
 window.addEventListener('keyup',function(e){var k=MAP[e.key];if(k)keys[k]=false});
@@ -1081,9 +1149,21 @@ function showItem(it,x,y){
   itemCard.style.top=Math.max(64,y-itemCard.offsetHeight-14)+'px';
   if(a)a.focus();
 }
-canvas.addEventListener('pointerdown',function(e){downAt=[e.clientX,e.clientY]});
+// A press that moves less than 12px is a click (walk / open). More than that with one pointer spins the view
+// around you; two fingers pinch to zoom. The wheel zooms too.
+var ptrs=new Map(),dragging=false,lastX=0,pinch0=0,zoom0=1;
+function pinchDist(){var a=Array.from(ptrs.values());return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}
+canvas.addEventListener('pointerdown',function(e){
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  if(ptrs.size===1){downAt=[e.clientX,e.clientY];lastX=e.clientX;dragging=false}
+  else if(ptrs.size===2){dragging=true;downAt=null;pinch0=pinchDist();zoom0=zoomT}
+});
+function endPointer(e){ptrs.delete(e.pointerId);if(ptrs.size===0){dragging=false;canvas.style.cursor=''}else if(ptrs.size===1){var r=ptrs.values().next().value;lastX=r[0]}}
+canvas.addEventListener('pointercancel',function(e){endPointer(e);downAt=null});
 canvas.addEventListener('pointerup',function(e){
-  if(!downAt||Math.abs(e.clientX-downAt[0])+Math.abs(e.clientY-downAt[1])>12)return;
+  var wasDrag=dragging||ptrs.size>1;endPointer(e);
+  if(wasDrag||!downAt||Math.abs(e.clientX-downAt[0])+Math.abs(e.clientY-downAt[1])>12){downAt=null;return}
+  downAt=null;
   if(sheetOpen)closeSheet();
   hideItem();aim(e);var o=pick();
   if(live(o)){showItem(o.userData.item,e.clientX,e.clientY);return}
@@ -1091,10 +1171,18 @@ canvas.addEventListener('pointerup',function(e){
   var pt=new THREE.Vector3();if(ray.ray.intersectPlane(groundPlane,pt))walkTo(pt.x,pt.z);
 });
 canvas.addEventListener('pointermove',function(e){
-  if(e.pointerType!=='mouse')return;
+  if(ptrs.has(e.pointerId)){
+    ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+    if(ptrs.size>=2){var d=pinchDist();if(pinch0>0&&d>0)setZoom(zoom0*pinch0/d);return}
+    if(downAt&&!dragging&&Math.abs(e.clientX-downAt[0])+Math.abs(e.clientY-downAt[1])>12){dragging=true;setHover(null);hideItem();canvas.style.cursor='grabbing'}
+    if(dragging){camAngT-=(e.clientX-lastX)*0.008;camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));camAng=camAngT;syncSide();lastX=e.clientX;return}
+    lastX=e.clientX;
+  }
+  if(e.pointerType!=='mouse'||dragging)return;
   aim(e);var o=pick();
   if(live(o))setHover(o,e.clientX,e.clientY);else{setHover(null);canvas.style.cursor=o?'pointer':''}
 });
+canvas.addEventListener('wheel',function(e){e.preventDefault();var dy=e.deltaMode===1?e.deltaY*16:e.deltaY;setZoom(zoomT*Math.exp(dy*0.0015))},{passive:false});
 
 // minimap
 var mini=$('mini'),mg=mini.getContext('2d'),MW=352,MH=208;
@@ -1176,20 +1264,20 @@ function frame(now){
   step(dt);
   var w=canvas.clientWidth,h=canvas.clientHeight,pr=renderer.getPixelRatio();
   if(canvas.width!==Math.floor(w*pr)||canvas.height!==Math.floor(h*pr)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camSnap=true}
-  var far=(camera.aspect<1?1.45:1)*(1+sweep*1.4),kk=1-Math.exp(-5*dt);
+  var kk=1-Math.exp(-5*dt);zoom+=(zoomT-zoom)*(reduce?1:kk);
+  var far=(camera.aspect<1?1.45:1)*(1+sweep*1.4)*zoom;
   if(camSnap){fol.x=st.x;fol.z=st.z;camAng=camAngT;camSnap=false}else{fol.x+=(st.x-fol.x)*kk;fol.z+=(st.z-fol.z)*kk;camAng+=angDiff(camAngT,camAng)*(1-Math.exp(-4*dt))}
   if(sweep>0)sweep=Math.max(0,sweep-dt/2.8);var ca=camAng+sweep*sweep*(3-2*sweep)*1.1;
   camera.position.set(fol.x+Math.sin(ca)*30*far,33*far,fol.z+Math.cos(ca)*30*far);camera.lookAt(fol.x,1.5,fol.z);
   if(Math.abs(nightK-night)>0.002){nightK+=(night-nightK)*Math.min(1,dt*2.5);if(Math.abs(nightK-night)<0.01)nightK=night;applyNight()}
   frameN++;renderer.shadowMap.needsUpdate=(frameN%2===0);
   if(!navigator.webdriver&&now-t0>5000){qAcc+=rawDt;qCnt++;if(qAcc>2.5){if(qAcc/qCnt>0.04&&ql<2){ql++;if(ql===1)renderer.setPixelRatio(1);else{sun.castShadow=false}}qAcc=0;qCnt=0}}
-  var sx=Math.round(st.x/4)*4,sz=Math.round(st.z/4)*4;
-  sun.position.set(sx+34,62,sz+26);sun.target.position.set(sx,0,sz);
+  placeSun();
   renderer.render(scene,camera);
   placeCard();drawMini();
   requestAnimationFrame(frame);
 }
-window.__town={info:function(){return renderer.info.render},setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near}};
+window.__town={info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near}};
 requestAnimationFrame(frame);
 })();
 </script>
