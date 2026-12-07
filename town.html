@@ -104,7 +104,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <button id="missionsBtn" class="chip" type="button" aria-label="Missions">Missions <b>0/9</b></button>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="placeTitle" aria-hidden="true"><small></small><b></b><i></i></div>
-<div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn, scroll to zoom. Arrow keys and WASD work too.</div>
+<div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn and tilt, scroll to zoom. Arrow keys and WASD work too.</div>
 
 <style>
 #card{position:fixed;display:none;width:280px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px 16px;z-index:5}
@@ -285,7 +285,7 @@ function newTab(url){return !/^mailto:/.test(url)&&(url.indexOf(SITE)!==0||/\.pd
 function link(text,url,cls){var a=el('a',text,cls);a.href=url;if(newTab(url)){a.target='_blank';a.rel='noopener'}return a}
 function arrow(text,url){return newTab(url)?text+' ↗':text}
 var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCard=$('itemCard'),classic=$('classic'),hintEl=$('hint');
-if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn, pinch to zoom.';
+if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn and tilt, pinch to zoom.';
 var TOWN3D=false,HINT=hintEl.textContent,sheetOpen=false,lastFocus=null,walkToPlace=function(){};
 
 // Directory (redesigned Dec 6 with Paige): grouped into projects, writing and about; links as small buttons;
@@ -441,8 +441,8 @@ function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorS
 drawSky(new THREE.Color(SKYTOP),new THREE.Color(SKY));
 // The camera stays at least ~24 units from the town, so a near plane of 4 (not 0.1) keeps depth precise and stops close surfaces flickering.
 var camera=new THREE.PerspectiveCamera(40,1,4,400);
-var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xa9c2e6,dark?0x1f2a24:0x7d6a52,dark?0.46:0.46);scene.add(hemi);
-var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffb878,dark?0.6:1.4);sun.castShadow=true;
+var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xc4d8f0,dark?0x1f2a24:0x8f7d62,dark?0.46:0.66);scene.add(hemi);
+var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffc488,dark?0.6:1.55);sun.castShadow=true;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
 var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=170;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
 scene.add(sun);scene.add(sun.target);
@@ -1259,7 +1259,19 @@ function makePerson(SHIRT,PANTS,HAIR,SKIN,long){var g=new THREE.Group();
   ell(0.022,0.03,0.025,SKIN,0,2.58,0.18,g);                                   // nose
   var cap=M(HAIRCAP,smat(HAIR),0,2.63,-0.01,g);cap.scale.set(0.165,0.19,0.19);cap.rotation.x=-0.5; // hair
   if(long){ell(0.15,0.2,0.07,HAIR,0,2.44,-0.13,g)}                           // longer hair down the back
-  mergeBody(g);g.scale.set(1.3,1.3,1.3);scene.add(g);return o}
+  mergeBody(g);g.scale.set(1.3,1.3,1.3);scene.add(g);o.c={shirt:SHIRT,pants:PANTS,hair:HAIR,skin:SKIN,long:long};PEOPLE.push(o);if(PMODEL)usePerson(o);return o}
+// Modelled people (design-src/cars.blend, Person collection): the drawn body above stays as the fallback until this loads.
+var PEOPLE=[],PMODEL=null,PFIX={eye:0x22262b,shoe:0x2d2a2a,sole:0xe8e4dc,belt:0x3a2c22,lip:0xb0706a};
+function usePerson(o){var c=o.c,col=function(k){return k in c?c[k]:PFIX[k]};
+  function fill(grp,part){Object.keys(part).forEach(function(k){var m=new THREE.Mesh(part[k],smat(col(k)));m.castShadow=true;m.receiveShadow=true;grp.add(m)})}
+  var limbs=[o.legL,o.legR,o.armL,o.armR];
+  for(var i=o.g.children.length-1;i>=0;i--)if(limbs.indexOf(o.g.children[i])<0)o.g.remove(o.g.children[i]);
+  limbs.forEach(function(l){for(var i=l.children.length-1;i>=0;i--)l.remove(l.children[i])});
+  fill(o.g,PMODEL.body);fill(o.g,PMODEL.hair);if(c.long)fill(o.g,PMODEL.hairLong);
+  fill(o.legL,PMODEL.leg);fill(o.legR,PMODEL.leg);fill(o.armL,PMODEL.arm);fill(o.armR,PMODEL.arm)}
+fetch('/assets/models/person.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){var m={};
+  Object.keys(d).forEach(function(g){m[g]={};Object.keys(d[g]).forEach(function(k){m[g][k]=decodePart(d[g][k])})});
+  PMODEL=m;PEOPLE.forEach(usePerson);renderer.shadowMap.needsUpdate=true}).catch(function(){});
 var PL=makePerson(0x2f8f8a,0x2b3a55,0x5a3a28,0xf0c9a0,1),person=PL.g,legL=PL.legL,legR=PL.legR,armL=PL.armL,armR=PL.armR;
 // floating marker: a map pin with a yellow star, always facing the camera
 var icon=(function(){var c=document.createElement('canvas');c.width=128;c.height=168;var g=c.getContext('2d');
@@ -1315,7 +1327,9 @@ var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
 // ---------- view, day and night ----------
 // zoom: 1 is the default distance; ZMIN..ZMAX is how far the wheel, pinch or +/- keys can go. side: which side of the street the camera is on.
 var ZMIN=0.55,ZMAX=1.7,zoom=1,zoomT=1,south=true;
-var CAMD=20,CAMH=15.5,dragHold=0,lift=0;
+// Camera: you set the turn (drag sideways) and the tilt (drag up or down, from near street level to overhead);
+// zoom sets the distance. The camera never changes your tilt on its own (Paige, Dec 7: it has to feel fully in your control).
+var CAMR=25.4,TILT0=0.66,TMIN=0.1,TMAX=1.3,tilt=TILT0,tiltT=TILT0,dragHold=0,lift=0;
 // Camera collision: if a building sits between the camera and you, the camera rises and moves in (towards an
 // overhead view) just far enough to see over it, then settles back once the way is clear.
 var BLOCKS=null;
@@ -1329,7 +1343,8 @@ function segHits(ax,ay,az,bx,by,bz){
       var u=(lo[k]-ax3[k])/d3[k],v=(hi[k]-ax3[k])/d3[k];if(u>v){var tt=u;u=v;v=tt}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)ok=false}
     if(ok)return true}
   return false}
-function camAt(t,ca,far,out){var d=(CAMD+(7-CAMD)*t)*far,h=(CAMH+(27-CAMH)*t)*far;out.x=fol.x+Math.sin(ca)*d;out.y=h;out.z=fol.z+Math.cos(ca)*d;return out}
+// t pulls the camera in towards you (0 = full distance) when a building is in the way, keeping your tilt.
+function camAt(t,ca,far,out){var d=CAMR*far*(1-0.72*t),hz=Math.cos(tilt)*d;out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1.2,2+Math.sin(tilt)*d);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
 var CAMV={x:0,y:0,z:0};
 function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.7,st.z))return t}return 1}
 var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
@@ -1414,14 +1429,14 @@ function showItem(it,x,y){
 }
 // A press that moves less than 12px is a click (walk / open). More than that with one pointer spins the view
 // around you; two fingers pinch to zoom. The wheel zooms too.
-var ptrs=new Map(),dragging=false,lastX=0,pinch0=0,zoom0=1;
+var ptrs=new Map(),dragging=false,lastX=0,lastY=0,pinch0=0,zoom0=1;
 function pinchDist(){var a=Array.from(ptrs.values());return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}
 canvas.addEventListener('pointerdown',function(e){
   ptrs.set(e.pointerId,[e.clientX,e.clientY]);try{canvas.setPointerCapture(e.pointerId)}catch(_){}
-  if(ptrs.size===1){downAt=[e.clientX,e.clientY];lastX=e.clientX;dragging=false}
+  if(ptrs.size===1){downAt=[e.clientX,e.clientY];lastX=e.clientX;lastY=e.clientY;dragging=false}
   else if(ptrs.size===2){dragging=true;downAt=null;pinch0=pinchDist();zoom0=zoomT}
 });
-function endPointer(e){ptrs.delete(e.pointerId);if(ptrs.size===0){dragging=false;canvas.style.cursor=''}else if(ptrs.size===1){var r=ptrs.values().next().value;lastX=r[0]}}
+function endPointer(e){ptrs.delete(e.pointerId);if(ptrs.size===0){dragging=false;canvas.style.cursor=''}else if(ptrs.size===1){var r=ptrs.values().next().value;lastX=r[0];lastY=r[1]}}
 canvas.addEventListener('pointercancel',function(e){endPointer(e);downAt=null});
 canvas.addEventListener('pointerup',function(e){
   var wasDrag=dragging||ptrs.size>1;endPointer(e);
@@ -1438,8 +1453,9 @@ canvas.addEventListener('pointermove',function(e){
     ptrs.set(e.pointerId,[e.clientX,e.clientY]);
     if(ptrs.size>=2){var d=pinchDist();if(pinch0>0&&d>0)setZoom(zoom0*pinch0/d);return}
     if(downAt&&!dragging&&Math.abs(e.clientX-downAt[0])+Math.abs(e.clientY-downAt[1])>12){dragging=true;setHover(null);hideItem();canvas.style.cursor='grabbing'}
-    if(dragging){dragHold=2.5;camAngT-=(e.clientX-lastX)*0.008;camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));camAng=camAngT;syncSide();lastX=e.clientX;return}
-    lastX=e.clientX;
+    if(dragging){dragHold=8;camAngT-=(e.clientX-lastX)*0.008;camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));camAng=camAngT;syncSide();
+      tiltT=Math.max(TMIN,Math.min(TMAX,tiltT+(e.clientY-lastY)*0.005));lastX=e.clientX;lastY=e.clientY;return}
+    lastX=e.clientX;lastY=e.clientY;
   }
   if(e.pointerType!=='mouse'||dragging)return;
   aim(e);var o=pick();
@@ -1590,19 +1606,19 @@ var POST=(function(){
     ' c*=1.-aoK*a;',
     ' c=clamp(c+texture2D(tB,vUv).rgb*bloom,0.,1.);',                         // clamp first: the S-curve below folds values over 1 back down
     ' float l=dot(c,LU);c=mix(vec3(l),c,1.06);',                                   // a touch more saturation
-    ' c=mix(c,c*c*(3.-2.*c),.55);',                                               // S-curve for contrast
+    ' c=mix(c,c*c*(3.-2.*c),.3);',                                               // S-curve for contrast
     ' c*=mix(vec3(.88,.95,1.1),vec3(1.1,1.02,.88),smoothstep(.1,.8,l));',    // cool shadows, warm highlights
-    ' vec2 q=vUv-.5;c*=1.-smoothstep(.28,.9,length(q*vec2(1.,.85)))*.5;', // vignette
+    ' vec2 q=vUv-.5;c*=1.-smoothstep(.35,.95,length(q*vec2(1.,.85)))*.3;', // vignette
     '\n gl_FragColor=vec4(clamp(c,0.,1.),1.);}'].join('\n'),
     {tC:{value:main.texture},tA:{value:null},tB:{value:bA.texture},px:{value:new THREE.Vector2()},apx:{value:new THREE.Vector2()},
-     bloom:{value:.2},aoK:{value:.85}});
+     bloom:{value:.2},aoK:{value:.65}});
   var W=0,H=0;
   function pass(m,target){quad.material=m;renderer.setRenderTarget(target);renderer.render(qscene,qcam)}
   return {render:function(){
     var w=canvas.width,h=canvas.height;
     if(w!==W||h!==H){W=w;H=h;main.setSize(w,h);var qw=Math.max(2,w>>2),qh=Math.max(2,h>>2);bA.setSize(qw,qh);bB.setSize(qw,qh);var hw=Math.max(2,w>>1),hh=Math.max(2,h>>1);aoT.setSize(hw,hh);
       fin.uniforms.px.value.set(1/w,1/h);fin.uniforms.apx.value.set(1/hw,1/hh);aoM.uniforms.dp.value.set(1/hw,1/hh);bright.uniforms.px.value.set(1/w,1/h);}
-    var e=camera.projectionMatrix.elements;aoM.uniforms.pX.value=e[0];aoM.uniforms.pY.value=e[5];
+    var e=camera.projectionMatrix.elements;aoM.uniforms.near.value=camera.near;aoM.uniforms.pX.value=e[0];aoM.uniforms.pY.value=e[5];
     fin.uniforms.bloom.value=0.35+0.7*nightK+(dark?0.3:0);bright.uniforms.th.value=0.84-0.24*Math.max(nightK,dark?1:0);
     renderer.setRenderTarget(main);renderer.render(scene,camera);
     aoM.uniforms.tD.value=main.depthTexture;pass(aoM,aoT);fin.uniforms.tA.value=aoT.texture;
@@ -1625,7 +1641,11 @@ function frame(now){
   if(sweep>0)sweep=Math.max(0,sweep-dt/2.8);var ca=camAng+sweep*sweep*(3-2*sweep)*1.1;
   // Chase camera: lower and closer than the old overhead view, looking a little ahead of you.
   var need=liftNeeded(ca,far);lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
-  camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);camera.lookAt(fol.x-Math.sin(ca)*2,2.2,fol.z-Math.cos(ca)*2);
+  tilt+=(tiltT-tilt)*(reduce?1:Math.min(1,10*dt));
+  camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);
+  var ahead=2*Math.min(1,tilt/TILT0),lookY=2.2+(1-Math.min(1,tilt/TILT0))*0.6;camera.lookAt(fol.x-Math.sin(ca)*ahead,lookY,fol.z-Math.cos(ca)*ahead);
+  // close in, a nearer clipping plane so nothing near the lens is cut off; further out, a far one for depth precision
+  var nr=Math.max(1,Math.min(4,CAMV.d*0.12));if(Math.abs(nr-camera.near)>0.05){camera.near=nr;camera.updateProjectionMatrix()}
   if(Math.abs(nightK-night)>0.002){nightK+=(night-nightK)*Math.min(1,dt*2.5);if(Math.abs(nightK-night)<0.01)nightK=night;applyNight()}
   frameN++;renderer.shadowMap.needsUpdate=(frameN%2===0);
   if(!navigator.webdriver&&now-t0>5000){qAcc+=rawDt;qCnt++;if(qAcc>2.5){if(qAcc/qCnt>0.04&&ql<3){ql++;if(ql===1)renderer.setPixelRatio(1);else if(ql===2&&POST){POST=null;$('grade').style.display=''}else{ql=3;sun.castShadow=false}}qAcc=0;qCnt=0}}
