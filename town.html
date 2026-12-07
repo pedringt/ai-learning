@@ -1162,7 +1162,23 @@ var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
 // ---------- view, day and night ----------
 // zoom: 1 is the default distance; ZMIN..ZMAX is how far the wheel, pinch or +/- keys can go. side: which side of the street the camera is on.
 var ZMIN=0.55,ZMAX=1.7,zoom=1,zoomT=1,south=true;
-var CAMD=20,CAMH=15.5,dragHold=0;
+var CAMD=20,CAMH=15.5,dragHold=0,lift=0;
+// Camera collision: if a building sits between the camera and you, the camera rises and moves in (towards an
+// overhead view) just far enough to see over it, then settles back once the way is clear.
+var BLOCKS=null;
+function segHits(ax,ay,az,bx,by,bz){
+  if(!BLOCKS)BLOCKS=places.filter(function(p){return p.w&&p.d&&p.h}).map(function(p){var top=p.h+(p.rf==='flat'?0.8:p.h*0.55+0.6);
+    return [p.x-p.w/2-0.3,p.x+p.w/2+0.3,top,p.z-p.d/2-0.3,p.z+p.d/2+0.3]});
+  var dx=bx-ax,dy=by-ay,dz=bz-az;
+  for(var i=0;i<BLOCKS.length;i++){var b=BLOCKS[i],t0=0,t1=0.94,ok=true; // stop short of you, so the building you stand at does not count
+    var ax3=[ax,ay,az],d3=[dx,dy,dz],lo=[b[0],-1,b[3]],hi=[b[1],b[2],b[4]];
+    for(var k=0;k<3&&ok;k++){if(Math.abs(d3[k])<1e-6){if(ax3[k]<lo[k]||ax3[k]>hi[k])ok=false;continue}
+      var u=(lo[k]-ax3[k])/d3[k],v=(hi[k]-ax3[k])/d3[k];if(u>v){var tt=u;u=v;v=tt}t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)ok=false}
+    if(ok)return true}
+  return false}
+function camAt(t,ca,far,out){var d=(CAMD+(7-CAMD)*t)*far,h=(CAMH+(27-CAMH)*t)*far;out.x=fol.x+Math.sin(ca)*d;out.y=h;out.z=fol.z+Math.cos(ca)*d;return out}
+var CAMV={x:0,y:0,z:0};
+function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.7,st.z))return t}return 1}
 var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
 var NIGHTL={hi:0.34,si:0.3,hc:new THREE.Color(0x7f93cf),hg:new THREE.Color(0x1a2433),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
@@ -1439,7 +1455,8 @@ function frame(now){
   if(camSnap){fol.x=st.x;fol.z=st.z;camAng=camAngT;camSnap=false}else{fol.x+=(st.x-fol.x)*kk;fol.z+=(st.z-fol.z)*kk;camAng+=angDiff(camAngT,camAng)*(1-Math.exp(-4*dt))}
   if(sweep>0)sweep=Math.max(0,sweep-dt/2.8);var ca=camAng+sweep*sweep*(3-2*sweep)*1.1;
   // Chase camera: lower and closer than the old overhead view, looking a little ahead of you.
-  camera.position.set(fol.x+Math.sin(ca)*CAMD*far,CAMH*far,fol.z+Math.cos(ca)*CAMD*far);camera.lookAt(fol.x-Math.sin(ca)*2,2.2,fol.z-Math.cos(ca)*2);
+  var need=liftNeeded(ca,far);lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
+  camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);camera.lookAt(fol.x-Math.sin(ca)*2,2.2,fol.z-Math.cos(ca)*2);
   if(Math.abs(nightK-night)>0.002){nightK+=(night-nightK)*Math.min(1,dt*2.5);if(Math.abs(nightK-night)<0.01)nightK=night;applyNight()}
   frameN++;renderer.shadowMap.needsUpdate=(frameN%2===0);
   if(!navigator.webdriver&&now-t0>5000){qAcc+=rawDt;qCnt++;if(qAcc>2.5){if(qAcc/qCnt>0.04&&ql<3){ql++;if(ql===1)renderer.setPixelRatio(1);else if(ql===2&&POST){POST=null;$('grade').style.display=''}else{ql=3;sun.castShadow=false}}qAcc=0;qCnt=0}}
