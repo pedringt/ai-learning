@@ -7,6 +7,7 @@ One row per asset. Rules (art direction brief, 2026-12-07): every downloaded ass
 | Three.js r128 (library) | `assets/vendor/three-r128.min.js` | https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js | MIT | 2026-12-06 |
 | Sedan model | `assets/models/sedan.json` | Made for this project in Blender (`design-src/cars.blend`, Sedan collection); generic, unbranded | Own work | 2026-12-07 |
 | Fastback coupe model | `assets/models/muscle.json` | Made for this project in Blender (`design-src/cars.blend`, Muscle collection); original design, not a real make | Own work | 2026-12-07 |
+| Hatchback, pickup and convertible | built in code in `town.html` (no file) | Made for this project: bodies lofted from my own cross-sections at real sizes; generic, no make, badge or recognisable grille | Own work | 2026-12-07 |
 | People | none (built by the page's own code) | Made for this project: jointed figures generated in `town.html` (`personGeo`, `hairGeo`, `posePerson`). The earlier Blender person (`assets/models/person.json`) was retired on 2026-12-07 | Own work | 2026-12-07 |
 | Sunset sky | `assets/sky/sunset.jpg` | Generated for this project (equirectangular gradient with sun glow and haze, Python script) | Own work | 2026-12-07 |
 | State building model | `assets/models/state.glb` | Made for this project in Blender (`design-src/buildings.blend`, built by `design-src/state_build.py` with `design-src/blib.py`); original streamline art deco design, exported as glTF and compressed with gltfpack 1.3.0 (meshopt) | Own work | 2026-12-07 |
