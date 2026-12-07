@@ -342,21 +342,27 @@ TOWN3D=true;
 var dark=window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches;
 var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 var small=Math.min(window.innerWidth,window.innerHeight)<640;
-var SKY=dark?0x1b2733:0xb8e6fb;
+// Golden hour: a low, warm sun, peach haze at the horizon and a deeper blue overhead (Paige, Dec 7).
+var SKY=dark?0x1b2733:0xf0c49a,SKYTOP=dark?0x0e1622:0x6b9bd4;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 
-var scene=new THREE.Scene();scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,62,165);
+var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,50,150);
+// The sky is a vertical gradient drawn on a small canvas; night mode redraws it.
+var skyC=document.createElement('canvas');skyC.width=2;skyC.height=128;var skyG=skyC.getContext('2d'),skyT=new THREE.CanvasTexture(skyC);scene.background=skyT;
+function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorStop(0,'#'+top.getHexString());g.addColorStop(0.62,'#'+top.clone().lerp(hor,0.6).getHexString());g.addColorStop(1,'#'+hor.getHexString());
+  skyG.fillStyle=g;skyG.fillRect(0,0,2,128);skyT.needsUpdate=true}
+drawSky(new THREE.Color(SKYTOP),new THREE.Color(SKY));
 // The camera stays at least ~24 units from the town, so a near plane of 4 (not 0.1) keeps depth precise and stops close surfaces flickering.
 var camera=new THREE.PerspectiveCamera(40,1,4,400);
-var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xd8ecff,dark?0x1f2a24:0x8a9e78,dark?0.46:0.5);scene.add(hemi);
-var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffe6c0,dark?0.6:1.15);sun.castShadow=true;
+var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xa9c2e6,dark?0x1f2a24:0x7d6a52,dark?0.46:0.46);scene.add(hemi);
+var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffb878,dark?0.6:1.4);sun.castShadow=true;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
-var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=170;sun.shadow.bias=-0.0008;
+var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=170;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
 scene.add(sun);scene.add(sun.target);
 // The sun's shadow area follows you. It moves in whole shadow-map texels along the light's own axes, so shadow edges
 // stay put as you walk instead of re-rasterising (which read as flicker). It also widens when you zoom out.
-var SUN_OFF=new THREE.Vector3(40,50,30),SUN_D=SUN_OFF.clone().normalize(),SUN_R=new THREE.Vector3(0,1,0).cross(SUN_D).normalize(),SUN_U=SUN_D.clone().cross(SUN_R),SUN_V=new THREE.Vector3(),shadowHalf=48;
+var SUN_OFF=new THREE.Vector3(56,30,36),SUN_D=SUN_OFF.clone().normalize(),SUN_R=new THREE.Vector3(0,1,0).cross(SUN_D).normalize(),SUN_U=SUN_D.clone().cross(SUN_R),SUN_V=new THREE.Vector3(),shadowHalf=48;
 function placeSun(){
   var half=48*Math.max(1,zoomT||1);
   if(Math.abs(half-shadowHalf)>0.5){shadowHalf=half;sc.left=sc.bottom=-half;sc.right=sc.top=half;sc.updateProjectionMatrix()}
@@ -1156,12 +1162,13 @@ var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
 // ---------- view, day and night ----------
 // zoom: 1 is the default distance; ZMIN..ZMAX is how far the wheel, pinch or +/- keys can go. side: which side of the street the camera is on.
 var ZMIN=0.55,ZMAX=1.7,zoom=1,zoomT=1,south=true;
+var CAMD=20,CAMH=15.5,dragHold=0;
 var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
-var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
-var NIGHTL={hi:0.34,si:0.3,hc:new THREE.Color(0x7f93cf),hg:new THREE.Color(0x1a2433),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
+var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
+var NIGHTL={hi:0.34,si:0.3,hc:new THREE.Color(0x7f93cf),hg:new THREE.Color(0x1a2433),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
 function applyNight(){var k=nightK;hemi.intensity=DAYL.hi+(NIGHTL.hi-DAYL.hi)*k;sun.intensity=DAYL.si+(NIGHTL.si-DAYL.si)*k;
   hemi.color.copy(DAYL.hc).lerp(NIGHTL.hc,k);hemi.groundColor.copy(DAYL.hg).lerp(NIGHTL.hg,k);sun.color.copy(DAYL.sc).lerp(NIGHTL.sc,k);
-  scene.background.copy(DAYL.sky).lerp(NIGHTL.sky,k);scene.fog.color.copy(scene.background);
+  scene.fog.color.copy(DAYL.sky).lerp(NIGHTL.sky,k);drawSky(DAYL.top.clone().lerp(NIGHTL.top,k),scene.fog.color);
   GLASSM.emissive.copy(DAYL.ge).lerp(NIGHTL.ge,k);GLASSM.color.copy(DAYL.gc).lerp(NIGHTL.gc,k);
   POOLS.forEach(function(m){m.opacity=k*0.3});NLIGHTS.forEach(function(l){l.intensity=k*1.1});FLIES.visible=k>0.5}
 function applyCut(){places.forEach(function(p){if(!p.cut)return;var on=p===near;p.roofG.visible=!on;p.cut.visible=!(on&&south);p.cutN.visible=!(on&&!south)})}
@@ -1169,7 +1176,7 @@ function setView(dir){camAngT=dir>0?0:Math.PI;syncSide(true)}
 function flipView(){setView(south?-1:1)}
 // Called whenever the camera angle changes. Signs and the lifted wall only change when the camera passes to the
 // other side of the street: signs then flip to face it, and hold still while you turn (Paige, Dec 6).
-function syncSide(force){var s2=Math.cos(camAngT)>=0;
+function syncSide(force){var cc=Math.cos(camAngT),s2=force?cc>=0:(cc>0.3?true:cc<-0.3?false:south);
   if(s2!==south||force){south=s2;SIGNPIV.forEach(function(pv){pv.rotation.y=south?0:Math.PI});applyCut();$('rot').setAttribute('aria-pressed',south?'false':'true')}}
 function setZoom(z){zoomT=Math.max(ZMIN,Math.min(ZMAX,z))}
 function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math.round(st.x*10)/10,z:Math.round(st.z*10)/10,night:night}))}catch(e){}}
@@ -1262,7 +1269,7 @@ canvas.addEventListener('pointermove',function(e){
     ptrs.set(e.pointerId,[e.clientX,e.clientY]);
     if(ptrs.size>=2){var d=pinchDist();if(pinch0>0&&d>0)setZoom(zoom0*pinch0/d);return}
     if(downAt&&!dragging&&Math.abs(e.clientX-downAt[0])+Math.abs(e.clientY-downAt[1])>12){dragging=true;setHover(null);hideItem();canvas.style.cursor='grabbing'}
-    if(dragging){camAngT-=(e.clientX-lastX)*0.008;camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));camAng=camAngT;syncSide();lastX=e.clientX;return}
+    if(dragging){dragHold=2.5;camAngT-=(e.clientX-lastX)*0.008;camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));camAng=camAngT;syncSide();lastX=e.clientX;return}
     lastX=e.clientX;
   }
   if(e.pointerType!=='mouse'||dragging)return;
@@ -1324,6 +1331,9 @@ function step(dt){
   var moving=(mvx!==0||mvz!==0);
   st.v+=((moving?10:0)-st.v)*Math.min(1,10*dt);
   if(moving)st.th+=angDiff(Math.atan2(mvx,mvz),st.th)*Math.min(1,12*dt);
+  // While you walk, the camera eases round behind you (not while you are turning it by hand, and not for reduced motion).
+  if(dragHold>0)dragHold-=dt;
+  else if(moving&&!reduce&&st.v>3){camAngT+=angDiff(st.th+Math.PI,camAngT)*Math.min(1,0.9*dt);camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));syncSide()}
   else if(faceT!==null)st.th+=angDiff(faceT,st.th)*Math.min(1,8*dt);
   var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false;
   for(var i=0;i<colliders.length;i++){
@@ -1393,7 +1403,7 @@ var POST=(function(){
     'void main(){vec3 c=fxaa(vUv);',
     ' float a=(texture2D(tA,vUv+apx*vec2(-.75,-.75)).r+texture2D(tA,vUv+apx*vec2(.75,-.75)).r+texture2D(tA,vUv+apx*vec2(-.75,.75)).r+texture2D(tA,vUv+apx*.75).r)*.25;',
     ' c*=1.-aoK*a;',
-    ' c+=texture2D(tB,vUv).rgb*bloom;',
+    ' c=clamp(c+texture2D(tB,vUv).rgb*bloom,0.,1.);',                         // clamp first: the S-curve below folds values over 1 back down
     ' float l=dot(c,LU);c=mix(vec3(l),c,1.06);',                                   // a touch more saturation
     ' c=mix(c,c*c*(3.-2.*c),.55);',                                               // S-curve for contrast
     ' c*=mix(vec3(.88,.95,1.1),vec3(1.1,1.02,.88),smoothstep(.1,.8,l));',    // cool shadows, warm highlights
@@ -1428,7 +1438,8 @@ function frame(now){
   var far=(camera.aspect<1?1.45:1)*(1+sweep*1.4)*zoom;
   if(camSnap){fol.x=st.x;fol.z=st.z;camAng=camAngT;camSnap=false}else{fol.x+=(st.x-fol.x)*kk;fol.z+=(st.z-fol.z)*kk;camAng+=angDiff(camAngT,camAng)*(1-Math.exp(-4*dt))}
   if(sweep>0)sweep=Math.max(0,sweep-dt/2.8);var ca=camAng+sweep*sweep*(3-2*sweep)*1.1;
-  camera.position.set(fol.x+Math.sin(ca)*30*far,33*far,fol.z+Math.cos(ca)*30*far);camera.lookAt(fol.x,1.5,fol.z);
+  // Chase camera: lower and closer than the old overhead view, looking a little ahead of you.
+  camera.position.set(fol.x+Math.sin(ca)*CAMD*far,CAMH*far,fol.z+Math.cos(ca)*CAMD*far);camera.lookAt(fol.x-Math.sin(ca)*2,2.2,fol.z-Math.cos(ca)*2);
   if(Math.abs(nightK-night)>0.002){nightK+=(night-nightK)*Math.min(1,dt*2.5);if(Math.abs(nightK-night)<0.01)nightK=night;applyNight()}
   frameN++;renderer.shadowMap.needsUpdate=(frameN%2===0);
   if(!navigator.webdriver&&now-t0>5000){qAcc+=rawDt;qCnt++;if(qAcc>2.5){if(qAcc/qCnt>0.04&&ql<3){ql++;if(ql===1)renderer.setPixelRatio(1);else if(ql===2&&POST){POST=null;$('grade').style.display=''}else{ql=3;sun.castShadow=false}}qAcc=0;qCnt=0}}
