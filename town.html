@@ -1978,7 +1978,10 @@ function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)
     B['arm'+q[0]].rotation.x=-0.42*as*a;B['arm'+q[0]].rotation.z=q[2]*(0.02+0.012*idle*br);B['fore'+q[0]].rotation.x=-(0.2+0.26*Math.max(0,as))*a-0.1*idle});
   B.hips.position.y=o.hipY-0.02*a*(0.5-0.5*Math.cos(ph*2))-0.004*idle;B.hips.rotation.y=0.1*s*a;B.hips.rotation.z=0.03*Math.cos(ph)*a+0.02*idle*sway;
   B.spine.rotation.x=0.05*a+0.01*idle*br;B.spine.rotation.z=-0.02*idle*sway;B.chest.rotation.y=-0.2*s*a;B.chest.rotation.x=0.012*idle*br;
-  B.neck.rotation.y=0.1*s*a;B.head.rotation.y=0.16*idle*Math.sin(t*0.31+o.seed*2);B.head.rotation.x=0.04*idle*Math.sin(t*0.23+o.seed)}
+  B.neck.rotation.y=0.1*s*a;B.head.rotation.y=0.16*idle*Math.sin(t*0.31+o.seed*2);B.head.rotation.x=0.04*idle*Math.sin(t*0.23+o.seed);
+  // townspeople notice the visitor: the head and shoulders turn to look, and the first time you come close they raise a hand
+  var lk=o.lk||0;if(lk){B.head.rotation.y+=lk*0.55;B.neck.rotation.y+=lk*0.3;B.chest.rotation.y+=lk*0.15}
+  var w=o.wv>0?Math.sin(Math.min(1,(1.9-o.wv)/0.35,o.wv/0.35)*Math.PI/2):0;B.foreR.rotation.z=(0.95+0.3*Math.sin(t*9))*w;if(w){B.armR.rotation.z+=1.75*w;B.armR.rotation.x*=1-w;B.foreR.rotation.x*=1-w}}
 var PL=makePerson(0x2f8f8a,0x2b3a55,0x1c1715,0xf0c9a0,1,{hair:1,shoe:0xeeeae0}),person=PL.g;
 // Modelled people. Each code-built figure above is a stand-in: once its sculpted figure (body, clothes, hair and shoes
 // from the MakeHuman base mesh, see ASSETS.md) has loaded it takes over the same fifteen joints, so the walk, the
@@ -2067,6 +2070,9 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
   critters.push(function(t,dt){
     if(wt>0)wt-=dt;
     else{x+=dir*sp*dt;ph+=dt*sp*4.4;if(x>b||x<a){dir=-dir;wt=1+Math.random()*3}if(Math.random()<dt*0.04)wt=2+Math.random()*4}
+    var dxp=st.x-x,dzp=st.z-n[2],dpl=Math.hypot(dxp,dzp),lw=0;
+    if(dpl<5.5){var la=Math.atan2(dxp,dzp)-face;la=Math.atan2(Math.sin(la),Math.cos(la));if(Math.abs(la)<2)lw=Math.max(-1.15,Math.min(1.15,la));if(!P.met){P.met=1;P.wv=1.9;wt=Math.max(wt,2.2)}}else if(dpl>10)P.met=0;
+    P.lk=(P.lk||0)+(lw-(P.lk||0))*Math.min(1,dt*5);if(P.wv>0)P.wv-=dt;
     posePerson(P,ph,wt>0?0:1,t,dt);var want=dir>0?Math.PI/2:-Math.PI/2;face+=(want-face)*Math.min(1,dt*5);
     P.g.position.set(x,groundY(x,n[2]),n[2]);P.g.rotation.y=face});
   P.dress=[['m1','m1a'],['f2','f2a'],['f3','f3a'],['m3','m3a'],['f4','f4a'],['m2','m2a'],['f2','f2b'],['m2','m2b']][i];P.k=(n[8]&&n[8].k)||1;
