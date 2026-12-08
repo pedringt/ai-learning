@@ -169,6 +169,40 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #card .note{font-size:13px;color:var(--muted);margin-top:8px}
 @media (max-width:640px){#card{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}}
+/* Building and item cards, game style to match the heads-up display (Paige, Dec 8): a dark mission card with a white frame,
+   the kind on a tab, the name in the display lettering, the actions as a short menu. The same in light and dark, since they
+   sit on the picture. The Directory keeps the page style. */
+#card,#itemCard{--glow:#ff8a5c;--cool:#62e6d6;background:rgba(14,18,26,.9);border:2px solid rgba(255,255,255,.88);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#fff;padding:20px 16px 12px}
+#card.mini{padding:14px 104px 10px 14px}
+#card .kind,#itemCard .kind{position:absolute;left:14px;top:-13px;background:#ffb38f;color:#141a22;font-size:11px;font-weight:900;letter-spacing:.18em;padding:4px 10px;border-radius:6px;white-space:nowrap}
+#card h2,#itemCard strong{font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1.15;color:#fff;margin:2px 0 6px}
+#card.mini h2{font-size:16px;margin:0}
+#card p,#itemCard p,#card .note{color:#c9d2dc}
+#card .note a{color:#ffb38f}
+#card .acts{gap:0;align-items:stretch;border-top:1px solid rgba(255,255,255,.2)}
+#card .pill,#itemCard .pill{display:block;position:relative;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;color:#fff;font:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:12px 6px 12px 24px;cursor:pointer;transition:color .12s,padding .12s}
+#itemCard .pill{border-top:1px solid rgba(255,255,255,.2);border-bottom:0;padding-bottom:4px}
+#card .pill::before,#itemCard .pill::before{content:"\25B8";position:absolute;left:5px;color:var(--glow)}
+#card .pill:not(.alt),#itemCard .pill{color:#ffb38f}
+#card .pill:hover,#card .pill:focus-visible,#itemCard .pill:hover,#itemCard .pill:focus-visible{color:var(--cool);padding-left:29px}
+#card .acts .pill:last-child{border-bottom:0}
+#card button.cbtn{background:none!important;border:0!important;color:#fff!important;box-shadow:none}
+#card .items{border-top:1px solid rgba(255,255,255,.2)}
+#card .items li{border-bottom:1px solid rgba(255,255,255,.14)}
+#card .items h3{color:#ffb38f}
+#card .items a,#card .items li>strong{color:#fff}
+#card .items li>span{color:#c9d2dc}
+@media (prefers-reduced-motion:reduce){#card .pill,#itemCard .pill{transition:none}}
+/* Loading screen, in the same style: the name, a line saying what is happening, and a bar that fills as the town arrives. */
+#boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#3a2a3c 0%,#161c28 45%,#0c1016 100%);color:#fff;transition:opacity .5s}
+#boot.done{opacity:0;pointer-events:none}
+#boot>div{text-align:center;padding:24px}
+#boot b{display:block;font-size:clamp(30px,6vw,52px);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1;text-shadow:0 3px 0 rgba(8,12,18,.8),0 0 28px rgba(255,138,92,.35)}
+#boot span{display:block;margin:18px 0 12px;font-size:13px;font-weight:900;letter-spacing:.28em;text-transform:uppercase;color:#ffb38f}
+#boot i{display:block;width:min(300px,70vw);height:10px;margin:0 auto;background:rgba(8,12,18,.8);border:2px solid rgba(255,255,255,.88);border-radius:6px;overflow:hidden}
+#boot em{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#ffd08a);transform-origin:0 50%;transform:scaleX(.04);animation:bootcreep 5s cubic-bezier(.1,.6,.3,1) forwards;transition:transform .3s}
+@keyframes bootcreep{to{transform:scaleX(.6)}}
+@media (prefers-reduced-motion:reduce){#boot em{animation:none;transform:scaleX(.3);transition:none}#boot{transition:none}}
 #card.mini{padding:10px 104px 10px 14px}#card.mini p,#card.mini .acts,#card.mini .note,#card.mini .items{display:none}#card.mini h2{font-size:16px;margin:0}
 #card .cbtn{position:absolute;top:7px;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 #card .cx{right:8px}#card .cmore{right:54px}
@@ -185,6 +219,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #itemCard strong{display:block;font-size:17px;margin:2px 0 4px}
 #itemCard p{margin:0 0 10px;color:var(--muted);font-size:14px}
 </style>
+<div id="boot" role="status"><div><b>Context Switch</b><span>Loading the town</span><i><em></em></i></div></div>
+<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},20000)</script>
 <div id="card" role="region" aria-live="polite" aria-label="Current building"></div>
 <div id="tip" class="chip" role="tooltip"></div>
 <div id="itemCard" role="dialog" aria-label="Selected item"></div>
@@ -515,7 +551,7 @@ mBtn.addEventListener('click',openMissions);updateHud();
 // ---------- 3D setup ----------
 var canvas=$('scene'),renderer=null;
 try{if(typeof THREE!=='undefined')renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true})}catch(e){renderer=null}
-if(!renderer){canvas.style.display='none';$('mini').style.display='none';$('intro').style.display='none';
+if(!renderer){var bt=$('boot');if(bt)bt.remove();canvas.style.display='none';$('mini').style.display='none';$('intro').style.display='none';
   hintEl.textContent='3D is not available on this device, so here is the directory instead.';openDirectory();return}
 TOWN3D=true;$('missionsBtn').style.display='block';
 // The 3D scene is always built in daylight colours; only the ☾ button makes it night. The computer's dark mode
@@ -556,8 +592,14 @@ function placeSun(){
 // materials: flat, smooth, and tiled canvas textures (siding, brick, shingles, planks, grass, asphalt, pavers)
 var mats={},smats={},cvs={},CUR=null;
 // plain: a solid colour nothing changes later, so mergeStatic may fold it into vertex colours.
-function mat(c){return mats[c]||(mats[c]=plain(new THREE.MeshLambertMaterial({color:c}),'flat'))}
-function smat(c){return smats[c]||(smats[c]=plain(new THREE.MeshLambertMaterial({color:c}),'smooth'))}
+// Whatever stands between the camera and the visitor (a hedge, a fence, a post, a tree) dissolves in a small circle round them,
+// so the visitor is never hidden (Paige, Dec 8). Ground-level surfaces are left alone. Palms have their own, wider rule.
+function seeThru(m){var prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vStC;varying float vStY;').replace('#include <project_vertex>','#include <project_vertex>\nvStC=gl_Position;\n#ifdef USE_INSTANCING\nvStY=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).y;\n#else\nvStY=(modelMatrix*vec4(transformed,1.0)).y;\n#endif');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vStC;varying float vStY;')
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));float sk=smoothstep(0.14,0.26,sr);vec2 sq=floor(gl_FragCoord.xy);if(fract(sin(dot(sq,vec2(12.9898,78.233)))*43758.5453)>sk)discard;}')};return m}
+function mat(c){return mats[c]||(mats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'flat')))}
+function smat(c){return smats[c]||(smats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'smooth')))}
 function plain(m,k){m.userData.plain=k;return m}
 function glow(c,o){var m=new THREE.MeshBasicMaterial({color:c,transparent:o!=null,opacity:o==null?1:o});return o==null?plain(m,'basic'):m}
 var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
@@ -668,6 +710,9 @@ for(var i=-186;i<186;i+=6){if(Math.abs(i+3+24)<4||Math.abs(i+3-17)<4)continue;bo
 [[-40,-0.8],[5,0.9],[36,-1]].forEach(function(mh){var c=cyl(0.33,0.33,0.012,18,0x3c4046,mh[0],0.105,mh[1],null,true);c.castShadow=false});
 
 var clickable=[],colliders=[],itemMeshes=[],POOLS=[],NLIGHTS=[];
+// Solid street furniture (fences, benches, pots, posts, bins): collected here and added to the colliders once the town is built,
+// so the planting that looks for free ground lands exactly where it did before.
+var SOLID=[];function solid(x,z,w,d){SOLID.push({x:x,z:z,w:w,d:d})}
 function POOLT(){if(POOLT.t)return POOLT.t;var c=document.createElement('canvas');c.width=c.height=128;var g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#fff');r.addColorStop(0.35,'#9a9a9a');r.addColorStop(0.7,'#2c2c2c');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,128,128);return POOLT.t=new THREE.CanvasTexture(c)}   // a soft-edged pool of light, not a disc
 function tag(m,p,item){m.userData.place=p;if(item){m.userData.item=item;itemMeshes.push(m)}clickable.push(m);return m}
 function label(text,x,y,z,fun){
@@ -698,7 +743,7 @@ function door(x,z,rot,color,parent){
 // Picket fence built from real pickets and two rails (a cut-out texture shimmered, worst when seen side-on after
 // turning the camera). mergeStatic folds all of it into one mesh, so the extra pieces cost nothing per frame.
 var PICKTOP=null;
-function fence(x1,x2,z){var len=x2-x1;if(len<0.5)return;
+function fence(x1,x2,z){var len=x2-x1;if(len<0.5)return;solid((x1+x2)/2,z,len,0.12);
   var n=Math.max(1,Math.round(len/0.45)),sp=len/n;
   for(var i=0;i<n;i++){var x=x1+sp*(i+0.5);box(0.16,0.92,0.06,WHITE,x,0.48,z,null,true);
     M(PICKTOP||(PICKTOP=new THREE.ConeGeometry(0.113,0.2,4)),WHITE,x,1.04,z,null,true).rotation.y=Math.PI/4}
@@ -722,7 +767,7 @@ var LEAFT=(function(){var c=document.createElement('canvas');c.width=c.height=25
   var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);t.anisotropy=4;return t})();
 function leafBox(w,h,d){var g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,S=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
   for(var i=0;i<uv.count;i++){var f=S[Math.floor(i/4)];uv.setXY(i,uv.getX(i)*f[0]/1.6,uv.getY(i)*f[1]/1.6)}return g}
-var lmats={};function lmat(c){if(!lmats[c]){lmats[c]=plain(new THREE.MeshLambertMaterial({color:c,map:LEAFT}),'leaf');lmats[c].onBeforeCompile=leafCompile}return lmats[c]}
+var lmats={};function lmat(c){if(!lmats[c]){lmats[c]=plain(new THREE.MeshLambertMaterial({color:c,map:LEAFT}),'leaf');lmats[c].onBeforeCompile=leafCompile;seeThru(lmats[c])}return lmats[c]}
 // Loose leaves around every clump of foliage: small cut-out cards of leaves that stand off the solid shape, so trees, bushes and hedges
 // have a broken, leafy outline instead of a smooth ball or box. They use their own random numbers, so the town's layout does not change.
 var LEAFCARD=(function(){var c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d'),i,r=4711;function R(){r=(r*9301+49297)%233280;return r/233280}
@@ -730,7 +775,7 @@ var LEAFCARD=(function(){var c=document.createElement('canvas');c.width=c.height
     g.save();g.translate(x,y);g.rotate(a);g.fillStyle='rgb('+v+','+v+','+Math.round(v*0.9)+')';g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(L*0.45,-w,L,0);g.quadraticCurveTo(L*0.45,w,0,0);g.fill();
     g.strokeStyle='rgba(255,255,230,.55)';g.lineWidth=1.4;g.beginPath();g.moveTo(2,0);g.lineTo(L-3,0);g.stroke();g.restore()}
   var t=new THREE.CanvasTexture(c);t.anisotropy=4;return t})();
-var cmats={};function cmat(c){if(!cmats[c]){cmats[c]=new THREE.MeshLambertMaterial({color:new THREE.Color(c).multiplyScalar(0.82),map:LEAFCARD,alphaTest:0.4,side:THREE.DoubleSide});cmats[c].onBeforeCompile=leafCompile}return cmats[c]}
+var cmats={};function cmat(c){if(!cmats[c]){cmats[c]=new THREE.MeshLambertMaterial({color:new THREE.Color(c).multiplyScalar(0.82),map:LEAFCARD,alphaTest:0.4,side:THREE.DoubleSide});cmats[c].onBeforeCompile=leafCompile;seeThru(cmats[c])}return cmats[c]}
 var QS=[[-1,-1,0,0],[1,-1,1,0],[1,1,1,1],[-1,-1,0,0],[1,1,1,1],[-1,1,0,1]];
 function cardGeo(i){var C=cardGeo.c||(cardGeo.c=[]);if(C[i])return C[i];var P=[],N=[],U=[],r=i*977+31,k,j;function R(){r=(r*9301+49297)%233280;return r/233280}
   var n=76,d=new THREE.Vector3(),q=new THREE.Vector3(),t=new THREE.Vector3(),b=new THREE.Vector3(),nn=new THREE.Vector3();
@@ -789,8 +834,8 @@ function bush(x,z,k,fl){k*=0.8;var c=leaf();blob(0.85*k,c,x,0.55*k,z,null,0.75);
   if(fl!=null)for(var i=0;i<6;i++){var a=i*1.05+fl;bloom((fl+i)%5,x+Math.cos(a)*0.7*k,0.84*k+Math.sin(a*1.7)*0.2*k,z+0.42*k+Math.sin(a)*0.46*k,1.25,0.75+Math.sin(a)*0.3,0,-Math.cos(a)*0.6)}}
 function bed(x,z,w,fl){box(w,0.16,0.9,0x4a3526,x,0.08,z);var n=Math.round(w/0.26);
   for(var i=0;i<n;i++){var t=(i+fl)%3;flower(x-w/2+0.15+i*0.26,z+[-0.26,0.05,0.28,-0.1][i%4],t,t===0?0xffffff:FLOWERS[(fl+i)%5],0.3+(i%3)*0.08)}}
-function pot(x,z,fl){cyl(0.42,0.32,0.7,10,0xb5562f,x,0.35,z);blob(0.52,0x5b8c42,x,1,z,null,0.9);if(fl!=null)for(var i=0;i<5;i++)bloom((fl+i)%5,x-0.36+i*0.18,1.5+(i%2)*0.12,z+0.3+(i%3)*0.05,1.5,0.7,i,(i-2)*-0.18)}
-function bench(x,z,rot){var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot||0;g.scale.setScalar(0.72);scene.add(g);
+function pot(x,z,fl){solid(x,z,0.7,0.7);cyl(0.42,0.32,0.7,10,0xb5562f,x,0.35,z);blob(0.52,0x5b8c42,x,1,z,null,0.9);if(fl!=null)for(var i=0;i<5;i++)bloom((fl+i)%5,x-0.36+i*0.18,1.5+(i%2)*0.12,z+0.3+(i%3)*0.05,1.5,0.7,i,(i-2)*-0.18)}
+function bench(x,z,rot){var bs=Math.abs(Math.sin(rot||0))>0.7;solid(x,z,bs?0.55:1.7,bs?1.7:0.55);var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot||0;g.scale.setScalar(0.72);scene.add(g);
   box(2.4,0.14,0.7,WOOD,0,0.62,0,g);box(2.4,0.7,0.12,WOOD,0,1.05,-0.32,g);box(0.14,0.62,0.6,0x3a4048,-1,0.31,0,g);box(0.14,0.62,0.6,0x3a4048,1,0.31,0,g)}
 function patio(x,z,umb){M(new THREE.BoxGeometry(5.4,0.1,3.4),tmat('pavers',WALK,3,2),x,0.06,z,null,true);
   cyl(0.75,0.75,0.1,12,WHITE,x,1,z);cyl(0.08,0.08,1,6,0x555555,x,0.5,z);
@@ -1118,7 +1163,12 @@ var GLTFREADY=null;
 function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/three-r128-GLTFLoader.js').then(function(){return loadScript('/assets/vendor/meshopt_decoder-r128.js')}).then(function(){return MeshoptDecoder.ready}))}
 // Each model has four parts: <id>_front (street wall), <id>_back (garden wall), <id>_sides, <id>_roof. On buildings you can
 // look inside, the two walls and the roof go into the groups that lift away. Buildings on the south side are turned round.
-function decoModel(p){var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.blockTop=c.block;p.top=c.top;
+// The loading screen's bar: the first part creeps while the page builds the town, the rest fills as each building's model arrives.
+var BOOT=null;
+function bootStep(add){BOOT=BOOT||{n:0,d:0};if(add)BOOT.n++;else BOOT.d++;var b=document.getElementById('boot');if(!b||add)return;
+  var e=b.querySelector('em');e.style.animation='none';e.style.transform='scaleX('+(0.6+0.4*BOOT.d/BOOT.n)+')';if(BOOT.d>=BOOT.n)bootDone()}
+function bootDone(){var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
+function decoModel(p){bootStep(1);var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.blockTop=c.block;p.top=c.top;
   if(open){p.cut=new THREE.Group();p.cutN=new THREE.Group();p.roofG=new THREE.Group();[p.cut,p.cutN,p.roofG].forEach(function(g){scene.add(g)})}
   // the painted sign sits on the stepped parapet; it turns with the view, so two short posts carry it on the garden side
   var sz=p.z+p.d/2+(c.sign[3]==null?0.28:c.sign[3]),sg=signBoard(p,p.x,c.sign[0],sz,c.sign[1],c.sign[2],0,p.roofG||null,p.x,p.z),ph=c.sign[0]-c.H;
@@ -1129,10 +1179,10 @@ function decoModel(p){var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.
     Object.keys(into).forEach(function(n){var o=root.getObjectByName(n);if(!o)return;into[n].attach(o);
       o.traverse(function(m){if(!m.isMesh)return;var nm=m.material&&m.material.name;m.material=MT[nm]||MT.stucco;m.castShadow=nm!=='glass'&&nm.indexOf('neon')<0&&nm!=='lightbox';m.receiveShadow=true;
         if(n.slice(-5)!=='_roof'||!open)tag(m,p)})});
-    scene.remove(root);applyCut();renderer.shadowMap.needsUpdate=true;
+    scene.remove(root);applyCut();renderer.shadowMap.needsUpdate=true;bootStep();
   }).catch(function(e){ // fall back to a plain shell so the stop still works
     console.warn('Model for '+p.id,e);if(open)[p.cut,p.cutN,p.roofG].forEach(function(g){scene.remove(g)});var sv=CUR;CUR=null;
-    if(open){shellOpen(p,'stucco',2.5);door(p.x,p.z+p.s*p.d/2,p.s>0?0:Math.PI,p.roof,p.s>0?p.cut:p.cutN)}else{shell(p,'stucco',2.5);door(p.x,p.z+p.s*p.d/2,p.s>0?0:Math.PI,p.roof)}CUR=sv;applyCut()});
+    if(open){shellOpen(p,'stucco',2.5);door(p.x,p.z+p.s*p.d/2,p.s>0?0:Math.PI,p.roof,p.s>0?p.cut:p.cutN)}else{shell(p,'stucco',2.5);door(p.x,p.z+p.s*p.d/2,p.s>0?0:Math.PI,p.roof)}CUR=sv;applyCut();bootStep()});
 }
 // Interiors and a few props were drawn for the old oversized figures. Until each is redrawn, they are built as before
 // inside a group that shrinks them to real sizes about a floor point.
@@ -1284,7 +1334,7 @@ function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE
     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.21;\n#else\nfloat ph=0.0;\n#endif\ntransformed.x+=sin(uT*1.1+ph+position.y*0.25)*0.14*sway;transformed.z+=cos(uT*0.85+ph*1.3)*0.1*sway;transformed.y+=sin(uT*1.6+ph+position.x*0.8)*0.07*sway*sway;')}
   // palms standing between the camera and the visitor thin out to a see-through screen, so a crown never fills the view
   mt.onBeforeCompile=function(sh){sway(sh);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vClip;').replace('#include <fog_vertex>','#include <fog_vertex>\nvClip=gl_Position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vClip;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.84,uCut,cd);k=max(k,smoothstep(0.3,0.5,length((vClip.xy/vClip.w-uPl.xy)*vec2(uPl.z,1.0))));vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.84,uCut,cd);k=max(k,smoothstep(0.3,0.5,length((vClip.xy/vClip.w-uPl.xy)*vec2(uPl.z,1.0))));k*=smoothstep(uCut*0.5,uCut*0.8,cd);vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
   var d=new THREE.Object3D();[['coco',0],['coco',1],['coco',2],['royal',0],['royal',1]].forEach(function(q){
     var geo=palmGeo(q[0],q[1]);[true,false].forEach(function(nearTown){ // only palms in and around town cast shadows
       var list=PALMS.filter(function(p){return p[3]===q[0]&&p[5]===q[1]&&(Math.abs(p[0])<62&&p[1]>-40&&p[1]<42)===nearTown});if(!list.length)return;
@@ -1312,12 +1362,12 @@ function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea gra
 [[-38,-10,1.1,1],[-36,25,1.1,1],[-14.5,25,1.2,0],[3,-10.5,1,1],[6,25,1.1,0],[18,23,1,1],[30,-9.5,1,0],[35,26,1,0],[50,-22,1.3,0],[-42,-24,1.2,0],[-22,-25,1,1],[0,-27,1.1,0],[53,24,1.2,1],[-53,25,1.1,0],[14,-28,1.2,1],[46,-26,1,0],[-12,-24,1.1,0],[-53,8,1,1],[53,-8,1,1],[38,11,1.2,1],[-36,9,0.9,'birch']]
  .forEach(function(t){tree(t[0],t[1],t[2],t[3])});
 [[36,9,1.2,0],[44,10,1,2],[-50,-8,1.1,1],[48,-9,1.2,3],[-37,-18,1,0],[0.5,22,1.1,4],[-33,-8.5,0.9,2]].forEach(function(b){bush(b[0],b[1],b[2],b[3])});
-[[-50,1],[-34,-1],[-11,1],[2,-1],[22,1],[33,-1],[50,1]].forEach(function(l){var z=l[1]*5.75,q=l[1];
+[[-50,1],[-34,-1],[-11,1],[2,-1],[22,1],[33,-1],[50,1]].forEach(function(l){var z=l[1]*5.75,q=l[1];solid(l[0],z,0.3,0.3);
   cyl(0.1,0.16,5,8,0x3a4048,l[0],2.5,z);cyl(0.22,0.22,0.3,8,0x3a4048,l[0],0.15,z);box(0.12,0.12,2.2,0x3a4048,l[0],4.95,z-q*1.05);
   box(0.5,0.16,0.7,0x3a4048,l[0],4.9,z-q*2.2);box(0.36,0.08,0.5,glow(0xfff1b8),l[0],4.8,z-q*2.2,null,true);
   var pm=glow(0xffe2a0,0);pm.alphaMap=POOLT();pm.depthWrite=false;var pool=M(new THREE.CircleGeometry(5.6,28),pm,l[0],0.22,z-q*2.2,null,true);pool.rotation.x=-Math.PI/2;pool.receiveShadow=false;POOLS.push(pm);
   if(NLIGHTS.length<4&&Math.abs(l[0])<40){var pl=new THREE.PointLight(0xffd9a0,0,20,2);pl.position.set(l[0],4.4,z-q*2.2);scene.add(pl);NLIGHTS.push(pl)}});
-[[-14,5.75],[26,-5.75]].forEach(function(h){cyl(0.2,0.24,0.7,8,0xd23c2f,h[0],0.35,h[1]);ball(0.2,0xd23c2f,h[0],0.75,h[1]);box(0.6,0.14,0.14,0xd23c2f,h[0],0.5,h[1])});
+[[-14,5.75],[26,-5.75]].forEach(function(h){solid(h[0],h[1],0.45,0.45);cyl(0.2,0.24,0.7,8,0xd23c2f,h[0],0.35,h[1]);ball(0.2,0xd23c2f,h[0],0.75,h[1]);box(0.6,0.14,0.14,0xd23c2f,h[0],0.5,h[1])});
 cyl(0.36,0.3,0.9,10,0x4a6a5a,22,0.45,-5.75);cyl(0.38,0.38,0.08,10,0x33483e,22,0.94,-5.75);
 // ---------- cars ----------
 // A sedan built from side profiles: a lower body with wheel arches cut into it, a narrower glass cabin
@@ -1550,7 +1600,7 @@ function useModel(g,c,name){var SEDAN=MODELS[name],lit=g.userData.lit,keep=g.use
 // utility poles with sagging wires along the north side; a pole hides while it stands between the camera and you
 var POLES=[],WIRES=[];
 (function(){var X=[-160,-140,-120,-100,-80,-57,-41,-23,-12,0,13,28,45,58,80,100,120,140,160],Z=-5.85,H=8.6,POLE=0x6b5a48,tops=[];
-  X.forEach(function(x,i){var pg=new THREE.Group();pg.position.set(x,0,Z);scene.add(pg);POLES.push(pg);
+  X.forEach(function(x,i){solid(x,Z,0.3,0.3);var pg=new THREE.Group();pg.position.set(x,0,Z);scene.add(pg);POLES.push(pg);
     cyl(0.13,0.18,H,8,POLE,0,H/2,0,pg);box(0.12,0.14,2.4,POLE,0,H-0.55,0,pg);
     [-0.95,0,0.95].forEach(function(o){cyl(0.05,0.05,0.16,6,0xd8d4c8,0,H-0.4,o,pg)});
     if(i%2)cyl(0.32,0.32,0.9,10,0x8a8f94,0.35,H-1.6,0.3,pg);tops.push(x)});
@@ -1559,7 +1609,7 @@ var POLES=[],WIRES=[];
     for(var k=0;k<=12;k++){var t=k/12;pts.push(new THREE.Vector3(a.x+(b.x-a.x)*t,a.y-Math.sin(t*Math.PI)*0.75,a.z))}
     var w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,0.025,4,false),wm);w.castShadow=true;w.userData.x0=tops[i];w.userData.x1=tops[i+1];WIRES.push(w);scene.add(w)})})();
 // litter bins and a bus stop
-[[-8,5.55],[30,-5.55],[-40,-5.55],[3.6,-5.55]].forEach(function(b){cyl(0.3,0.26,0.95,12,0x2f4a3a,b[0],0.68,b[1]);cyl(0.33,0.33,0.08,12,0x24382c,b[0],1.18,b[1])});
+[[-8,5.55],[30,-5.55],[-40,-5.55],[3.6,-5.55]].forEach(function(b){solid(b[0],b[1],0.6,0.6);cyl(0.3,0.26,0.95,12,0x2f4a3a,b[0],0.68,b[1]);cyl(0.33,0.33,0.08,12,0x24382c,b[0],1.18,b[1])});
 (function(){var x=-50,z=-5.75,G=0x3a4048; // at the west end by the garden, clear of every sign, pole and lamp
   [-1.5,1.5].forEach(function(o){box(0.1,2.5,0.1,G,x+o,1.45,z-0.35);box(0.1,2.5,0.1,G,x+o,1.45,z+0.35)});
   box(3.4,0.1,1.1,G,x,2.75,z);box(3.4,0.04,1.0,0xb8c4c8,x,2.68,z,null,true);
@@ -1899,6 +1949,7 @@ buildPalms();
     q.forEach(function(v){P.push(cx*v[0],v[1]*0.36,cz*v[0]);N.push(0,1,0);U.push(v[2],v[1])})}
   geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
   var m=new THREE.MeshLambertMaterial({map:tex,alphaTest:0.5,side:THREE.DoubleSide,color:dark?0x7a9a78:0xffffff});
+  m.visible=false;   // Paige, Dec 8: from above these crossed cards read as star-shaped weeds, so they are not drawn. The blade clumps below stay. (The rest of this block still runs so the seeded layout of everything after it is unchanged.)
   m.onBeforeCompile=function(sh){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vSteep;').replace('#include <lights_lambert_vertex>','#include <lights_lambert_vertex>\n#ifdef DOUBLE_SIDED\nvLightBack=vLightFront;vIndirectBack=vIndirectFront;\n#endif')
       .replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nvec4 gwp=modelMatrix*instanceMatrix*vec4(transformed,1.0);\n#else\nvec4 gwp=modelMatrix*vec4(transformed,1.0);\n#endif\nvSteep=normalize(cameraPosition-gwp.xyz).y;');
     // seen from overhead, three crossed cards read as a dark star: they thin out and go as the view steepens
@@ -1920,9 +1971,10 @@ buildPalms();
     if(i<nT)col.setHSL(0.27+rnd()*0.05,0.6,0.5+rnd()*0.1);else col.setHSL(0.17+rnd()*0.06,0.4,0.36+rnd()*0.12);im.setColorAt(i,col)}
   im.count=Math.floor(im.count*0.45);   // fewer of them: the lawns are mown
   scene.add(im);window.__tuftMs=Math.round(performance.now()-t0);window.__tufts=pts.length/3})();
+SOLID.forEach(function(c){colliders.push(c)});NAV=null;
 (function mergeStatic(){
   scene.updateMatrixWorld(true);
-  var PLAINM={leaf:(function(m){m.onBeforeCompile=leafCompile;return m})(new THREE.MeshLambertMaterial({vertexColors:true,map:LEAFT})),flat:new THREE.MeshLambertMaterial({vertexColors:true}),smooth:new THREE.MeshLambertMaterial({vertexColors:true}),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
+  var PLAINM={leaf:(function(m){m.onBeforeCompile=leafCompile;return seeThru(m)})(new THREE.MeshLambertMaterial({vertexColors:true,map:LEAFT})),flat:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),smooth:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
   var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES,WIRES)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
   SIGNPIV.forEach(function(c){CONT.add(c)});
   places.forEach(function(p){['roofG','cut','cutN'].forEach(function(k){if(p[k])CONT.add(p[k])})});
@@ -2315,25 +2367,26 @@ critters.push(function(t,dt){var G=GAG;if(!G)return;G.t+=dt;var cx=G.g.position.
   if(G.ph===0){
     // close enough to any part of the car counts (a long pickup blocks the way to its door from either end)
     if(d<4.3){G.ph=1;G.t=0;stopWalk();G.seat=seatOf(G.g);G.th0=st.th;G['in']=1;
-      G.from={x:st.x,z:st.z};G.door={x:G.seat.x,z:G.seat.z+G.side*1.5};st.x=G.door.x;st.z=G.door.z}
+      G.from={x:st.x,z:st.z};G.door={x:G.seat.x+0.5,z:G.seat.z+G.side*1.5};st.x=G.door.x;st.z=G.door.z}
     else if(!path.length&&G.t>0.6){if(!G.re&&d<12){G.re=1;walkTo(cx,cz+G.side*1.9)}else{G.g.userData.hold=0;GAG=null}}   // the visitor went somewhere else instead
     else if(G.t>16){G.g.userData.hold=0;GAG=null}
     return}
   stopWalk();keys={};var S=G.seat,gy=groundY(st.x,st.z);
   // u 0..1 walks round to the door, 1..2 climbs in and sits
-  function sit(u){var D=G.door,F=G.from,a=Math.min(1,u),b=ease(u-1),by=ease((u-1)*2.2),bl=ease((u-1)*2.2-1.2),x=F.x+(D.x-F.x)*a,z=F.z+(D.z-F.z)*a,dth=G.side>0?Math.PI:0;   // down first, then across: the head stays under the roof line
-    person.position.set(x+(S.x-x)*bl,gy+S.dy*by,z+(S.z-z)*bl);person.rotation.y=u<1?(Math.hypot(D.x-F.x,D.z-F.z)>0.3?Math.atan2(D.x-F.x,D.z-F.z):dth):dth+Math.atan2(Math.sin(S.th-dth),Math.cos(S.th-dth))*b;
+  function sit(u){var D=G.door,F=G.from,a=Math.min(1,u),b=ease(u-1),by=ease((u-1)*2.2),bl=ease((u-1)*2.2-1.2),L1=Math.abs(D.z-F.z),L2=Math.abs(D.x-F.x),sd=a*(L1+L2),x=sd<L1?F.x:F.x+(D.x-F.x)*((sd-L1)/(L2||1)),z=sd<L1?F.z+(D.z-F.z)*(sd/(L1||1)):D.z,dth=G.side>0?Math.PI:0;   // down first, then across: the head stays under the roof line
+    person.position.set(x+(S.x-x)*bl,gy+S.dy*by,z+(S.z-z)*bl);person.rotation.y=u<1?(L1+L2>0.3?(sd<L1?Math.atan2(0,D.z-F.z):Math.atan2(D.x-F.x,0)):dth):dth+Math.atan2(Math.sin(S.th-dth),Math.cos(S.th-dth))*b;
     posePerson(PL,G.t*9,u<1&&u>0?1:0,t,dt);icon.visible=u<1.5}
   function cop(go){OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);posePerson(OFF,G.oph,go?1:0,t,dt)}
   // the officer opens your door: a door panel on the side you got in, hinged at its front edge (the car models have no separate doors)
-  function door(k){if(!G.dr){var C=CAB[G.g.userData.model]||{belt:1,head:0.2},xs=-G.side*0.93,pv=new THREE.Group();pv.position.set(xs,0,C.head-0.55);G.g.add(pv);
-      var h=C.belt-0.38,pn=new THREE.Mesh(new THREE.BoxGeometry(0.05,h,1.05),paint(G.g.userData.col)),inr=new THREE.Mesh(new THREE.BoxGeometry(0.03,h-0.06,0.98),CABM);pn.position.set(0,0.38+h/2,0.525);inr.position.set(-Math.sign(xs)*0.035,0.38+h/2,0.525);pn.castShadow=true;pv.add(pn);pv.add(inr);G.dr=pv;G.drs=Math.sign(xs)}
-    G.dr.visible=k>0.01;G.dr.rotation.y=G.drs*1.15*ease(k)}
-  function doorOff(){if(G.dr){G.g.remove(G.dr);G.dr=null}}
+  function door(k){if(!G.dr){var C=CAB[G.g.userData.model]||{belt:1,head:0.2},bg=(MODELS[G.g.userData.model]||MODELS.sedan).body.paint;if(!bg.boundingBox)bg.computeBoundingBox();var hwB=bg.boundingBox.max.x-0.165,xs=-G.side*(hwB+0.03),pv=new THREE.Group();pv.position.set(xs,0,C.head-0.55);G.g.add(pv);
+      var h=C.belt-0.38,pn=new THREE.Mesh(new THREE.BoxGeometry(0.05,h,1.05),paint(G.g.userData.col)),inr=new THREE.Mesh(new THREE.BoxGeometry(0.03,h-0.06,0.98),CABM);pn.position.set(0,0.38+h/2,0.525);inr.position.set(-Math.sign(xs)*0.035,0.38+h/2,0.525);pn.castShadow=true;pv.add(pn);pv.add(inr);G.dr=pv;G.drs=Math.sign(xs);
+      var dw=new THREE.Mesh(new THREE.BoxGeometry(0.06,h-0.02,1.03),CABM),st2=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.3,0.5),SEATD);dw.position.set(Math.sign(xs)*(hwB-0.01),0.38+h/2,C.head-0.025);st2.position.set(Math.sign(xs)*(hwB+0.018),0.62,C.head+0.1);G.g.add(dw);G.g.add(st2);G.dw=[dw,st2]}
+    G.dr.visible=k>0.01;G.dw.forEach(function(m){m.visible=k>0.01});G.dr.rotation.y=G.drs*1.15*ease(k)}
+  function doorOff(){if(G.dr){G.g.remove(G.dr);G.dw.forEach(function(m){G.g.remove(m)});G.dr=null}}
   G.g.rotation.z=0;
-  if(G.ph===1){var wk=Math.max(0.25,Math.hypot(G.door.x-G.from.x,G.door.z-G.from.z)/3.2),ti=G.t-wk;sit(ti<0?G.t/wk:1+ti/1.1);   // round to the door, then in: the car dips to that side
+  if(G.ph===1){var wk=Math.max(0.25,(Math.abs(G.door.x-G.from.x)+Math.abs(G.door.z-G.from.z))/3.2),ti=G.t-wk-0.4;sit(ti<0?Math.min(1,G.t/wk):1+ti/1.1);if(G.t>wk)door(Math.min(1,(G.t-wk)/0.4,(1.5-ti)/0.35));   // round to the door, then in: the car dips to that side
     if(ti>0){if(!G.th1){G.th1=1;thunk()}G.g.rotation.z=Math.sin(Math.min(1,ti/1.1)*Math.PI)*0.025*G.side}
-    if(ti>1.1){G.ph=2;G.t=0;thunk();toast('Not your car','You got in anyway')}return}
+    if(ti>1.5){door(0);G.ph=2;G.t=0;thunk();toast('Not your car','You got in anyway')}return}
   if(G.ph===2){sit(2);if(G.t>1.7){G.ph=3;G.t=0;officer(G)}return}                                   // sitting in it
   if(G.ph===3){sit(2);var dx=st.x-G.ox,dz=st.z-G.oz,l=Math.hypot(dx,dz)||1,go=l>1.3;                   // the officer walks to the door
     if(go){var sp=(reduce?40:3.6)*dt;G.ox+=dx/l*sp;G.oz+=dz/l*sp;G.oph+=dt*8}
