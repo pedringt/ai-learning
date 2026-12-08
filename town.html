@@ -142,7 +142,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #toast strong{font-size:22px;letter-spacing:.03em;line-height:1.15}
 #placeTitle b{-webkit-text-stroke:5px rgba(8,12,18,.7);paint-order:stroke fill;font-weight:900;font-style:italic;text-transform:uppercase}
 @media (max-width:760px){#missionsBtn{left:136px;bottom:22px;width:120px}#toast{left:12px;right:12px;bottom:150px;max-width:none;transform:translateY(10px)}#toast.on{transform:none}#toast strong{font-size:18px}}
-@media (max-width:640px){#top .chip,#views span,#views a{font-size:12px;-webkit-text-stroke-width:3px}#top button.chip{padding:9px 6px}#views span,#views a{padding:9px 5px}#brand{font-size:16px!important}#top{left:8px;right:8px}}
+@media (max-width:640px){#top .chip,#views span,#views a{font-size:12px;-webkit-text-stroke-width:3px}#top button.chip{padding:15px 6px}#views span,#views a{padding:15px 5px}#brand{font-size:16px!important}#top{left:8px;right:8px}}
 </style>
 <canvas id="mini" width="312" height="312" aria-hidden="true" title="Map: click a dot to walk there"></canvas>
 <button id="missionsBtn" class="chip" type="button" aria-label="Missions">Missions <b>0/9</b></button>
@@ -220,8 +220,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sheet ol li b{display:block}
 #close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:18px;line-height:1}
 </style>
-<aside id="sheet" role="dialog" aria-labelledby="sheetTitle">
-  <button id="close" type="button" aria-label="Close directory">×</button>
+<aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <button id="close" type="button" aria-label="Close">×</button>
   <div id="sheetBody"></div>
 </aside>
 
@@ -233,7 +233,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #intro .row{display:flex;gap:10px;flex-wrap:wrap}
 #intro .pill{font-size:16px;padding:10px 18px}
 </style>
-<div id="intro" role="dialog" aria-labelledby="introTitle">
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
   <div>
     <h1 id="introTitle">Welcome to Context Switch</h1>
     <p>Hi, I'm Paige. I build and test AI products, with more than eight years in software QA and project management behind me. Wander around to see my work, starting with the buildings with orange tags. If you'd rather just read, the classic site has everything too.</p>
@@ -336,7 +336,7 @@ var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCa
 if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn and tilt, pinch to zoom.';
 $('more').addEventListener('click',function(){var o=$('tools').classList.toggle('open');this.setAttribute('aria-expanded',o)});
 // prompts show for a few seconds whenever their wording changes, then leave
-var hintT=0,hintWas='',hintN=0;function hintShow(){var io=$('intro');if(io&&io.offsetParent!==null)return;var k=hintEl.style.display==='none'?'':hintEl.textContent;if(k===hintWas)return;hintWas=k;
+var hintT=0,hintWas='',hintN=0;function hintShow(){if(introOpen())return;var k=hintEl.style.display==='none'?'':hintEl.textContent;if(k===hintWas)return;hintWas=k;
   if(!k||(k===HINT&&++hintN>2)){hintEl.classList.remove('on');return}   // the general how-to-move prompt shows twice at most
   hintEl.classList.add('on');clearTimeout(hintT);hintT=setTimeout(function(){hintEl.classList.remove('on')},9000)}
 setInterval(hintShow,400);
@@ -361,17 +361,16 @@ function openDirectory(){
   sheetBody.appendChild(el('p','Everything in town, without the walk.'));
   var P=function(id){return places.filter(function(p){return p.id===id})[0]},box=el('div',null,'dir');
   box.appendChild(el('h3','Projects'));
-  ['state','taste','health','arcade'].forEach(function(id){var p=P(id),row=el('div',null,'drow'),hd=el('div',null,'dhead');
+  ['state','taste','health','arcade'].forEach(function(id){var p=P(id),row=el('div',null,'drow'),hd=el('div',null,'dhead');row.setAttribute('data-place',id);
     hd.appendChild(el('strong',p.name));var w=walkBtn(p);if(w)hd.appendChild(w);row.appendChild(hd);
     row.appendChild(el('p',p.blurb));row.appendChild(pills(p.actions.map(function(a){return [short(a[0]),a[1]]})));box.appendChild(row)});
   box.appendChild(el('h3','Writing'));
-  box.appendChild(fold(P('cases'),'Case studies'));
-  box.appendChild(fold(P('library'),'Library: guides and cheat sheets'));
+  [['cases','Case studies'],['library','Library: guides and cheat sheets']].forEach(function(f){var d=fold(P(f[0]),f[1]);d.setAttribute('data-place',f[0]);box.appendChild(d)});
   box.appendChild(el('h3','About Paige'));
   var post=P('post');
   box.appendChild(pills([['About',SITE],['Experience',SITE+'#experience']].concat(post.actions.map(function(a){return [a[0].replace(' (PDF)',''),a[1]]})).concat([['Email','mailto:'+post.note]])));
   sheetBody.appendChild(box);
-  lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;$('close').focus();
+  sheetShow();
 }
 var CAREER=[['Applied-AI product work','Independent, now. Built State, Tastemake and Project Health.'],['Project manager','Synapse Studios, 2016 to 2022. Several client teams at once.'],['QA analyst','Synapse Studios, from 2013.']];
 var SKILLS=[
@@ -386,12 +385,20 @@ function openSkills(){
   sheetBody.appendChild(el('h3','Career track'));var ol=el('ol');CAREER.forEach(function(c){var li=el('li');li.appendChild(el('b',c[0]));li.appendChild(el('span',c[1]));ol.appendChild(li)});sheetBody.appendChild(ol);
   sheetBody.appendChild(el('h3','Skills'));
   SKILLS.forEach(function(s){var sec=el('section'),h4=el('h4',s[0]);sec.appendChild(h4);var ul=el('ul');s[1].forEach(function(l){var li=el('li');li.appendChild(link(l[0],l[1]));ul.appendChild(li)});sec.appendChild(ul);sheetBody.appendChild(sec)});
-  lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;$('close').focus();
+  sheetShow();
 }
+function sheetShow(){lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;var h=$('sheetTitle');$('close').setAttribute('aria-label','Close '+(h?h.textContent:'panel'));$('close').focus()}
+// While the welcome box or a side panel is open, Tab stays inside it and Escape closes it.
+function introOpen(){return getComputedStyle($('intro')).display!=='none'}
+document.addEventListener('keydown',function(e){var box=introOpen()?$('intro'):sheetOpen?sheet:null;if(!box)return;
+  if(e.key==='Escape'&&box.id==='intro'){$('go').click();e.preventDefault();return}
+  if(e.key!=='Tab')return;var f=[].filter.call(box.querySelectorAll('a[href],button,summary,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.offsetParent!==null});if(!f.length)return;
+  var a=document.activeElement,i=f.indexOf(a);if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===f.length-1)){e.preventDefault();f[i<0?0:e.shiftKey?f.length-1:0].focus()}},true);
 function closeSheet(){sheet.classList.remove('open');sheetOpen=false;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('close').addEventListener('click',closeSheet);
 $('dirBtn').addEventListener('click',openDirectory);$('skillBtn').addEventListener('click',openSkills);
-$('go').addEventListener('click',function(){$('intro').style.display='none'});
+$('go').addEventListener('click',function(){$('intro').style.display='none';this.blur()});
+setTimeout(function(){if(introOpen())$('go').focus()},0);
 
 function fillCard(p){
   card.textContent='';
@@ -448,12 +455,15 @@ function nextToast(){var t=toastQ.shift();if(!t){toastBusy=false;return}toastBus
   toastEl.classList.add('on');setTimeout(function(){toastEl.classList.remove('on');setTimeout(nextToast,400)},2800)}
 function updateHud(){var b=mBtn.querySelector('b');b.textContent=stopsDone()+'/'+MSTOPS.length;mBtn.style.setProperty('--done',MSTOPS.length?stopsDone()/MSTOPS.length:0)}
 var sheetCtx=null; // which sheet a click came from, so Skills links count for Town Hall
-function credit(url,from){
+// an object's button uses the same words as that link's button on its building's card
+function itemVerb(url){var v='Read it';places.forEach(function(p){(p.actions||[]).forEach(function(a){if(a[1]===url)v=a[0]})});return v}
+function credit(url,from,at){
   if(!url||/^#/.test(url)||url===SITE+'town'||url===SITE+'town.html')return;
   var before=ACH.filter(function(a){return a.done()}).map(function(a){return a.id});
   prog.urls[url]=1;
   var hits=URLMAP[url]||[],id=null;
   if(from==='card'&&near&&hits.some(function(h){return h.id===near.id}))id=near.id;
+  else if(at&&hits.some(function(h){return h.id===at}))id=at;   // the Directory section the link sits in
   else if(from==='skills')id='hall';
   else if(hits.length)id=hits[0].id;
   if(url===SITE&&!id)id='hall';
@@ -461,7 +471,7 @@ function credit(url,from){
   ACH.forEach(function(a){if(a.done()&&before.indexOf(a.id)<0)toast('Achievement',a.name)});
   saveProg();updateHud()}
 function onLink(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a||a.id==='classic'||a.closest('#views'))return;
-  var href=a.getAttribute('href'),from=a.closest('#card')?'card':a.closest('#itemCard')?'item':a.closest('#sheet')?(sheetCtx||'sheet'):'other';credit(href,from)}
+  var href=a.getAttribute('href'),from=a.closest('#card')?'card':a.closest('#itemCard')?'item':a.closest('#sheet')?(sheetCtx||'sheet'):'other',pl=a.closest('[data-place]');credit(href,from,pl?pl.getAttribute('data-place'):null)}
 document.addEventListener('click',onLink,true);document.addEventListener('auxclick',function(e){if(e.button===1)onLink(e)},true);
 function openMissions(){
   sheetCtx='missions';sheetBody.textContent='';
@@ -479,7 +489,7 @@ function openMissions(){
   sheetBody.appendChild(ua);
   var rb=el('button','Reset progress','mreset');rb.type='button';rb.addEventListener('click',function(){if(!confirm('Clear your missions and achievements in this browser?'))return;prog={stops:{},urls:{}};saveProg();updateHud();openMissions()});
   sheetBody.appendChild(rb);
-  lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;$('close').focus();
+  sheetShow();
 }
 mBtn.addEventListener('click',openMissions);updateHud();
 
@@ -1174,7 +1184,7 @@ function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE
     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.21;\n#else\nfloat ph=0.0;\n#endif\ntransformed.x+=sin(uT*1.1+ph+position.y*0.25)*0.14*sway;transformed.z+=cos(uT*0.85+ph*1.3)*0.1*sway;transformed.y+=sin(uT*1.6+ph+position.x*0.8)*0.07*sway*sway;')}
   // palms standing between the camera and the visitor thin out to a see-through screen, so a crown never fills the view
   mt.onBeforeCompile=function(sh){sway(sh);sh.uniforms.uCut=PALMU.uCut;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.72,uCut,cd)*0.6+0.03;vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.84,uCut,cd);vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
   var d=new THREE.Object3D();[['coco',0],['coco',1],['coco',2],['royal',0],['royal',1]].forEach(function(q){
     var geo=palmGeo(q[0],q[1]);[true,false].forEach(function(nearTown){ // only palms in and around town cast shadows
       var list=PALMS.filter(function(p){return p[3]===q[0]&&p[5]===q[1]&&(Math.abs(p[0])<62&&p[1]>-40&&p[1]<42)===nearTown});if(!list.length)return;
@@ -2245,6 +2255,8 @@ function applyNight(){var k=nightK;hemi.intensity=DAYL.hi+(NIGHTL.hi-DAYL.hi)*k;
 // At the building you stand at, the roof and the wall nearest the camera lift away. If you flip the view while at its door,
 // the camera is on the garden side, so the street wall lifts too and you are seen through the open room.
 function applyCut(){places.forEach(function(p){if(!p.cut)return;var on=p===near,far=on&&(south?p.s<0:p.s>0);p.roofG.visible=!on;p.cut.visible=!(on&&(south||far));p.cutN.visible=!(on&&(!south||far))})}
+// the places on the south side whose fronts (or plaques) face the street are seen from the street side
+function viewFor(p){return p.id==='hall'||p.id==='cases'||p.id==='post'||p.id==='exp'?-1:1}
 function setView(dir){camAngT=dir>0?0:Math.PI;syncSide(true)}
 function flipView(){setView(south?-1:1)}
 // Called whenever the camera angle changes. Signs and the lifted wall only change when the camera passes to the
@@ -2259,7 +2271,7 @@ $('nite').addEventListener('click',function(){night=night?0:1;this.textContent=n
 $('go').addEventListener('click',function(){if(!reduce)sweep=1;save()});
 try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(sv&&sv.seen){$('intro').style.display='none';
   if(typeof sv.x==='number'&&typeof sv.z==='number'&&free(sv.x,sv.z,0.3)){st.x=sv.x;st.z=sv.z;fol.x=sv.x;fol.z=sv.z}
-  if(sv.night){night=1;nightK=1;applyNight();$('nite').textContent='☀'}}}catch(e){}
+  if(sv.night){night=1;nightK=1;applyNight();$('nite').textContent='☀';$('nite').setAttribute('aria-label','Switch to day')}}}catch(e){}
 setInterval(function(){if($('intro').style.display==='none')save()},4000);
 
 // ---------- optional sound: footsteps, birdsong or crickets, water near the pond and fountain, surf near the beach ----------
@@ -2321,7 +2333,7 @@ function showItem(it,x,y){
   setHover(null);itemCard.textContent='';
   itemCard.appendChild(el('div',it[2],'kind'));itemCard.appendChild(el('strong',it[0]));
   if(it[3])itemCard.appendChild(el('p',it[3]));
-  var a=null;if(it[1]){a=link(arrow('Read it',it[1]),it[1],'pill');itemCard.appendChild(a)}
+  var a=null;if(it[1]){a=link(arrow(itemVerb(it[1]),it[1]),it[1],'pill');itemCard.appendChild(a)}
   itemCard.style.display='block';
   itemCard.style.left=Math.max(8,Math.min(x-132,window.innerWidth-272))+'px';
   itemCard.style.top=Math.max(64,y-itemCard.offsetHeight-14)+'px';
@@ -2427,7 +2439,7 @@ function step(dt){
   if(!sheetOpen){
     if(path.length){
       var t=path[0],dx=t.x-st.x,dz=t.z-st.z,dist=Math.sqrt(dx*dx+dz*dz);
-      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);setView(arriving.id==='hall'||arriving.id==='cases'||arriving.id==='post'?-1:1);arriving=null}}}
+      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);setView(viewFor(arriving));arriving=null}}}
       else{mvx=dx/dist;mvz=dz/dist}
     }else{
       var kf=(keys.f?1:0)-(keys.b?1:0),kr=(keys.r?1:0)-(keys.l?1:0);mvx=-Math.sin(camAngT)*kf+Math.cos(camAngT)*kr;mvz=-Math.cos(camAngT)*kf-Math.sin(camAngT)*kr;
@@ -2569,7 +2581,7 @@ function frame(now){
   var nr=FREECAM?0.3:Math.max(1,Math.min(4,CAMV.d*0.12));if(Math.abs(nr-camera.near)>0.05){camera.near=nr;camera.updateProjectionMatrix()}
   if(Math.abs(nightK-night)>0.002){nightK+=(night-nightK)*Math.min(1,dt*2.5);if(Math.abs(nightK-night)<0.01)nightK=night;applyNight()}
   frameN++;renderer.shadowMap.needsUpdate=(frameN%2===0);
-  if(!navigator.webdriver&&now-t0>5000){qAcc+=rawDt;qCnt++;if(qAcc>2.5){if(qAcc/qCnt>0.03&&ql<3){ql++;if(ql===1)renderer.setPixelRatio(1);else if(ql===2&&POST){POST=null;$('grade').style.display=''}else{ql=3;sun.castShadow=false}}qAcc=0;qCnt=0}}
+  if(!navigator.webdriver&&now-t0>5000&&rawDt<0.25&&!document.hidden){qAcc+=rawDt;qCnt++;if(qAcc>2.5){if(qAcc/qCnt>0.03&&ql<3){ql++;if(ql===1)renderer.setPixelRatio(1);else if(ql===2&&POST){POST=null;$('grade').style.display=''}else{ql=3;sun.castShadow=false}}qAcc=0;qCnt=0}}
   POLES.forEach(function(pg){var px=pg.position.x-camera.position.x,pz=pg.position.z-camera.position.z,dx=st.x-camera.position.x,dz=st.z-camera.position.z,L=dx*dx+dz*dz,t=(px*dx+pz*dz)/L;
     pg.visible=!(t>0&&t<1.02&&Math.abs(px*dz-pz*dx)/Math.sqrt(L)<1.4)});
   // the overhead wires lift out of the way while you look into a room across them
@@ -2581,9 +2593,12 @@ function frame(now){
   placeCard();drawMini();
   requestAnimationFrame(frame);
 }
-var POSET=null,FREECAM=null;window.__town={places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
+var POSET=null,FREECAM=null;window.__town={walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
-if(Math.abs(st.x+24)<2&&st.z>3&&st.z<7){setView(-1);camAng=camAngT}
+// The same goes for a returning visitor whose saved spot is at any door.
+places.forEach(function(p){if(Math.hypot(st.x-p.door[0],st.z-p.door[1])<2.2){setView(viewFor(p));camAng=camAngT}});
+// coming back from another tab: one long frame is not a slow device, so the measuring starts again
+document.addEventListener('visibilitychange',function(){qAcc=0;qCnt=0;t0=performance.now()-3000});
 requestAnimationFrame(frame);
 })();
 </script>
