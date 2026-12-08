@@ -1781,7 +1781,7 @@ scatter(7,-58,58,-28.5,-24);scatter(14,-58,58,27,40);scatter(3,-58,-51,-12,-7);s
   function sow(n,x0,x1,z0,z1,fn,k0){for(var i=0,tr=0;i<n&&tr<n*10;tr++){var x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z,1.6))continue;fn(x,z,k0*(0.85+R()*0.4));i++}}
   sow(9,-58,58,-27.3,-23.5,palmetto,1.1);sow(11,-58,58,26.5,39,palmetto,1.15);sow(3,-58,-50,-12,-7,palmetto,1);sow(3,50,58,-12,-7,palmetto,1);
   sow(5,-58,58,-27.3,-24,agave,0.9);sow(6,-58,58,27,38,agave,0.95);sow(2,49,58,16,24,agave,0.9);
-  [[-33.2,8.3],[-13.6,8.2],[19.6,8.4],[33.4,8.3],[-22.4,-8.4],[-11.6,-8.3],[26.4,-8.4],[43.6,-8.3]].forEach(function(q,i){if(free(q[0],q[1],1.1))(i%3?palmetto:agave)(q[0],q[1],i%3?0.85:0.75)});
+  [[-33.2,8.3],[-13.6,8.2],[19.6,8.4],[33.4,8.3],[-22.4,-8.4],[-11.6,-8.3],[26.4,-8.4],[43.6,-8.3]].forEach(function(q,i){var sg=q[1]>0?1:-1;[[0,0],[2,0.4],[-2,0.4],[2.2,1.6],[-2.2,1.6]].some(function(o){var x=q[0]+o[0],z=q[1]+sg*o[1];if(!free(x,z,1.25))return false;(i%3?palmetto:agave)(x,z,i%3?0.85:0.75);return true})});
   seed=keep})();
 scatter(18,-80,80,43,58);scatter(8,-80,-62,-28,40);scatter(8,62,80,-28,40);
 bush(-20,28,1,1);bush(24,-27,1.1,3);bush(-3,-28,1,0);bush(44,-28,1.2,3);bush(-34,34,1.1,2);
@@ -2288,7 +2288,7 @@ var back=0,backD=10;
 function camAt(t,ca,far,out){var d=CAMR*far*(1-0.4*t),hz=Math.cos(tilt)*d*(1-0.35*t);out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1,1.4+Math.sin(tilt)*d+7*t);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
 var CAMV={x:0,y:0,z:0};
 function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}return 1}
-var wide=0,wideGo=0;   // a first-time visitor sees the street before the door (Paige, Dec 8)
+var wide=0,wideGo=0,signK=0;   // a first-time visitor sees the street before the door (Paige, Dec 8)
 var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
 var NIGHTL={hi:0.62,si:0.42,hc:new THREE.Color(0x8ea2dc),hg:new THREE.Color(0x2e3d56),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
@@ -2625,7 +2625,8 @@ function frame(now){
   if(canvas.width!==Math.floor(w*pr)||canvas.height!==Math.floor(h*pr)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camSnap=true}
   var kk=1-Math.exp(-5*dt);zoom+=(zoomT-zoom)*(reduce?1:kk);
   if(wide>0&&(path.length||st.v>0.5||wideGo)){wideGo=1;wide=Math.max(0,wide-dt/2.2)}
-  var far=(camera.aspect<1?1.45:1)*(1+sweep*1.4)*(1+wide*wide*(3-2*wide)*1.25)*zoom;
+  signK+=((near&&near.id==='exp'?1:0)-signK)*(reduce?1:1-Math.exp(-2.5*dt));   // at Career Path the view lifts and backs off a little, so the big sign clears the lettering along the top
+  var far=(camera.aspect<1?1.45:1)*(1+sweep*1.4)*(1+wide*wide*(3-2*wide)*1.25)*(1+0.14*signK)*zoom;
   // Flipped view at a door: the camera would sit inside the building, so it backs off past the garden wall and looks in through the open room.
   var bT=near&&near.cut&&(south?near.s<0:near.s>0)?1:0;back+=(bT-back)*(reduce?1:1-Math.exp(-3*dt));
   if(bT)backD=near.d;if(back>0.001){var fm=(backD+9)/(Math.max(0.3,Math.cos(tilt))*CAMR);if(fm>far)far+=(fm-far)*back}
@@ -2636,7 +2637,7 @@ function frame(now){
   var need=liftNeeded(ca,far);lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
   tilt+=(tiltT-tilt)*(reduce?1:Math.min(1,10*dt));
   camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;
-  var ahead=2*Math.min(1,tilt/TILT0),lookY=1.25+(1-Math.min(1,tilt/TILT0))*0.4;camera.lookAt(fol.x-Math.sin(ca)*ahead,lookY,fol.z-Math.cos(ca)*ahead);
+  var ahead=2*Math.min(1,tilt/TILT0),lookY=1.25+(1-Math.min(1,tilt/TILT0))*0.4+1.9*signK;camera.lookAt(fol.x-Math.sin(ca)*ahead,lookY,fol.z-Math.cos(ca)*ahead);
   if(FREECAM){camera.position.set(FREECAM[0],FREECAM[1],FREECAM[2]);camera.lookAt(FREECAM[3],FREECAM[4],FREECAM[5])} // test hook only
   // close in, a nearer clipping plane so nothing near the lens is cut off; further out, a far one for depth precision
   var nr=FREECAM?0.3:Math.max(1,Math.min(4,CAMV.d*0.12));if(Math.abs(nr-camera.near)>0.05){camera.near=nr;camera.updateProjectionMatrix()}
