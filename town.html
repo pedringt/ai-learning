@@ -1351,7 +1351,10 @@ function useModel(g,c,name){var SEDAN=MODELS[name],lit=g.userData.lit,keep=g.use
     [-1,1].forEach(function(q){bx(B,'headlight',wf*0.42,S.lh,0.05,q*wf*0.72,yf-S.lh*0.5-0.05,zf-0.004);bx(B,'taillight',wr*0.4,S.lh,0.05,q*wr*0.74,yt-S.lh*0.5-0.06,zr+0.004);
       var zm=c0!=null?c0+0.36:S.mir,xs=hw(zm);bx(B,'paint',0.15,0.09,0.2,q*(xs+0.09),yb(zm)+0.07,zm);bx(B,'glass',0.13,0.075,0.01,q*(xs+0.09),yb(zm)+0.07,zm+0.102);
       S.seams.forEach(function(z){var l=Math.max(y0(z),arch(z))+0.07,b=yb(z)-0.04;bx(B,'trim',0.014,b-l,0.014,q*(hw(z)+0.014),(l+b)/2,z)});
-      S.handles.forEach(function(z){bx(B,'chrome',0.022,0.03,0.15,q*(hw(z)+0.012),yb(z)-0.1,z)})});
+      S.handles.forEach(function(z){bx(B,'chrome',0.022,0.03,0.15,q*(hw(z)+0.012),yb(z)-0.1,z)});
+      // a dark lip round each wheel arch
+      S.ax.forEach(function(za){for(var k=0;k<=12;k++){var an=0.12+k*(Math.PI-0.24)/12,zz=za+Math.cos(an)*(S.ra+0.012),yy=S.wy+Math.sin(an)*(S.ra+0.012);if(yy<y0(zz)-0.02||zz<zf+0.05||zz>zr-0.05)continue;
+        bx(B,'trim',0.035,0.03,(S.ra+0.012)*0.27,q*(hw(zz)+0.008),yy,zz,-(an+Math.PI/2))}})});
     bx(B,'trim',wf*0.62,S.lh*0.8,0.04,0,yf-S.lh*0.5-0.05,zf-0.002);bx(B,'trim',wf*1.5,0.1,0.06,0,lf+0.07,zf+0.004);bx(B,'trim',wr*1.5,0.1,0.06,0,lr+0.07,zr-0.004);
     bx(B,'plate',0.34,0.11,0.02,0,yt-S.lh-0.2,zr+0.012);
     if(S.extra)S.extra(B,{hw:hw,yb:yb,bx:bx,add:add,tri:tri});
