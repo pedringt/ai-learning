@@ -520,6 +520,7 @@ function macroCompile(sh){sh.uniforms.macroMap={value:MACRO};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vMacro;varying float vMY;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 mw=modelMatrix*vec4(transformed,1.0);vMacro=mw.xz;vMY=mw.y;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D macroMap;varying vec2 vMacro;varying float vMY;')
     .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=texture2D(macroMap,vMacro/38.0).rgb*mix(1.0,texture2D(macroMap,vMacro/9.0+0.37).r,0.6);'
+      +'\n#ifdef USE_AOMAP\ndiffuseColor.rgb*=mix(1.0,texture2D(aoMap,vUv2).r,0.3);\n#endif' // baked shading shows a little in direct light too
       +'\n#ifdef TRACKS\nfloat tz=abs(abs(vMacro.y)-1.75)-0.8;diffuseColor.rgb*=1.0-0.13*exp(-tz*tz/0.07);\n#endif'
       // walls: damp, dirty band near the ground and faint rain streaks down from the top
       +'\n#ifdef WALL\nfloat gm=texture2D(macroMap,vec2(vMacro.x+vMacro.y,vMY*0.2)/7.0).r;diffuseColor.rgb*=1.0-(1.0-smoothstep(0.0,1.3,vMY))*(0.2+0.25*(1.0-gm))-0.12*(1.0-texture2D(macroMap,vec2((vMacro.x+vMacro.y)/3.0,0.5)).r);\n#endif')}
@@ -867,12 +868,19 @@ function decoShared(){if(DSH)return DSH;var bump=noiseNormal(256,2.2,8),fine=noi
     roof:new THREE.MeshStandardMaterial({color:0x7a766f,roughness:1,normalMap:bump}),
     dark:new THREE.MeshStandardMaterial({color:0x1f1d24,roughness:0.6}),
     lightbox:new THREE.MeshBasicMaterial({color:0xfff3d9})}}
+// Baked shading: each building has one greyscale texture (assets/models/<id>_ao.webp, baked in Blender by design-src/bake.py)
+// recording how much open sky each point of its walls sees. It darkens corners, window recesses and the undersides of
+// canopies and ledges. Sun and shadows stay live. The materials below get their own copy per building to carry it.
+function aoCopy(m){var c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.defines=Object.assign({},m.defines);return c}
 function decoMats(p){var c=DECO[p.id],S=decoShared(),m={};for(var k in S)m[k]=S[k];
+  ['trim','base','roof','terrazzo','dark'].forEach(function(k){m[k]=aoCopy(S[k])});
   m.stucco=wallStd({color:c.stucco,roughness:0.92,normalMap:S.bump,normalScale:new THREE.Vector2(0.55,0.55)},1);
   m.interior=new THREE.MeshStandardMaterial({color:c.interior||0xf3eee4,roughness:0.95,normalMap:S.fine,normalScale:new THREE.Vector2(0.2,0.2)});
   m.accent=new THREE.MeshStandardMaterial({color:c.accent,roughness:0.45});m.door=new THREE.MeshStandardMaterial({color:c.accent,roughness:0.35});
   m.neon_a=new THREE.MeshBasicMaterial({color:c.neonA||0xff5fb0});m.neon_b=new THREE.MeshBasicMaterial({color:c.neonB||0x5fe0ff});
   m.poster_a=new THREE.MeshStandardMaterial({color:c.posterA||0x2f5fa8,roughness:0.6});m.poster_b=new THREE.MeshStandardMaterial({color:c.posterB||0xc94f3a,roughness:0.6});
+  new THREE.TextureLoader().load('/assets/models/'+p.id+'_ao.webp',function(t){t.flipY=false;t.anisotropy=4;
+    ['stucco','interior','accent','door','trim','base','roof','terrazzo','dark'].forEach(function(k){m[k].aoMap=t;m[k].aoMapIntensity=k==='interior'?0.6:0.85;m[k].needsUpdate=true})});
   return m}
 var GLTFREADY=null;
 function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/three-r128-GLTFLoader.js').then(function(){return loadScript('/assets/vendor/meshopt_decoder-r128.js')}).then(function(){return MeshoptDecoder.ready}))}
