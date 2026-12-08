@@ -72,10 +72,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <div id="tools">
   <button id="rot" class="chip" type="button" aria-label="Flip the view to the other side of the street" aria-pressed="false" title="Flip view (Q)">⟳</button>
-  <button id="nite" class="chip" type="button" aria-label="Switch to night" title="Day / night">☾</button>
-  <button id="snd" class="chip" type="button" aria-label="Sound" aria-pressed="false" title="Sound" style="opacity:.6">♪</button>
-  <button id="zin" class="chip" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
-  <button id="zout" class="chip" type="button" aria-label="Zoom out" title="Zoom out (-)">−</button>
+  <button id="more" class="chip" type="button" aria-label="More controls" aria-expanded="false" title="More controls">≡</button>
+  <button id="nite" class="chip more" type="button" aria-label="Switch to night" title="Day / night">☾</button>
+  <button id="snd" class="chip more" type="button" aria-label="Sound" aria-pressed="false" title="Sound" style="opacity:.6">♪</button>
+  <button id="zin" class="chip more" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+  <button id="zout" class="chip more" type="button" aria-label="Zoom out" title="Zoom out (-)">−</button>
 </div>
 
 <style>
@@ -101,35 +102,47 @@ button{font:inherit;color:inherit;cursor:pointer}
 #placeTitle b{display:block;font-size:42px;font-weight:800;letter-spacing:.02em;line-height:1.1}
 #placeTitle i{display:block;width:64px;height:3px;margin:8px auto 0;background:#d2562f;border-radius:2px}
 #hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font-size:13px;color:var(--muted);text-align:center;max-width:calc(100% - 420px);z-index:3}
-@media (max-width:760px){#hint{display:none}#mini{width:112px;height:112px}#placeTitle b{font-size:30px}#placeTitle{top:24%}}
-/* Heads-up display: the controls round the edge of the view are dark glass panels with a lit rim, the same in light and
-   dark mode, so they read as part of the town's screen and not as page buttons. Cards and the Directory keep the page style. */
-#top .chip,#tools .chip,#missionsBtn,#hint{--hud:rgba(13,19,28,.74);--rim:rgba(255,255,255,.26);--glow:#ff8a5c;--cool:#62e6d6;
-  background:linear-gradient(180deg,rgba(40,52,68,.78),var(--hud));color:#fff;border:1.5px solid var(--rim);border-radius:11px;
-  box-shadow:0 3px 0 rgba(0,0,0,.45),0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
-  text-shadow:0 1px 2px rgba(0,0,0,.6);letter-spacing:.07em;text-transform:uppercase;font-weight:800;font-size:12.5px}
-#top button.chip,#tools .chip,#missionsBtn{transition:transform .12s,box-shadow .12s,border-color .12s}
-#top button.chip:hover,#tools .chip:hover,#missionsBtn:hover{transform:translateY(-1px);border-color:var(--cool);box-shadow:0 4px 0 rgba(0,0,0,.45),0 0 14px rgba(98,230,214,.45),inset 0 1px 0 rgba(255,255,255,.22)}
-#top button.chip:active,#tools .chip:active,#missionsBtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22)}
-#brand{padding:9px 14px 9px 12px;border-left:4px solid var(--glow)!important}
-#views{padding:4px;gap:4px}
-#views span,#views a{border-radius:8px;font-size:12.5px;font-weight:800;padding:5px 11px;color:#fff}
-#views span{background:linear-gradient(180deg,#ff9b6e,#e85f34);color:#1a0f08;text-shadow:none;box-shadow:0 0 12px rgba(255,138,92,.6),inset 0 1px 0 rgba(255,255,255,.45)}
-#views a{opacity:.82}#views a:hover{opacity:1;background:rgba(255,255,255,.12)}
-#tools{gap:9px}
-#tools button{width:44px;height:44px;border-radius:12px;font-size:19px;text-transform:none;letter-spacing:0}
-#tools button[aria-pressed=true]{background:linear-gradient(180deg,#ff9b6e,#e85f34);color:#1a0f08;text-shadow:none;border-color:rgba(255,220,200,.7);box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 14px rgba(255,138,92,.65),inset 0 1px 0 rgba(255,255,255,.45)}
-#missionsBtn{padding:9px 14px 12px;border-left:4px solid var(--glow);overflow:hidden}
-#missionsBtn b{color:#ffb38f;margin-left:4px}
-#missionsBtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.16)}
-#missionsBtn::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(var(--done,0)*100%);background:linear-gradient(90deg,var(--glow),#ffd08a);box-shadow:0 0 8px rgba(255,138,92,.8);transition:width .5s}
-#mini{border:3px solid rgba(255,255,255,.92);box-shadow:0 0 0 3px rgba(13,19,28,.8),0 0 0 5px #ff8a5c,0 0 18px rgba(255,138,92,.45),0 10px 24px rgba(0,0,0,.5)}
-#hint{text-transform:none;letter-spacing:.01em;font-weight:600;font-size:13px;color:rgba(255,255,255,.92);border-radius:12px;padding:9px 16px}
-#toast{background:linear-gradient(180deg,rgba(40,52,68,.92),rgba(13,19,28,.92));border:1.5px solid rgba(255,255,255,.26);border-left:4px solid #ff8a5c;border-radius:11px;box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 18px rgba(255,138,92,.3),0 10px 26px rgba(0,0,0,.45)}
-#toast small{color:#ffb38f}#toast strong{text-transform:uppercase;letter-spacing:.05em;font-size:15px}
-#tools button.chip{font-size:20px}
-@media (max-width:760px){#missionsBtn{left:140px;bottom:20px}}   /* beside the map, clear of the place card */
-@media (max-width:640px){#top .chip{font-size:11px;letter-spacing:.04em;padding:7px 10px}#top #views{padding:3px}#views span,#views a{padding:4px 8px;font-size:11px}#top{gap:6px}#right{gap:6px}}
+@media (max-width:760px){#mini{width:112px;height:112px}#placeTitle b{font-size:30px}#placeTitle{top:24%}}
+/* Heads-up display, game style: no panels. Lettering and icons sit straight on the picture with a dark outline; the round
+   map is the one framed object, with the missions count as a bar on its edge; settings fold away behind one menu button;
+   prompts show for a few seconds and leave. Cards and the Directory keep the page style. An original design: see the brief. */
+#top .chip,#tools .chip,#missionsBtn,#hint,#toast{--glow:#ff8a5c;--cool:#62e6d6;background:none;border:0;box-shadow:none;border-radius:0;color:#fff;
+  -webkit-text-stroke:3.5px rgba(8,12,18,.82);paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.55);
+  letter-spacing:.06em;text-transform:uppercase;font-weight:900;font-size:15px}
+#top{top:10px;left:14px;right:14px}
+#brand{font-size:22px!important;font-style:italic;letter-spacing:.02em!important;padding:6px 4px;color:#fff}
+#brand::after{content:"";display:block}
+#right{gap:2px;align-items:center}
+#top button.chip{padding:10px 10px;cursor:pointer;transition:color .12s,transform .12s}
+#top button.chip:hover,#views a:hover{color:var(--cool);transform:translateY(-1px)}
+#views{padding:0 0 0 8px;gap:0;display:flex;align-items:center}
+#views span,#views a{font-size:15px;font-weight:900;padding:10px 8px;color:#fff;border-radius:0;background:none}
+#views span{color:var(--glow);box-shadow:inset 0 -4px 0 -1px var(--glow)}
+#views a{opacity:1;text-decoration:none;transition:color .12s,transform .12s}
+#tools{gap:2px;top:58px;right:10px;align-items:center}
+#tools button.chip{width:46px;height:44px;border-radius:0;font-size:24px;text-transform:none;letter-spacing:0;cursor:pointer;transition:color .12s,transform .12s}
+#tools button.chip:hover{color:var(--cool);transform:scale(1.12)}
+#tools button[aria-pressed=true],#tools button[aria-expanded=true]{color:var(--glow);background:none}
+#tools:not(.open) .more{display:none}
+#tools #rot{font-size:30px;font-variant-emoji:text}
+#missionsBtn{left:16px;bottom:178px;width:156px;padding:6px 0 10px;text-align:left;font-size:14px;cursor:pointer}
+#missionsBtn b{color:#ffb38f;margin-left:6px}
+#missionsBtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(8,12,18,.78);border-radius:3px}
+#missionsBtn::after{content:"";position:absolute;left:1px;bottom:1px;height:4px;border-radius:2px;width:calc(var(--done,0)*(100% - 2px));background:linear-gradient(90deg,var(--glow),#ffd08a);transition:width .5s}
+#missionsBtn:hover{color:var(--cool)}
+#mini{border:4px solid rgba(8,12,18,.9);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 10px 24px rgba(0,0,0,.5)}
+/* prompts: a small dark box, top left, shown for a few seconds when there is something new to say */
+#hint{left:16px;top:58px;bottom:auto;transform:none;max-width:330px;text-align:left;text-transform:none;letter-spacing:.01em;font-weight:600;font-size:13px;line-height:1.45;
+  -webkit-text-stroke:0;text-shadow:none;background:rgba(8,12,18,.78);border-radius:6px;padding:10px 14px;opacity:0;transition:opacity .6s;pointer-events:none}
+#hint.on{opacity:1}
+/* what just happened: outlined lettering low in the middle, no box */
+#toast{left:50%;right:auto;bottom:34px;transform:translate(-50%,10px);max-width:min(640px,calc(100% - 380px));text-align:center;padding:0}
+#toast.on{transform:translate(-50%,0)}
+#toast small{color:#ffb38f;font-size:12px;letter-spacing:.2em;-webkit-text-stroke:3px rgba(8,12,18,.82)}
+#toast strong{font-size:22px;letter-spacing:.03em;line-height:1.15}
+#placeTitle b{-webkit-text-stroke:5px rgba(8,12,18,.7);paint-order:stroke fill;font-weight:900;font-style:italic;text-transform:uppercase}
+@media (max-width:760px){#missionsBtn{left:136px;bottom:22px;width:120px}#toast{left:12px;right:12px;bottom:150px;max-width:none;transform:translateY(10px)}#toast.on{transform:none}#toast strong{font-size:18px}}
+@media (max-width:640px){#top .chip,#views span,#views a{font-size:12px;-webkit-text-stroke-width:3px}#top button.chip{padding:9px 6px}#views span,#views a{padding:9px 5px}#brand{font-size:16px!important}#top{left:8px;right:8px}}
 </style>
 <canvas id="mini" width="312" height="312" aria-hidden="true" title="Map: click a dot to walk there"></canvas>
 <button id="missionsBtn" class="chip" type="button" aria-label="Missions">Missions <b>0/9</b></button>
@@ -321,6 +334,12 @@ function link(text,url,cls){var a=el('a',text,cls);a.href=url;if(newTab(url)){a.
 function arrow(text,url){return newTab(url)?text+' ↗':text}
 var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCard=$('itemCard'),classic=$('classic'),hintEl=$('hint');
 if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn and tilt, pinch to zoom.';
+$('more').addEventListener('click',function(){var o=$('tools').classList.toggle('open');this.setAttribute('aria-expanded',o)});
+// prompts show for a few seconds whenever their wording changes, then leave
+var hintT=0,hintWas='',hintN=0;function hintShow(){var io=$('intro');if(io&&io.offsetParent!==null)return;var k=hintEl.style.display==='none'?'':hintEl.textContent;if(k===hintWas)return;hintWas=k;
+  if(!k||(k===HINT&&++hintN>2)){hintEl.classList.remove('on');return}   // the general how-to-move prompt shows twice at most
+  hintEl.classList.add('on');clearTimeout(hintT);hintT=setTimeout(function(){hintEl.classList.remove('on')},9000)}
+setInterval(hintShow,400);
 var TOWN3D=false,HINT=hintEl.textContent,sheetOpen=false,lastFocus=null,walkToPlace=function(){};
 
 // Directory (redesigned Dec 6 with Paige): grouped into projects, writing and about; links as small buttons;
