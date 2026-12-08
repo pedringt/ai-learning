@@ -65,7 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button id="dirBtn" class="chip" type="button">Directory</button>
     <div id="views" class="chip" role="group" aria-label="Choose a view">
       <span aria-current="true">Town</span>
-      <a id="classic" href="/">Classic</a>
+      <a id="classic" href="/">Exit town</a>
     </div>
   </div>
 </div>
@@ -600,7 +600,7 @@ function macroCompile(sh){sh.uniforms.macroMap={value:MACRO};
     .replace('#include <normal_fragment_maps>','#ifdef DETILE\n'+THREE.ShaderChunk.normal_fragment_maps.split('texture2D( normalMap, vUv )').join('dtTex(normalMap,vUv)')+'\n#else\n#include <normal_fragment_maps>\n#endif')
     .replace('#include <map_fragment>','#if defined(USE_MAP)&&defined(DETILE)\nvec4 texelColor=mapTexelToLinear(dtTex(map,vUv));diffuseColor*=texelColor;\n#else\n#include <map_fragment>\n#endif\ndiffuseColor.rgb*=texture2D(macroMap,vMacro/38.0).rgb*mix(1.0,0.5*texture2D(macroMap,mat2(0.76,0.65,-0.65,0.76)*vMacro/13.7+0.37).r+0.5*texture2D(macroMap,mat2(0.34,-0.94,0.94,0.34)*vMacro/29.3).r,0.6);'
       +'\n#ifdef USE_AOMAP\ndiffuseColor.rgb*=mix(1.0,texture2D(aoMap,vUv2).r,0.3);\n#endif' // baked shading shows a little in direct light too
-      +'\n#ifdef TRACKS\nfloat tz=abs(abs(vMacro.y)-1.75)-0.8;diffuseColor.rgb*=1.0-0.13*exp(-tz*tz/0.07);\n#endif'
+      +'\n#ifdef TRACKS\nfloat tz=abs(abs(vMacro.y+1.0)-1.6)-0.8;diffuseColor.rgb*=1.0-0.13*exp(-tz*tz/0.07);\n#endif'
       // walls: damp, dirty band near the ground and faint rain streaks down from the top
       +'\n#ifdef WALL\nfloat gm=texture2D(macroMap,vec2(vMacro.x+vMacro.y,vMY*0.2)/7.0).r;diffuseColor.rgb*=1.0-(1.0-smoothstep(0.0,1.3,vMY))*(0.2+0.25*(1.0-gm))-0.12*(1.0-texture2D(macroMap,vec2((vMacro.x+vMacro.y)/3.0,0.5)).r);\n#endif')}
 function macro(m,tracks,wall){m.onBeforeCompile=macroCompile;if(tracks)m.defines={TRACKS:''};if(wall)m.defines={WALL:''};return m}
@@ -654,14 +654,17 @@ var SHORE=-31; // north of here the lawn gives way to the beach
 M(new THREE.BoxGeometry(340,1,140-SHORE),detile(macro(tmat('grass',GRASS,60,31))),0,-0.5,(140+SHORE)/2,null,true);
 var STREETL=380; // the street runs on past the last buildings and fades into the haze
 var ROADM=macro(new THREE.MeshStandardMaterial({color:ROAD,map:tmat('asphalt',ROAD,92,2).map,roughness:0.94,metalness:0,envMapIntensity:0.2}),1),ROADC=new THREE.Color(ROAD);
-M(new THREE.BoxGeometry(STREETL,0.1,7),ROADM,0,0.05,0,null,true);
+// The street is 8.4 m wide: two 3.2 m lanes (the line between them at z=-1) and a 2 m parking lane along the south kerb.
+M(new THREE.BoxGeometry(STREETL,0.1,8.4),ROADM,0,0.05,0,null,true);
 if(!reduceData)surfLoad('asphalt',function(S){surfUse(ROADM,S,STREETL/3.5,2,1.4)});
 [-1,1].forEach(function(q){
-  box(STREETL,0.24,0.36,CURB,0,0.12,q*3.6,null,true);
-  M(new THREE.BoxGeometry(STREETL,0.2,2.2),macro(tmat('pavers',WALK,172,1)),0,0.1,q*4.85,null,true);
+  box(STREETL,0.24,0.36,CURB,0,0.12,q*4.3,null,true);
+  M(new THREE.BoxGeometry(STREETL,0.2,1.5),macro(tmat('pavers',WALK,172,0.7)),0,0.1,q*5.2,null,true);
 });
-for(var i=-184;i<=184;i+=6)box(2.6,0.02,0.22,0xf2d66b,i,0.12,0,null,true);
-[-24,17].forEach(function(cx){for(var k=-3;k<=3;k++)box(3,0.02,0.5,0xf4f1e8,cx,0.125,k*0.95,null,true)});
+for(var i=-184;i<=184;i+=6)box(2.6,0.02,0.22,0xf2d66b,i,0.12,-1,null,true);
+// the parking lane: a white edge line, broken at the crossings, with a tick between bays
+for(var i=-186;i<186;i+=6){if(Math.abs(i+3+24)<4||Math.abs(i+3-17)<4)continue;box(6,0.02,0.1,0xf4f1e8,i+3,0.12,2.2,null,true);box(0.1,0.02,0.9,0xf4f1e8,i,0.12,2.65,null,true)}
+[-24,17].forEach(function(cx){for(var k=-4;k<=4;k++)box(3,0.02,0.5,0xf4f1e8,cx,0.125,k*0.93,null,true)});
 [[-40,-0.8],[5,0.9],[36,-1]].forEach(function(mh){var c=cyl(0.33,0.33,0.012,18,0x3c4046,mh[0],0.105,mh[1],null,true);c.castShadow=false});
 
 var clickable=[],colliders=[],itemMeshes=[],POOLS=[],NLIGHTS=[];
@@ -1310,10 +1313,10 @@ function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea gra
  .forEach(function(t){tree(t[0],t[1],t[2],t[3])});
 [[36,9,1.2,0],[44,10,1,2],[-50,-8,1.1,1],[48,-9,1.2,3],[-37,-18,1,0],[0.5,22,1.1,4],[-33,-8.5,0.9,2]].forEach(function(b){bush(b[0],b[1],b[2],b[3])});
 [[-50,1],[-34,-1],[-11,1],[2,-1],[22,1],[33,-1],[50,1]].forEach(function(l){var z=l[1]*5.75,q=l[1];
-  cyl(0.1,0.16,5,8,0x3a4048,l[0],2.5,z);cyl(0.22,0.22,0.3,8,0x3a4048,l[0],0.15,z);box(0.12,0.12,1.5,0x3a4048,l[0],4.95,z-q*0.7);
-  box(0.5,0.16,0.7,0x3a4048,l[0],4.9,z-q*1.5);box(0.36,0.08,0.5,glow(0xfff1b8),l[0],4.8,z-q*1.5,null,true);
-  var pm=glow(0xffe2a0,0);pm.alphaMap=POOLT();pm.depthWrite=false;var pool=M(new THREE.CircleGeometry(5.6,28),pm,l[0],0.22,z-q*1.5,null,true);pool.rotation.x=-Math.PI/2;pool.receiveShadow=false;POOLS.push(pm);
-  if(NLIGHTS.length<4&&Math.abs(l[0])<40){var pl=new THREE.PointLight(0xffd9a0,0,20,2);pl.position.set(l[0],4.4,z-q*1.5);scene.add(pl);NLIGHTS.push(pl)}});
+  cyl(0.1,0.16,5,8,0x3a4048,l[0],2.5,z);cyl(0.22,0.22,0.3,8,0x3a4048,l[0],0.15,z);box(0.12,0.12,2.2,0x3a4048,l[0],4.95,z-q*1.05);
+  box(0.5,0.16,0.7,0x3a4048,l[0],4.9,z-q*2.2);box(0.36,0.08,0.5,glow(0xfff1b8),l[0],4.8,z-q*2.2,null,true);
+  var pm=glow(0xffe2a0,0);pm.alphaMap=POOLT();pm.depthWrite=false;var pool=M(new THREE.CircleGeometry(5.6,28),pm,l[0],0.22,z-q*2.2,null,true);pool.rotation.x=-Math.PI/2;pool.receiveShadow=false;POOLS.push(pm);
+  if(NLIGHTS.length<4&&Math.abs(l[0])<40){var pl=new THREE.PointLight(0xffd9a0,0,20,2);pl.position.set(l[0],4.4,z-q*2.2);scene.add(pl);NLIGHTS.push(pl)}});
 [[-14,5.75],[26,-5.75]].forEach(function(h){cyl(0.2,0.24,0.7,8,0xd23c2f,h[0],0.35,h[1]);ball(0.2,0xd23c2f,h[0],0.75,h[1]);box(0.6,0.14,0.14,0xd23c2f,h[0],0.5,h[1])});
 cyl(0.36,0.3,0.9,10,0x4a6a5a,22,0.45,-5.75);cyl(0.38,0.38,0.08,10,0x33483e,22,0.94,-5.75);
 // ---------- cars ----------
@@ -1536,14 +1539,14 @@ function useModel(g,c,name){var SEDAN=MODELS[name],lit=g.userData.lit,keep=g.use
 (function(){var A=document.createElement('canvas');A.width=A.height=64;var g=A.getContext('2d'),gr=g.createRadialGradient(32,32,8,32,32,31);
   gr.addColorStop(0,'#fff');gr.addColorStop(0.75,'#fff');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,64,64);var at=new THREE.CanvasTexture(A);
   var W=shiny(new THREE.MeshStandardMaterial({color:0x1d2024,metalness:0,roughness:0.04,envMap:ENV,envMapIntensity:1.0,transparent:true,alphaMap:at,depthWrite:false}),1.0);
-  [[-41,3.0,2.6,0.9],[-19.5,-2.9,1.8,0.7],[-2,2.6,1.4,0.6],[13,-3.0,2.8,1],[29,2.9,2,0.8],[45,-2.7,1.6,0.7],[-30,1.2,1.1,0.5],[6,-1.1,0.9,0.45]].forEach(function(q,i){
+  [[-41,3.7,2.6,0.9],[-19.5,-3.6,1.8,0.7],[-2,3.4,1.4,0.6],[13,-3.7,2.8,1],[29,3.6,2,0.8],[45,-3.4,1.6,0.7],[-30,1.2,1.1,0.5],[6,-1.1,0.9,0.45]].forEach(function(q,i){
     var sh=new THREE.Shape();for(var k=0;k<=24;k++){var a=k/24*Math.PI*2,r=1+0.22*Math.sin(a*3+i)+0.12*Math.sin(a*5+i*2);var x=Math.cos(a)*r*q[2]/2,y=Math.sin(a)*r*q[3]/2;k?sh.lineTo(x,y):sh.moveTo(x,y)}
     var geo=new THREE.ShapeGeometry(sh),uv=geo.attributes.uv,ps=geo.attributes.position;for(var v=0;v<uv.count;v++)uv.setXY(v,ps.getX(v)/(q[2]*1.3)+0.5,ps.getY(v)/(q[3]*1.3)+0.5);
     var m=new THREE.Mesh(geo,W);m.rotation.x=-Math.PI/2;m.rotation.z=(i%3-1)*0.15;m.position.set(q[0],0.104,q[1]);m.renderOrder=1;m.receiveShadow=true;scene.add(m)})})();
 // storm drains along the gutters
 (function(){var c=document.createElement('canvas');c.width=64;c.height=32;var g=c.getContext('2d');g.fillStyle='#55595e';g.fillRect(0,0,64,32);g.fillStyle='#0d0f11';
   for(var i=0;i<7;i++)g.fillRect(5+i*8.3,5,4.5,22);var t=new THREE.CanvasTexture(c),mt=new THREE.MeshLambertMaterial({map:t});
-  [[-46,1],[-20,1],[8,1],[34,1],[-31,-1],[12,-1],[43,-1],[-8,-1]].forEach(function(d){var m=box(1,0.02,0.5,mt,d[0],0.106,d[1]*3.28,null,true);box(1.2,0.21,0.08,0x8d877c,d[0],0.105,d[1]*3.58,null,true)})})();
+  [[-46,1],[-20,1],[8,1],[34,1],[-31,-1],[12,-1],[43,-1],[-8,-1]].forEach(function(d){var m=box(1,0.02,0.5,mt,d[0],0.106,d[1]*3.98,null,true);box(1.2,0.21,0.08,0x8d877c,d[0],0.105,d[1]*4.28,null,true)})})();
 // utility poles with sagging wires along the north side; a pole hides while it stands between the camera and you
 var POLES=[],WIRES=[];
 (function(){var X=[-160,-140,-120,-100,-80,-57,-41,-23,-12,0,13,28,45,58,80,100,120,140,160],Z=-5.85,H=8.6,POLE=0x6b5a48,tops=[];
@@ -1565,7 +1568,7 @@ var POLES=[],WIRES=[];
   cyl(0.05,0.05,2.3,6,G,x+2.2,1.15,z+0.4);var c=document.createElement('canvas');c.width=64;c.height=64;var g=c.getContext('2d');g.fillStyle='#1f6fb2';g.fillRect(0,0,64,64);
   g.fillStyle='#fff';g.font='700 26px system-ui,sans-serif';g.textAlign='center';g.fillText('BUS',32,42);
   var sm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});box(0.14,0.6,0.6,sm,x+2.2,2.58,z+0.4)})();
-parkedCar(-37,2.3,0xb8261c,'muscle');parkedCar(24,2.3,0x4f7cac);parkedCar(-8,2.3,0x3f9a8f,'hatch');parkedCar(40,2.3,0xf2efe6,'pickup');parkedCar(-52,2.3,0xe86a5c,'convert');var DRVS=[parkedCar(70,-1.75,0xe0b84a,'sedan',1),parkedCar(-50,-1.75,0xf2efe6,'hatch',1),parkedCar(150,-1.75,0x4f9fb0,'pickup',1)];
+parkedCar(-37,3.2,0xb8261c,'muscle');parkedCar(24,3.2,0x4f7cac);parkedCar(-8,3.2,0x3f9a8f,'hatch');parkedCar(40,3.2,0xf2efe6,'pickup');parkedCar(-52,3.2,0xe86a5c,'convert');var DRVS=[parkedCar(70,-2.6,0xe0b84a,'sedan',1),parkedCar(-50,-2.6,0xf2efe6,'hatch',1),parkedCar(150,-2.6,0x4f9fb0,'pickup',1)];
 [[-70,-62,26],[-30,-70,34],[20,-66,28],[62,-60,30],[95,-40,24],[-100,-36,26],[-60,66,28],[10,72,32],[70,64,26],[105,30,24],[-105,34,26]].forEach(function(hl){if(hl[1]<0)return; // open sea to the north; low rises elsewhere, this coast is flat
   var m=M(new THREE.ConeGeometry(hl[2]*1.3,hl[2]*0.2,12),smat(dark?0x29412f:0x6fb262),hl[0],hl[2]*0.1-0.5,hl[1],null,true);m.rotation.y=hl[0]});
 
@@ -2170,7 +2173,7 @@ function makePerson(SHIRT,PANTS,HAIR,SKIN,long,opt){opt=opt||{};var fem=opt.fem!
   g.scale.setScalar((fem?0.95:1)*(opt.k||1));scene.add(g);
   var o={g:g,B:B,seed:PEOPLE.length*2.1+0.7,hipY:G.bind.hips[1],amt:0};PEOPLE.push(o);posePerson(o,0,0,0,0);return o}
 // ph: where the figure is in its stride; go: 1 while walking, 0 standing (eased); t: the clock, for breathing and looking about
-function groundY(x,z){var a=Math.abs(z);return a<3.42?0.1:a<5.95?0.2:(z>SHORE&&z<SHORE+2.8)?0.12:z<SHORE?0.03:0.06}
+function groundY(x,z){var a=Math.abs(z);return a<4.12?0.1:a<5.95?0.2:(z>SHORE&&z<SHORE+2.8)?0.12:z<SHORE?0.03:0.06}
 function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)*7);var a=o.amt,idle=1-a,s=Math.sin(ph),br=Math.sin(t*1.5+o.seed),sway=Math.sin(t*0.45+o.seed);
   [['L',ph,-1],['R',ph+Math.PI,1]].forEach(function(q){var p=q[1],sn=Math.sin(p),kf=Math.max(0,Math.cos(p+0.35)),th=-(0.44*sn+0.05)*a,kn=(0.08+0.95*kf*kf)*a,ap=p+Math.PI,as=Math.sin(ap);
     B['thigh'+q[0]].rotation.x=th+0.02*idle*sway*q[2];B['shin'+q[0]].rotation.x=kn;B['foot'+q[0]].rotation.x=-(th+kn)*0.7+0.18*Math.max(0,-sn)*a;
@@ -2262,9 +2265,9 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
 
 // ---------- townspeople and a car that drives through and yields to you ----------
 // [from x, to x, z, shirt, trousers, hair, skin, long hair, {fem, shorts, hair style, shoe, k: height}]
-[[-40,30,4.85,0xc94f3a,0x3a3f4a,0x2b2018,0xd9a877,0,{hair:4}],[35,-20,-4.85,0xf2c94c,0xe9e2d0,0x1c1410,0x8d5a3c,1,{shorts:1,hair:2,shoe:0xf4f1ea}],
- [-5,45,4.85,0x7a5fa8,0x2b3a55,0xb08a5a,0xf0c9a0,1,{hair:3}],[-45,5,-4.85,0x4f7cac,0xc9b79a,0x8a8f96,0xe6b894,0,{shorts:1,k:1.03}],
- [20,-50,5.2,0xf7a8b8,0x3a4a5a,0x3a2416,0xc68f6a,1,{hair:1,k:0.97}],[-30,50,-5.2,0xf4f1ea,0x2f5f6a,0x1c1410,0x6f4a34,0,{hair:4,shorts:1,k:1.02}],
+[[-40,30,5.0,0xc94f3a,0x3a3f4a,0x2b2018,0xd9a877,0,{hair:4}],[35,-20,-5.0,0xf2c94c,0xe9e2d0,0x1c1410,0x8d5a3c,1,{shorts:1,hair:2,shoe:0xf4f1ea}],
+ [-5,45,5.0,0x7a5fa8,0x2b3a55,0xb08a5a,0xf0c9a0,1,{hair:3}],[-45,5,-5.0,0x4f7cac,0xc9b79a,0x8a8f96,0xe6b894,0,{shorts:1,k:1.03}],
+ [20,-50,5.35,0xf7a8b8,0x3a4a5a,0x3a2416,0xc68f6a,1,{hair:1,k:0.97}],[-30,50,-5.35,0xf4f1ea,0x2f5f6a,0x1c1410,0x6f4a34,0,{hair:4,shorts:1,k:1.02}],
  [50,10,-30,0x9fe0cf,0xf2d9b8,0xd9b25a,0xf0c9a0,1,{hair:2,shorts:1,shoe:0xe8642a}],[-52,-8,-29.6,0xe8642a,0x2b3a55,0x4a2f20,0xa9764f,0,{shorts:1,k:0.98}]].forEach(function(n,i){
   var P=makePerson(n[3],n[4],n[5],n[6],n[7],n[8]),x=n[0],dir=n[1]>n[0]?1:-1,a=Math.min(n[0],n[1]),b=Math.max(n[0],n[1]),wt=0,ph=i*1.7,sp=1.25+(i%3)*0.12,face=0;
   P.g.position.set(x,0,n[2]);
@@ -2284,7 +2287,7 @@ if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){
   setTimeout(function(){DRVS.forEach(function(g,i){g.userData.driver=DRIVERS[i];driver(g)})},1200)})},400);
 (function(){var C=DRVS.map(function(g,i){return {g:g,x:g.position.x,wait:i?0:4,r:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
-    var ahead=c.x-st.x,stop=(Math.abs(st.z+1.75)<2.6&&ahead>0&&ahead<8)||!!c.g.userData.hold;
+    var ahead=c.x-st.x,stop=(Math.abs(st.z+2.6)<2.4&&ahead>0&&ahead<8)||!!c.g.userData.hold;
     if(stop){c.held=(c.held||0)+dt;if(c.held>(c.honk||0.5)){c.honk=c.held+2.6+Math.random()*2;honk(c.r>0.37?300:c.r<0.33?430:370)}}else{c.held=0;c.honk=0}
     C.forEach(function(o){var d=c.x-o.x;if(o!==c&&d>0&&d<11)stop=true});
     // cars ease to a stop and pull away again; the nose dips under braking and the brake lights come on
@@ -2302,7 +2305,7 @@ function cap(o){var c=new THREE.Group(),m=smat(0x1b2338),a=new THREE.Mesh(new TH
   a.position.y=0.05;b.position.y=0.005;v.position.set(0,0,0.075);v.scale.z=0.8;bd.position.set(0,0.045,0.112);bd.scale.z=0.4;[a,b,v,bd].forEach(function(x){x.castShadow=true;c.add(x)});c.position.set(0,o.model?0.105:0.1,o.model?0.012:0);o.B.head.add(c)}
 function whistle(){if(!soundOn||!AC)return;tone(2350,2550,0.16,0.05,'square');setTimeout(function(){if(soundOn&&AC)tone(2350,2600,0.3,0.05,'square')},230)}
 function mkOfficer(){if(!OFF){OFF=makePerson(0x26365f,0x1b2338,0x2b2018,0xc68f6a,0,{hair:4,shoe:0x15161a,k:1.03});OFF.g.visible=false;cap(OFF);dressPerson(OFF,'m1','officer',1.03).then(function(){if(OFF.model)cap(OFF)})}}
-function officer(G){mkOfficer();G.ox=st.x+(st.x>40?-11:11);G.oz=st.z>0?4.85:-4.85;G.oph=0;OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);OFF.g.visible=true;whistle()}   // placed before he shows, and built while you walk to the car, so he never pops in
+function officer(G){mkOfficer();G.ox=st.x+(st.x>40?-11:11);G.oz=st.z>0?5.2:-5.2;G.oph=0;OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);OFF.g.visible=true;whistle()}   // placed before he shows, and built while you walk to the car, so he never pops in
 function thunk(){if(soundOn&&AC)tone(150,60,0.13,0.09,'sine')}
 // where the driver sits, in town coordinates, and how far to sink so only head and shoulders show through the glass
 function seatOf(g){var C=CAB[g.userData.model]||{roof:1.3,head:0.3},v=new THREE.Vector3(-0.38,0,C.head).applyMatrix4(g.matrixWorld);return {x:v.x,z:v.z,dy:-(1.74*(PL.k||1)+0.06-(C.roof-0.2)),th:g.rotation.y+Math.PI}}
@@ -2385,7 +2388,7 @@ var WETS=[];
   g.globalCompositeOperation='destination-in';var e=g.createLinearGradient(0,0,64,0);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(0.3,'#000');e.addColorStop(0.7,'#000');e.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=e;g.fillRect(0,0,64,128);
   var tx=new THREE.CanvasTexture(c);
   function streak(x,w,col,o){var m=new THREE.MeshBasicMaterial({map:tx,color:col,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});m.userData.o=o;WETS.push(m);
-    var q=new THREE.Mesh(new THREE.PlaneGeometry(w,6.7),m);q.rotation.x=-Math.PI/2;q.position.set(x,0.107,0);q.renderOrder=1;scene.add(q)}
+    var q=new THREE.Mesh(new THREE.PlaneGeometry(w,8.1),m);q.rotation.x=-Math.PI/2;q.position.set(x,0.107,0);q.renderOrder=1;scene.add(q)}
   places.forEach(function(p){if(!p.h)return;streak(p.x,p.w*0.9,0xffc98a,0.2);var d=DECO[p.id];if(d&&d.neonA){streak(p.x-p.w*0.2,p.w*0.5,d.neonA,0.42);if(d.neonB)streak(p.x+p.w*0.22,p.w*0.4,d.neonB,0.34)}});
   [-50,-34,-11,2,22,33,50].forEach(function(x){streak(x,2.6,0xffe2a0,0.5)});
   places.forEach(function(p){if(!p.model)return;var q=new THREE.Mesh(new THREE.PlaneGeometry(p.w/0.72,p.d/0.72),CONTACT);q.rotation.x=-Math.PI/2;q.position.set(p.x,0.082,p.z);q.renderOrder=1;scene.add(q)})})();
@@ -2531,8 +2534,8 @@ function drawMini(){
   mg.clearRect(0,0,MS,MS);mg.save();mg.beginPath();mg.arc(MS/2,MS/2,MS/2,0,7);mg.clip();
   mg.fillStyle=dark?'#24342a':'#41583f';mg.fillRect(0,0,MS,MS);
   mapRect(0,-38,400,14);mg.fillStyle=dark?'#6f6a58':'#d9c9a3';mg.fill();mapRect(0,-145,400,200);mg.fillStyle=dark?'#1f4f5c':'#3f9aa6';mg.fill(); // beach and sea
-  mapRect(0,0,400,11);mg.fillStyle=dark?'#565d66':'#8f9389';mg.fill();          // sidewalks
-  mapRect(0,0,400,7);mg.fillStyle=dark?'#2c3138':'#3a3f45';mg.fill();           // street
+  mapRect(0,0,400,11.9);mg.fillStyle=dark?'#565d66':'#8f9389';mg.fill();          // sidewalks
+  mapRect(0,0,400,8.4);mg.fillStyle=dark?'#2c3138':'#3a3f45';mg.fill();           // street
   places.forEach(function(p){if(!p.w||!p.d)return;mapRect(p.x,p.z,p.w,p.d);mg.fillStyle=p===near?'#e9e2d0':(dark?'#6c7178':'#a9aaa2');mg.fill()});
   places.forEach(function(p){var q=toMap(p.x,p.z);mg.beginPath();mg.arc(q.x,q.z,p.fun?8:12,0,7);mg.fillStyle=p.fun?'#9aa3ab':'#d2562f';mg.fill();
     mg.lineWidth=3;mg.strokeStyle='#fff';mg.stroke()});
@@ -2559,9 +2562,9 @@ function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+
 function setNear(p){
   near=p;setHover(null);hideItem();if(p)showTitle(p);else titleFor=null;
   applyCut();
-  if(p){fillCard(p);classic.href=p.classic;classic.title='Classic view of '+p.name;classic.textContent=p.classic!==SITE?'Classic: '+p.name:'Classic';
+  if(p){fillCard(p);classic.href=p.classic;classic.title='Leave the town for the '+p.name+' page';classic.textContent='Exit town';
     hintEl.textContent=p.itemWord?(TOUCH?('Tap a '+p.itemWord+' to see its title, or pick one from the list.'):('Hover a '+p.itemWord+' to see its title. Click one to open it.')):HINT}
-  else{card.style.display='none';classic.href=SITE;classic.title='Classic view of the site';classic.textContent='Classic';hintEl.textContent=HINT}
+  else{card.style.display='none';classic.href=SITE;classic.title='Leave the town for the main site';classic.textContent='Exit town';hintEl.textContent=HINT}
 }
 var v3=new THREE.Vector3();
 function placeCard(){
