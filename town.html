@@ -1712,7 +1712,7 @@ buildPalms();
 (function mergeStatic(){
   scene.updateMatrixWorld(true);
   var PLAINM={leaf:(function(m){m.onBeforeCompile=leafCompile;return m})(new THREE.MeshLambertMaterial({vertexColors:true,map:LEAFT})),flat:new THREE.MeshLambertMaterial({vertexColors:true}),smooth:new THREE.MeshLambertMaterial({vertexColors:true}),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
-  var CONT=new Set([scene]),SKIP=new Set(DRVS.concat(DEER,POLES)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
+  var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
   SIGNPIV.forEach(function(c){CONT.add(c)});
   places.forEach(function(p){['roofG','cut','cutN'].forEach(function(k){if(p[k])CONT.add(p[k])})});
   var list=[];scene.traverse(function(o){list.push(o)});
@@ -2482,7 +2482,7 @@ function frame(now){
   placeCard();drawMini();
   requestAnimationFrame(frame);
 }
-var POSET=null,FREECAM=null;window.__town={cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
+var POSET=null,FREECAM=null;window.__town={places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 if(Math.abs(st.x+24)<2&&st.z>3&&st.z<7){setView(-1);camAng=camAngT}
 requestAnimationFrame(frame);
