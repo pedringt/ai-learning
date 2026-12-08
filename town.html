@@ -503,7 +503,7 @@ function booksRead(){return Object.keys(prog.urls).filter(function(u){return (UR
 function stopsDone(){return MSTOPS.filter(function(p){return prog.stops[p.id]}).length}
 var mBtn=$('missionsBtn'),toastEl=$('toast'),toastQ=[],toastBusy=false;
 function toast(kind,text){toastQ.push([kind,text]);if(!toastBusy)nextToast()}
-function nextToast(){var t=toastQ.shift();if(!t){toastBusy=false;return}toastBusy=true;toastEl.textContent='';toastEl.appendChild(el('small',t[0]));toastEl.appendChild(el('strong',t[1]));
+function nextToast(){var t=toastQ.shift();if(!t){toastBusy=false;return}toastBusy=true;toastEl.textContent='';if(t[0])toastEl.appendChild(el('small',t[0]));toastEl.appendChild(el('strong',t[1]));
   toastEl.classList.add('on');setTimeout(function(){toastEl.classList.remove('on');setTimeout(nextToast,400)},2800)}
 var sayEl=$('say'),sayT=0,sayH=0;
 function say(who,text){clearInterval(sayT);clearTimeout(sayH);var p=sayEl.querySelector('p'),i=0,still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2401,14 +2401,14 @@ critters.push(function(t,dt){var G=GAG;if(!G)return;G.t+=dt;var cx=G.g.position.
   G.g.rotation.z=0;
   if(G.ph===1){var wk=Math.max(0.25,(Math.abs(G.door.x-G.from.x)+Math.abs(G.door.z-G.from.z))/3.2),ti=G.t-wk-0.4;sit(ti<0?Math.min(1,G.t/wk):1+ti/1.1);if(G.t>wk)door(Math.min(1,(G.t-wk)/0.4,(1.5-ti)/0.35));   // round to the door, then in: the car dips to that side
     if(ti>0){if(!G.th1){G.th1=1;thunk()}G.g.rotation.z=Math.sin(Math.min(1,ti/1.1)*Math.PI)*0.025*G.side}
-    if(ti>1.5){door(0);G.ph=2;G.t=0;thunk();toast('Not your car','You got in anyway')}return}
+    if(ti>1.5){door(0);G.ph=2;G.t=0;thunk();toast('',"This isn't your car.")}return}
   if(G.ph===2){sit(2);if(G.t>1.7){G.ph=3;G.t=0;officer(G)}return}                                   // sitting in it
   if(G.ph===3){sit(2);var dx=st.x-G.ox,dz=st.z-G.oz,l=Math.hypot(dx,dz)||1,go=l>1.3;                   // the officer walks to the door
     if(go){var sp=(reduce?40:3.6)*dt;G.ox+=dx/l*sp;G.oz+=dz/l*sp;G.oph+=dt*8}
     OFF.g.rotation.y=go?Math.atan2(dx,dz):Math.atan2(S.x-G.ox,S.z-G.oz);cop(go);if(!go){G.ph=4;G.t=0}return}
   if(G.ph===4){sit(2);cop(0);door(G.t/0.8);if(G.t>1.0){G.ph=5;G.t=0;thunk()}return}                                // a look through the window
   if(G.ph===5){sit(2-G.t/1.2);cop(0);door(1);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
-    if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);say('Officer','Out you get. Back to Town Hall.')}return}
+    if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);say('Officer',"Nice try. I'm taking you back to Town Hall.")}return}
   if(G.ph===6){G['in']=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
   if(G.ph===7){cop(0);
     if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;doorOff();G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className=''}return}
