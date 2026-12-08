@@ -138,6 +138,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* what just happened: outlined lettering low in the middle, no box */
 #toast{left:50%;right:auto;bottom:34px;transform:translate(-50%,10px);max-width:min(640px,calc(100% - 380px));text-align:center;padding:0}
 #toast.on{transform:translate(-50%,0)}
+#going{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9;pointer-events:none;opacity:0;transition:opacity .35s;color:#fff;font-weight:900;font-size:18px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;-webkit-text-stroke:3.5px rgba(8,12,18,.82);paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+#going.on{opacity:1}
+@media (max-width:760px){#going{bottom:196px;font-size:14px}}
 #toast small{color:#ffb38f;font-size:12px;letter-spacing:.2em;-webkit-text-stroke:3px rgba(8,12,18,.82)}
 #toast strong{font-size:22px;letter-spacing:.03em;line-height:1.15}
 #placeTitle b{-webkit-text-stroke:5px rgba(8,12,18,.7);paint-order:stroke fill;font-weight:900;font-style:italic;text-transform:uppercase}
@@ -147,6 +150,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <canvas id="mini" width="312" height="312" aria-hidden="true" title="Map: click a dot to walk there"></canvas>
 <button id="missionsBtn" class="chip" type="button" aria-label="Missions">Missions <b>0/9</b></button>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="going" role="status" aria-live="polite"><strong></strong></div>
 <div id="placeTitle" aria-hidden="true"><small></small><b></b><i></i></div>
 <div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn and tilt, scroll to zoom. Arrow keys and WASD work too.</div>
 
@@ -336,8 +340,8 @@ var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCa
 if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn and tilt, pinch to zoom.';
 $('more').addEventListener('click',function(){var o=$('tools').classList.toggle('open');this.setAttribute('aria-expanded',o)});
 // prompts show for a few seconds whenever their wording changes, then leave
-var hintT=0,hintWas='',hintN=0;function hintShow(){if(introOpen())return;var k=hintEl.style.display==='none'?'':hintEl.textContent;if(k===hintWas)return;hintWas=k;
-  if(!k||(k===HINT&&++hintN>2)){hintEl.classList.remove('on');return}   // the general how-to-move prompt shows twice at most
+var hintT=0,hintWas='',hintN=0;function hintShow(){if(introOpen())return;var isH=hintEl.textContent===HINT,k=hintEl.textContent+(isH&&near?'@':'');if(k===hintWas)return;hintWas=k;
+  if(!k||(isH&&++hintN>2)){hintEl.classList.remove('on');return}   // the how-to-move prompt shows when the welcome closes and once more in the open (Paige, Dec 8)
   hintEl.classList.add('on');clearTimeout(hintT);hintT=setTimeout(function(){hintEl.classList.remove('on')},9000)}
 setInterval(hintShow,400);
 var TOWN3D=false,HINT=hintEl.textContent,sheetOpen=false,lastFocus=null,walkToPlace=function(){};
@@ -403,7 +407,9 @@ setTimeout(function(){if(introOpen())$('go').focus()},0);
 function fillCard(p){
   card.textContent='';
   card.appendChild(el('div',p.kind,'kind'));card.appendChild(el('h2',p.name));card.appendChild(el('p',p.blurb));
-  if(p.actions.length){var d=el('div',null,'acts');p.actions.forEach(function(a,i){if(a[1]==='#skills'){var b=el('button',a[0],'pill alt');b.type='button';b.addEventListener('click',openSkills);d.appendChild(b)}else d.appendChild(link(arrow(a[0],a[1]),a[1],i?'pill alt':'pill'))});card.appendChild(d)}
+  if(p.actions.length){var d=el('div',null,'acts'),lead=p.id==='hall'&&TOWN3D;
+    if(lead){var sw=el('button','See my work','pill');sw.type='button';sw.addEventListener('click',function(){walkToPlace(places.filter(function(q){return q.id==='cases'})[0])});d.appendChild(sw)}   // every visitor starts here (Paige, Dec 8)
+    p.actions.forEach(function(a,i){if(lead)i=1;if(a[1]==='#skills'){var b=el('button',a[0],'pill alt');b.type='button';b.addEventListener('click',openSkills);d.appendChild(b)}else d.appendChild(link(arrow(a[0],a[1]),a[1],i?'pill alt':'pill'))});card.appendChild(d)}
   if(p.note){var nt=el('div',null,'note');nt.appendChild(link(p.note,'mailto:'+p.note));card.appendChild(nt)}
   if(TOUCH&&p.items.length){ // the objects are small to tap on a phone, so list them too, grouped by their kicker
     var box=el('div',null,'items'),ul=null,grp=null;
@@ -517,7 +523,7 @@ function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorS
 drawSky(new THREE.Color(SKYTOP),new THREE.Color(SKY));
 // The camera stays at least ~24 units from the town, so a near plane of 4 (not 0.1) keeps depth precise and stops close surfaces flickering.
 var camera=new THREE.PerspectiveCamera(40,1,4,400);
-var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xa9d2d6,dark?0x1f2a24:0xa0705e,dark?0.46:0.85);scene.add(hemi);
+var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xa9d2d6,dark?0x1f2a24:0xa0705e,dark?0.56:1.02);scene.add(hemi);
 var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffa66a,dark?0.6:2.7);sun.castShadow=true;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
 var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=170;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
@@ -817,9 +823,8 @@ function shellOpen(p,kind,rise){ // hollow building: the roof and the street-sid
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){box(0.26,p.h,0.26,WHITE,p.x+c[0]*p.w/2,p.h/2,p.z+c[1]*p.d/2)});
   CUR=p.roofG;roofFor(p,end,rise);CUR=null;
 }
-function furnish(p){ // interiors: the building's links live on objects, readable from either side
-  var F=0.62,x=p.x,z=p.z;
-  function it(k,hint){return [p.actions[k][0],p.actions[k][1],p.name,hint]}
+// Furniture shared by every open room, at real sizes; F is the room's floor height.
+function kit(F){
   function legs(cx,cz,w,d,h){[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){box(0.12,h,0.12,DARKWOOD,cx+c[0]*(w/2-0.1),F+h/2,cz+c[1]*(d/2-0.1))})}
   function plant(cx,cz){box(0.6,0.5,0.6,0xb5562f,cx,F+0.25,cz);blob(0.5,0x5b8c42,cx,F+0.95,cz,null,1.1)}
   function chair(cx,cz,c,face){[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){cyl(0.03,0.022,0.3,6,DARKWOOD,cx+q[0]*0.32,F+0.15,cz+q[1]*0.3)});
@@ -829,6 +834,11 @@ function furnish(p){ // interiors: the building's links live on objects, readabl
   function lamp(cx,cy,cz,c){cyl(0.07,0.09,0.02,10,0xc9a24a,cx,cy+0.01,cz);cyl(0.012,0.012,0.3,6,0xc9a24a,cx,cy+0.16,cz);var sh=cyl(0.07,0.14,0.13,12,c,cx,cy+0.34,cz);sh.castShadow=false;ball(0.05,glow(0xfff1d0),cx,cy+0.3,cz)}
   function books(cx,cy,cz){[[0x2f4a66,0.3],[0xd2562f,0.26],[0xe0b84a,0.28]].forEach(function(b,i){box(b[1],0.045,0.2,b[0],cx+(i%2)*0.02,cy+0.025+i*0.047,cz).rotation.y=(i-1)*0.18})}
   function mug(cx,cy,cz,c){cyl(0.04,0.035,0.09,10,c,cx,cy+0.045,cz);var h=new THREE.Mesh(new THREE.TorusGeometry(0.028,0.008,5,10),smat(c));h.position.set(cx+0.045,cy+0.045,cz);(CUR||scene).add(h)}
+  return {legs:legs,plant:plant,chair:chair,lamp:lamp,books:books,mug:mug}}
+function furnish(p){ // interiors: the building's links live on objects, readable from either side
+  var F=0.62,x=p.x,z=p.z;
+  function it(k,hint){return [p.actions[k][0],p.actions[k][1],p.name,hint]}
+  var K=kit(F),legs=K.legs,plant=K.plant,chair=K.chair,lamp=K.lamp,books=K.books,mug=K.mug;
   if(p.id==='state'){ // a double-height studio at real sizes: 0.75 m desk, 0.48 m chair seat, 2.0 m rack
     var f=0.3;
     box(5,0.02,3.2,0x2f4a66,x,f+0.01,z+0.4,null,true);box(4.6,0.025,2.8,0x41648a,x,f+0.015,z+0.4,null,true);
@@ -892,7 +902,7 @@ function furnish(p){ // interiors: the building's links live on objects, readabl
 
 // Every open room also gets the things a lived-in room has: skirting boards, framed prints and wall lights on the side
 // walls, a bordered rug and hanging lamps. Prints are plain colour fields of my own (no pictures, no lettering).
-function dressRoom(p){var f=0.3,x=p.x,z=p.z,hw=p.w/2-0.33,PAL={state:[0x7ff0dc,0xff7ab8,0x2f4a66],taste:[0xff6fb5,0x5fe0ff,0xe0b84a],health:[0x2fae6a,0xe8862e,0x356148],post:[0x2f5fa8,0xd98c5f,0xf3e2b0]}[p.id]||[0x5fbfb5,0xf2a08a,0xf6e7c1],darkRoom=p.id==='taste';
+function dressRoom(p){var f=0.3,x=p.x,z=p.z,hw=p.w/2-0.33,PAL={state:[0x7ff0dc,0xff7ab8,0x2f4a66],taste:[0xff6fb5,0x5fe0ff,0xe0b84a],health:[0x2fae6a,0xe8862e,0x356148],post:[0x2f5fa8,0xd98c5f,0xf3e2b0],library:[0x2f6f73,0xc9a24a,0xf7d9bd],cases:[0x5e4f7a,0xe6c35c,0xcfc2ea]}[p.id]||[0x5fbfb5,0xf2a08a,0xf6e7c1],darkRoom=p.id==='taste';
   [-1,1].forEach(function(q){var wx=x+q*hw;
     box(0.05,0.16,p.d-1,DARKWOOD,wx,f+0.08,z);
     [-1.45,1.45].forEach(function(dz,i){var c=PAL[(i+(q>0?1:0))%3],c2=PAL[(i+(q>0?2:1))%3];
@@ -901,7 +911,9 @@ function dressRoom(p){var f=0.3,x=p.x,z=p.z,hw=p.w/2-0.33,PAL={state:[0x7ff0dc,0
     box(0.1,0.22,0.14,0x8a8f96,wx-q*0.03,f+2.35,z);ball(0.11,glow(darkRoom?0xffb0d8:0xfff1d0),wx-q*0.12,f+2.5,z)});
   if(p.id==='health'||p.id==='post'){var rz=z+(p.id==='post'?-1.9:0.35),rc=PAL[0];
     box(3.4,0.016,1.9,rc,x,f+0.008,rz,null,true);box(3.1,0.02,1.6,0xf3ead6,x,f+0.012,rz,null,true);box(2.6,0.024,1.1,PAL[1],x,f+0.014,rz,null,true);box(2.3,0.028,0.8,0xf3ead6,x,f+0.016,rz,null,true);
-    [-2.2,2.2].forEach(function(q){cyl(0.006,0.006,p.h-f-2.9,4,0x22262b,x+q,(p.h+f+2.9)/2,z+0.4);var sh=cyl(0.12,0.34,0.3,14,PAL[2],x+q,f+2.85,z+0.4);sh.castShadow=false;ball(0.13,glow(0xfff1d0),x+q,f+2.7,z+0.4)})}
+  }
+  var pend={health:[2.2,0.4],post:[2.2,0.4],library:[4.6,-1.15],cases:[2.5,1.15]}[p.id];
+  if(pend)[-pend[0],pend[0]].forEach(function(q){cyl(0.006,0.006,p.h-f-2.9,4,0x22262b,x+q,(p.h+f+2.9)/2,z+pend[1]);var sh=cyl(0.12,0.34,0.3,14,PAL[2],x+q,f+2.85,z+pend[1]);sh.castShadow=false;ball(0.13,glow(0xfff1d0),x+q,f+2.7,z+pend[1])})
 }
 
 // ---------- business signs: every place gets its own shape, lettering and mounting ----------
@@ -1059,35 +1071,53 @@ function decoModel(p){var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.
 // Interiors and a few props were drawn for the old oversized figures. Until each is redrawn, they are built as before
 // inside a group that shrinks them to real sizes about a floor point.
 function shrink(x,z,k,fn,F0,F1){var g=new THREE.Group();g.scale.setScalar(k);g.position.set(x*(1-k),(F1||0)-(F0||0)*k,z*(1-k));scene.add(g);var sv=CUR;CUR=g;fn();CUR=sv;return g}
-function libraryInside(p){
-      box(8,0.04,3.4,0x9a4a3a,p.x-1,0.44,p.z+3,null,true);box(7.2,0.05,2.6,0xd9b98a,p.x-1,0.45,p.z+3,null,true);
-      var plain=[0xd2562f,0x4f7cac,0x5fa37a,0xc96f8e,0x7a5fa8];
-      [0,-3].forEach(function(oz,r){
-        tag(box(13,2.4,0.9,DARKWOOD,p.x,1.6,p.z+oz),p);box(13.3,0.14,1.1,WOOD,p.x,2.82,p.z+oz);
-        for(var bk=0;bk<11;bk++){var n=r*11+bk,it=p.items[n];if(!it)continue;var gd=it[2]===G;
-          tag(box(0.85,gd?1.3:0.9,1.05,gd?0xe0b84a:plain[(bk+r)%5],p.x-5.5+bk*1.1,gd?3.5:3.3,p.z+oz),p,it)}
-      });
-      box(5,0.2,1.8,WOOD,p.x-3,1.5,p.z+3);box(0.3,1.1,0.3,DARKWOOD,p.x-5,0.95,p.z+3);box(0.3,1.1,0.3,DARKWOOD,p.x-1,0.95,p.z+3);
-      box(1,0.5,1,0x4f7cac,p.x-4,0.75,p.z+4.3);box(1,0.5,1,0x4f7cac,p.x-2,0.75,p.z+4.3);box(0.7,0.1,1,0xfffdf8,p.x-3.4,1.66,p.z+3);
-      pot(p.x+6.6,p.z+3.2);cyl(0.5,0.5,0.1,12,0x4f7cac,p.x+3.5,2.05,p.z+3.4);ball(0.55,0x5fa3c9,p.x+3.5,2.7,p.z+3.4);cyl(0.1,0.3,1.6,8,DARKWOOD,p.x+3.5,1.2,p.z+3.4);
+function libraryInside(p){ // one long case, so every book shows from either side (Paige, Dec 8); a reading table, a desk and two armchairs
+      var F=0.42,K=kit(F),x=p.x,z=p.z,plain=[0xd2562f,0x4f7cac,0x5fa37a,0xc96f8e,0x7a5fa8],n=p.items.length,pit=Math.min(1.1,21.5/n),W=n*pit+0.5,cz=z+3.4;
+      tag(box(W,1.6,0.9,DARKWOOD,x,F+0.8,cz),p);box(W+0.3,0.14,1.1,WOOD,x,F+1.65,cz);
+      [1,-1].forEach(function(f){for(var r=0;r<2;r++){box(W-0.3,0.05,0.02,WOOD,x,F+0.3+r*0.72,cz+f*0.46,null,true);for(var b=0;b<Math.floor(W/1.5);b++)box(1.1,0.5,0.02,plain[(b+r*2)%5],x-W/2+0.9+b*1.5,F+0.6+r*0.72,cz+f*0.455,null,true)}});
+      p.items.forEach(function(it,bk){var gd=it[2]===G;tag(box(pit-0.14,gd?1.3:0.9,1.05,gd?0xe0b84a:plain[bk%5],x-(n-1)*pit/2+bk*pit,F+1.72+(gd?0.65:0.45),cz),p,it)});
+      // reading table on a rug
+      var tz=z-1.7;box(8,0.02,3.6,0x2f6f73,x-2.5,F+0.01,tz,null,true);box(7.4,0.025,3,0xd9b98a,x-2.5,F+0.015,tz,null,true);
+      box(4.6,0.09,1.5,WOOD,x-2.5,F+1.06,tz);K.legs(x-2.5,tz,4.6,1.5,1.02);
+      [-1.4,0,1.4].forEach(function(q,i){K.chair(x-2.5+q,tz-1.25,i%2?0x2f6f73:0xc9a24a,-1);K.chair(x-2.5+q,tz+1.25,i%2?0xc9a24a:0x2f6f73,1)});
+      K.lamp(x-2.5,F+1.105,tz,0x2f6f73);K.books(x-3.7,F+1.105,tz+0.2);K.mug(x-1.5,F+1.105,tz-0.3,0xf6f1e4);box(0.62,0.03,0.44,0xfffdf8,x-1.1,F+1.12,tz+0.25).rotation.y=0.2;
+      // the librarian's desk, a globe, and two armchairs with a side table
+      var dx=x+6.2,dz=z-5.4;box(3,1.3,0.9,WOOD,dx,F+0.65,dz);box(3.2,0.08,1.1,DARKWOOD,dx,F+1.34,dz);K.lamp(dx+1.1,F+1.38,dz,0xc9a24a);K.books(dx-0.9,F+1.38,dz+0.1);K.chair(dx-2.6,dz,0x2f6f73,1);
+      cyl(0.32,0.4,0.08,12,DARKWOOD,x+10.6,F+0.04,z-4);cyl(0.05,0.07,1.3,8,DARKWOOD,x+10.6,F+0.7,z-4);ball(0.5,0x5fa3c9,x+10.6,F+1.75,z-4);var rg=new THREE.Mesh(new THREE.TorusGeometry(0.56,0.025,5,20),smat(0xc9a24a));rg.position.set(x+10.6,F+1.75,z-4);rg.rotation.x=1.2;(CUR||scene).add(rg);
+      K.chair(x-9.6,z-2.2,0x9a4a3a,1);K.chair(x-9.6,z-5,0x9a4a3a,-1);cyl(0.42,0.42,0.05,14,WOOD,x-9.6,F+0.72,z-3.6);cyl(0.05,0.2,0.7,8,DARKWOOD,x-9.6,F+0.35,z-3.6);K.books(x-9.6,F+0.745,z-3.6);
+      // on the door side of the case: a book trolley and a step stool
+      box(1.4,0.06,0.6,0x8a8f96,x+7,F+0.95,z+5.7);box(1.4,0.06,0.6,0x8a8f96,x+7,F+0.4,z+5.7);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){cyl(0.025,0.025,1.1,6,0x8a8f96,x+7+q[0]*0.65,F+0.6,z+5.7+q[1]*0.25)});
+      [0,1,2,3,4].forEach(function(b){box(0.16,0.42,0.34,plain[b],x+6.55+b*0.2,F+1.19,z+5.7)});box(0.7,0.3,0.5,WOOD,x-6,F+0.15,z+5.6);box(0.5,0.3,0.4,WOOD,x-6,F+0.45,z+5.6);
+      K.plant(x+11.6,z-5.6);K.plant(x-11.6,z+5.6);
 }
-function casesInside(p){
-      box(7,0.04,3,0x5e4f7a,p.x,0.44,p.z+1.6,null,true);
-      var bc=[0xd2562f,0x4f7cac,0x5fa37a,0xe0b84a];
-      var pz0=p.z-1.6;box(11,3.4,0.24,0xe9dfc8,p.x,2.7,pz0);box(11.2,0.2,0.5,WOOD,p.x,0.9,pz0);[-5,5].forEach(function(q){box(0.3,0.8,0.8,DARKWOOD,p.x+q,0.7,pz0)});
-      p.items.forEach(function(it,k){var bx=p.x-4.05+k*2.7;[1,-1].forEach(function(f){
+function casesInside(p){ // the pinboard wall with the four case files, a working desk in front, a meeting table behind
+      var F=0.42,K=kit(F),x=p.x,z=p.z,bc=[0xd2562f,0x4f7cac,0x5fa37a,0xe0b84a];
+      box(7.4,0.02,3.4,0x5e4f7a,x,F+0.01,z+1.9,null,true);box(6.8,0.025,2.8,0xcfc2ea,x,F+0.015,z+1.9,null,true);
+      var pz0=z-1.6;box(11,3.4,0.24,0xe9dfc8,x,2.7,pz0);box(11.2,0.2,0.5,WOOD,x,0.9,pz0);[-5,5].forEach(function(q){box(0.3,0.8,0.8,DARKWOOD,x+q,0.7,pz0)});
+      p.items.forEach(function(it,k){var bx=x-4.05+k*2.7;[1,-1].forEach(function(f){
         tag(box(2.3,2.6,0.1,bc[k],bx,2.75,pz0+f*0.17),p,it);box(1.8,1.7,0.04,0xfffdf8,bx,2.6,pz0+f*0.24,null,true);
         for(var ln=0;ln<3;ln++)box(1.3-ln*0.25,0.1,0.02,0x9aa3ab,bx-f*0.1,3.1-ln*0.4,pz0+f*0.27,null,true);ball(0.1,0x22262b,bx,3.85,pz0+f*0.25)})});
-      box(4,0.2,1.6,WOOD,p.x,1.5,p.z+1.4);box(0.3,1.1,0.3,DARKWOOD,p.x-1.7,0.95,p.z+1.4);box(0.3,1.1,0.3,DARKWOOD,p.x+1.7,0.95,p.z+1.4);
-      box(0.9,0.6,0.08,0x22262b,p.x+0.8,2,p.z+1.2);box(0.3,0.25,0.2,0x22262b,p.x+0.8,1.7,p.z+1.2);box(0.9,0.6,0.9,0x5e4f7a,p.x,0.75,p.z+2.8);
-      box(1.2,2.4,0.8,0x7d8791,p.x+4.8,1.6,p.z+1.5);box(1.2,2.4,0.8,0x7d8791,p.x-4.8,1.6,p.z+1.5);pot(p.x+4.7,p.z+3.2);
+      // desk: monitor, lamp, mug, a stack of files; a chair behind it and two for visitors
+      var dz=z+1.7;box(3.4,0.09,1.4,WOOD,x,F+1.06,dz);K.legs(x,dz,3.4,1.4,1.02);box(0.9,0.9,1.2,0x7d8791,x+1.15,F+0.5,dz);
+      box(0.4,0.03,0.26,0x22262b,x-0.3,F+1.12,dz-0.3);box(0.07,0.34,0.06,0x22262b,x-0.3,F+1.28,dz-0.32);box(1.2,0.72,0.06,0x22262b,x-0.3,F+1.75,dz-0.32);
+      [1,-1].forEach(function(f){box(1.1,0.62,0.02,glow(0xb9c8ff),x-0.3,F+1.75,dz-0.32+f*0.035,null,true)});box(0.6,0.03,0.2,0x3a4048,x-0.3,F+1.12,dz+0.2);
+      K.lamp(x-1.35,F+1.105,dz-0.3,0x5e4f7a);K.mug(x+0.6,F+1.105,dz+0.3,0xf6f1e4);[0,1,2].forEach(function(i){box(0.5,0.06,0.36,bc[i],x+1.2,F+1.14+i*0.065,dz-0.1).rotation.y=(i-1)*0.12});
+      K.chair(x-0.3,dz+1.25,0x5e4f7a,1);K.chair(x-1.1,dz-1.25,0xe6c35c,-1);K.chair(x+0.6,dz-1.25,0xe6c35c,-1);
+      // filing cabinets with drawers, a coat stand, plants
+      [-1,1].forEach(function(q){var cx=x+q*7.3,cz=z+2.4;box(1,2.3,0.9,0x7d8791,cx,F+1.15,cz);[1,-1].forEach(function(f){for(var d=0;d<4;d++){box(0.86,0.5,0.02,0x8d97a1,cx,F+0.33+d*0.55,cz+f*0.46,null,true);box(0.3,0.05,0.03,0x3a4048,cx,F+0.42+d*0.55,cz+f*0.48,null,true)}});K.books(cx,F+2.3,cz)});
+      cyl(0.3,0.36,0.06,10,DARKWOOD,x+7.4,F+0.03,z+4.6);cyl(0.035,0.045,2.6,6,DARKWOOD,x+7.4,F+1.3,z+4.6);[0,1,2,3].forEach(function(i){var a=i*1.57,h=cyl(0.02,0.02,0.4,5,DARKWOOD,x+7.4+Math.cos(a)*0.14,F+2.45,z+4.6+Math.sin(a)*0.14);h.rotation.set(Math.sin(a)*0.8,0,-Math.cos(a)*0.8)});
+      K.plant(x-7.6,z+4.8);
+      // behind the board: a round meeting table, four chairs, a whiteboard strip of sticky notes on the board's back is the case files themselves
+      var mz=z-4;cyl(1.3,1.3,0.08,20,WOOD,x-2.5,F+1.06,mz);cyl(0.1,0.5,1.02,10,DARKWOOD,x-2.5,F+0.51,mz);K.books(x-2.5,F+1.1,mz);K.mug(x-2,F+1.1,mz+0.4,0xd2562f);
+      K.chair(x-2.5,mz-1.6,0x5e4f7a,-1);K.chair(x-2.5,mz+1.4,0x5e4f7a,1);K.chair(x-4.4,mz,0xe6c35c,1);K.chair(x-0.6,mz,0xe6c35c,-1);
+      box(2.6,0.9,0.9,0x5e4f7a,x+4.6,F+0.45,mz);box(2.6,0.9,0.22,0x6e5f8a,x+4.6,F+1,mz-0.4);[-1,1].forEach(function(q){box(0.24,0.6,0.9,0x6e5f8a,x+4.6+q*1.3,F+0.95,mz)});K.plant(x+7.6,z-4.9);
 }
 function decoPlace(p,s,fz,bz){var c=DECO[p.id];p.accent=c.accent;
   lot(p,p.id==='library'?2:p.id==='cases'?5.5:s<0?7:2.5);decoModel(p);
   if(p.id==='state'){furnish(p);dressRoom(p)}
   else if(p.inside){shrink(p.x,p.z,c.k,function(){furnish(p)},c.F,0.3);dressRoom(p)}
-  else if(p.id==='library')shrink(p.x,p.z,c.k,function(){libraryInside(p)},c.F,0.3);
-  else if(p.id==='cases')shrink(p.x,p.z,c.k,function(){casesInside(p)},c.F,0.3);
+  else if(p.id==='library'){shrink(p.x,p.z,c.k,function(){libraryInside(p)},c.F,0.3);dressRoom(p)}
+  else if(p.id==='cases'){shrink(p.x,p.z,c.k,function(){casesInside(p)},c.F,0.3);dressRoom(p)}
   if(p.id==='taste'){ // rope posts by the doors and a popcorn cart
     [-1,1].forEach(function(q){cyl(0.05,0.05,1,6,0xe0b84a,p.x+q*1.7,0.5,fz+1.6);ell(0.1,0.1,0.1,0xe0b84a,p.x+q*1.7,1.05,fz+1.6);cyl(0.18,0.2,0.06,8,0xe0b84a,p.x+q*1.7,0.03,fz+1.6);box(0.06,0.06,1.2,0xa8243a,p.x+q*1.7,0.85,fz+1.0)});
     var cx=p.x+3.1,cz=fz+2.2;shrink(cx,cz,0.7,function(){box(1.1,0.8,0.7,0xc9302f,cx,0.75,cz);box(1,0.7,0.6,new THREE.MeshLambertMaterial({color:0xdff1f7,transparent:true,opacity:0.5}),cx,1.5,cz,null,true);
@@ -1198,7 +1228,11 @@ function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea gra
   if(sp==='birch')sp='coco';
   if(sp==='coco'||sp==='royal'){palm(x,z,k,sp);colliders.push({x:x,z:z,w:0.6,d:0.6});return}
   var i,c=leaf(),c2=leaf();k*=0.82; // sea grape by default; poinciana flames orange-red, the trumpet tree blooms pink
-  {if(sp==='maple'||sp==='poinciana'){c=rnd()>0.5?0xe8642a:0xd9432c;c2=0xf08a2e}if(sp==='cherry'||sp==='trumpet'){c=0xf2a6c2;c2=0xf7c4d6}
+  {if(sp==='maple'||sp==='poinciana'){c=rnd()>0.5?0xe8642a:0xd9432c;c2=0xf08a2e}if(sp==='cherry'||sp==='trumpet'){c=0xf2a6c2;c2=0xf7c4d6}if(sp==='jacaranda'){c=0x9a7fd6;c2=0xb9a4e8}if(sp==='gold'){c=0xf2c230;c2=0xf7d960}
+    if(sp==='grape'){ // sea grape: low and spreading, several leaning stems under a broad, flat crown
+      var s1=cyl(0.16*k,0.26*k,1.9*k,7,BARK,x+0.35*k,0.85*k,z);s1.rotation.z=-0.45;var s2=cyl(0.14*k,0.22*k,1.8*k,7,BARK,x-0.4*k,0.8*k,z+0.15*k);s2.rotation.z=0.5;var s3=cyl(0.12*k,0.2*k,1.6*k,6,BARK,x,0.75*k,z-0.35*k);s3.rotation.x=-0.45;
+      blob(1.7*k,c,x,2.1*k,z,null,0.55,1.15);blob(1.3*k,c2,x+1.6*k,1.85*k,z+0.3*k,null,0.55,1.1);blob(1.25*k,c2,x-1.55*k,1.9*k,z-0.2*k,null,0.55,1.1);
+      blob(1.2*k,c,x+0.2*k,1.8*k,z+1.5*k,null,0.55,1.1);blob(1.1*k,c2,x-0.2*k,1.95*k,z-1.45*k,null,0.55,1.1);colliders.push({x:x,z:z,w:0.8,d:0.8});return}
     cyl(0.3*k,0.5*k,2.3*k,8,BARK,x,1.15*k,z);
     var b1=cyl(0.13*k,0.2*k,1.6*k,6,BARK,x+0.6*k,2.5*k,z);b1.rotation.z=-0.8;var b2=cyl(0.12*k,0.18*k,1.5*k,6,BARK,x-0.55*k,2.4*k,z+0.2*k);b2.rotation.z=0.85;
     blob(1.9*k,c,x,3.9*k,z,null,0.85);blob(1.35*k,c2,x+1.4*k,3.3*k,z+0.4*k,null,0.85);blob(1.3*k,c2,x-1.35*k,3.4*k,z-0.2*k,null,0.85);
@@ -1558,7 +1592,7 @@ function stump(x,z){cyl(0.45,0.55,0.6,9,BARK,x,0.3,z);cyl(0.42,0.42,0.04,9,0xc9a
   [[0.8,0.3],[1,-0.2],[0.6,-0.6]].forEach(function(m,i){cyl(0.05,0.06,0.22,5,0xe9e6dc,x+m[0],0.11,z+m[1]);ell(0.16,0.09,0.16,i%2?0xc94f3a:0xb07a4a,x+m[0],0.25,z+m[1])})}
 logAt(-10,-35,0.4);logAt(40,34,-0.5);logAt(-52,-36,1.1);stump(22,34);stump(-30,35);stump(54,12);
 rock(-18,-35,1.6);rock(-16.8,-34.2,0.9);rock(33,-33,1.4);rock(10,36,1.3);rock(-44,33,1.5);rock(56,-25,1.2);
-tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-52,-9,1.1,'poinciana');tree(31.5,12,0.8,'coco');
+tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-47,23,1.05,'poinciana');tree(31.5,12,0.8,'coco');
 
 
 // ---------- the coast: a beach walk, sand, and the sea along the north edge of town ----------
@@ -1726,6 +1760,29 @@ var DEER=scene.children.slice(preDeer);
 function scatter(n,x0,x1,z0,z1){for(var i=0,tries=0;i<n&&tries<n*8;tries++){var x=x0+rnd()*(x1-x0),z=z0+rnd()*(z1-z0);
   if(!free(x,z,3.2))continue;tree(x,z,0.85+rnd()*0.7,rnd()>0.42?1:0);i++;if(rnd()>0.6)TUFTS.push([x+1.2,z+0.8],[x-1,z+1.1],[x+0.3,z-1.3])}}
 scatter(7,-58,58,-28.5,-24);scatter(14,-58,58,27,40);scatter(3,-58,-51,-12,-7);scatter(4,50,58,-12,-7);scatter(2,-58,-52,16,24);
+// Planting (Paige, Dec 8): the leafy, flowering trees are gathered into a garden round Fountain Park; the rest of town keeps palms and
+// sea grape, with saw palmetto and agave, the other things that grow on this kind of coast. Its own random numbers, so nothing else moves.
+(function(){var keep=seed,r=90210;function R(){r=(r*9301+49297)%233280;return r/233280}seed=4243;
+  tree(-52,-9,1.05,'coco');tree(-41.5,23.6,0.95,'jacaranda');tree(-52.6,21.6,0.9,'gold');tree(-36.4,14.4,0.8,'jacaranda');
+  bush(-48.6,19.2,0.9,1);bush(-39.4,9.4,0.8,3);bush(-49.6,12.2,0.75,0);bush(-44.5,20.4,0.8,4);
+  [[-21,-31.2,0.9],[-8,-31.6,1],[9,-31.4,0.95],[24,-31.8,0.9],[47,-31.3,1],[-36,-31.5,0.85]].forEach(function(q){tree(q[0],q[1],q[2],'grape')});
+  // saw palmetto: a low clump of pleated fans on short stalks
+  var fan=(function(){var n=11,P=[],U=[],i;function tri(a,b,c){P.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],a[0],a[1],a[2],c[0],c[1],c[2],b[0],b[1],b[2]);U.push(0,0,0,0,0,0,0,0,0,0,0,0)}
+    for(i=0;i<n;i++){var a=-2+4*i/(n-1),sa=Math.sin(a),ca=Math.cos(a),L=0.82+0.18*Math.cos(a*0.8),w=0.085,O=[0,0,0],T=[sa*L,-0.16*L,ca*L],ml=[sa*L*0.5-ca*w,0.05,ca*L*0.5+sa*w],mr=[sa*L*0.5+ca*w,0.05,ca*L*0.5-sa*w],md=[sa*L*0.5,-0.02,ca*L*0.5];
+      tri(O,ml,md);tri(O,md,mr);tri(ml,T,md);tri(md,T,mr)}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();return g})();
+  var PG=dark?[0x4f7347,0x5c7f4a,0x476a44]:[0x5f9450,0x6ea356,0x558a4c],AG=dark?0x5d8478:0x79a898,spike=new THREE.ConeGeometry(0.085,1,4);spike.translate(0,0.5,0);
+  function palmetto(x,z,k){var n=9+Math.floor(R()*3),i;for(i=0;i<n;i++){var a=i/n*6.283*1.62+R()*0.6,d=(0.1+R()*0.3)*k,h=(0.3+0.75*(i/n)+R()*0.2)*k,px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;
+      var st=cyl(0.025*k,0.035*k,h,4,0x6b7a3e,px,h/2,pz,null,true);st.rotation.set(Math.cos(a)*0.25,0,-Math.sin(a)*0.25);
+      var f=M(fan,PG[i%3],px+Math.sin(a)*h*0.25,h,pz+Math.cos(a)*h*0.25);f.rotation.order='YXZ';f.rotation.set(1.15-0.75*(i/n)+R()*0.25,a,0);f.scale.setScalar((0.6+R()*0.2)*k)}
+    colliders.push({x:x,z:z,w:0.9*k,d:0.9*k})}
+  function agave(x,z,k){for(var i=0;i<11;i++){var a=i*2.399,t=0.25+0.95*(i/11),sp=M(spike,AG,x,0.02,z);sp.rotation.order='YXZ';sp.rotation.set(t,a,0);sp.scale.set(k*(1.5-0.5*t),k*(0.75+0.25*t),k*0.6)}
+    colliders.push({x:x,z:z,w:0.8*k,d:0.8*k})}
+  function sow(n,x0,x1,z0,z1,fn,k0){for(var i=0,tr=0;i<n&&tr<n*10;tr++){var x=x0+R()*(x1-x0),z=z0+R()*(z1-z0);if(!free(x,z,1.6))continue;fn(x,z,k0*(0.85+R()*0.4));i++}}
+  sow(9,-58,58,-27.3,-23.5,palmetto,1.1);sow(11,-58,58,26.5,39,palmetto,1.15);sow(3,-58,-50,-12,-7,palmetto,1);sow(3,50,58,-12,-7,palmetto,1);
+  sow(5,-58,58,-27.3,-24,agave,0.9);sow(6,-58,58,27,38,agave,0.95);sow(2,49,58,16,24,agave,0.9);
+  [[-33.2,8.3],[-13.6,8.2],[19.6,8.4],[33.4,8.3],[-22.4,-8.4],[-11.6,-8.3],[26.4,-8.4],[43.6,-8.3]].forEach(function(q,i){if(free(q[0],q[1],1.1))(i%3?palmetto:agave)(q[0],q[1],i%3?0.85:0.75)});
+  seed=keep})();
 scatter(18,-80,80,43,58);scatter(8,-80,-62,-28,40);scatter(8,62,80,-28,40);
 bush(-20,28,1,1);bush(24,-27,1.1,3);bush(-3,-28,1,0);bush(44,-28,1.2,3);bush(-34,34,1.1,2);
 for(var gi=0;gi<420;gi++){var gx=-60+rnd()*120,gz=(rnd()>0.5?1:-1)*(22+rnd()*20);if(gz>-29&&free(gx,gz,0.5))TUFTS.push([gx,gz])}
@@ -2231,9 +2288,10 @@ var back=0,backD=10;
 function camAt(t,ca,far,out){var d=CAMR*far*(1-0.4*t),hz=Math.cos(tilt)*d*(1-0.35*t);out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1,1.4+Math.sin(tilt)*d+7*t);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
 var CAMV={x:0,y:0,z:0};
 function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}return 1}
+var wide=0,wideGo=0;   // a first-time visitor sees the street before the door (Paige, Dec 8)
 var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
-var NIGHTL={hi:0.34,si:0.3,hc:new THREE.Color(0x7f93cf),hg:new THREE.Color(0x1a2433),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
+var NIGHTL={hi:0.62,si:0.42,hc:new THREE.Color(0x8ea2dc),hg:new THREE.Color(0x2e3d56),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
 // Night: the road looks wet. Its surface turns glossy (see applyNight) and each lit front, neon sign and street lamp leaves a
 // smeared streak of its colour across the asphalt. Soft dark patches sit where buildings meet the ground, day and night.
 var WETS=[];
@@ -2268,8 +2326,8 @@ $('zin').onclick=function(){setZoom(zoomT/1.3)};$('zout').onclick=function(){set
 function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math.round(st.x*10)/10,z:Math.round(st.z*10)/10,night:night}))}catch(e){}}
 $('rot').addEventListener('click',flipView);
 $('nite').addEventListener('click',function(){night=night?0:1;this.textContent=night?'☀':'☾';this.setAttribute('aria-label',night?'Switch to day':'Switch to night');save()});
-$('go').addEventListener('click',function(){if(!reduce)sweep=1;save()});
-try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(sv&&sv.seen){$('intro').style.display='none';
+$('go').addEventListener('click',function(){save()});
+try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(!(sv&&sv.seen))wide=1;if(sv&&sv.seen){$('intro').style.display='none';
   if(typeof sv.x==='number'&&typeof sv.z==='number'&&free(sv.x,sv.z,0.3)){st.x=sv.x;st.z=sv.z;fol.x=sv.x;fol.z=sv.z}
   if(sv.night){night=1;nightK=1;applyNight();$('nite').textContent='☀';$('nite').setAttribute('aria-label','Switch to day')}}}catch(e){}
 setInterval(function(){if($('intro').style.display==='none')save()},4000);
@@ -2408,7 +2466,7 @@ mini.addEventListener('click',function(e){
   if(best)walkToPlace(best);else{var w=fromMap(px,py);walkTo(Math.max(-58,Math.min(58,w.x)),Math.max(-40,Math.min(40,w.z)))}
 });
 // The stop's name fades in at the top of the screen as you arrive, then fades out.
-var titleEl=$('placeTitle'),titleFor=null,titleTimer=0;
+var titleEl=$('placeTitle'),titleFor=null,titleTimer=0,goingEl=$('going'),goingFor='';
 function showTitle(p){if(!p||p===titleFor)return;titleFor=p;titleEl.querySelector('small').textContent=p.kind||'';titleEl.querySelector('b').textContent=p.name;
   titleEl.classList.add('on');clearTimeout(titleTimer);titleTimer=setTimeout(function(){titleEl.classList.remove('on')},2600)}
 
@@ -2416,7 +2474,7 @@ function showTitle(p){if(!p||p===titleFor)return;titleFor=p;titleEl.querySelecto
 function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d}
 function setNear(p){
   near=p;setHover(null);hideItem();if(p)showTitle(p);else titleFor=null;
-  applyCut();hintEl.style.display=p?'none':'';
+  applyCut();
   if(p){fillCard(p);classic.href=p.classic;classic.title='Classic view of '+p.name;classic.textContent=p.classic!==SITE?'Classic: '+p.name:'Classic';
     hintEl.textContent=p.itemWord?(TOUCH?('Tap a '+p.itemWord+' to see its title, or pick one from the list.'):('Hover a '+p.itemWord+' to see its title. Click one to open it.')):HINT}
   else{card.style.display='none';classic.href=SITE;classic.title='Classic view of the site';classic.textContent='Classic';hintEl.textContent=HINT}
@@ -2474,7 +2532,9 @@ function step(dt){
   soundTick(performance.now()/1000,moving);
   var best=null,bd=6.5;
   places.forEach(function(p){var d=Math.hypot(p.door[0]-st.x,p.door[1]-st.z);if(d<bd){bd=d;best=p}});
+  if(arriving&&best&&best!==arriving)best=null;   // on the way to a named stop, the stops you pass stay quiet
   if(best!==near)setNear(best);
+  var gw=arriving&&near!==arriving?arriving.name:'';if(gw!==goingFor){goingFor=gw;if(gw)goingEl.querySelector('strong').textContent='Walking to '+gw+'…';goingEl.classList.toggle('on',!!gw)}
 }
 var last=performance.now();
 // ---------- post-processing ----------
@@ -2539,7 +2599,7 @@ var POST=(function(){
     ' vec2 q=vUv-.5;c*=1.-smoothstep(.35,.95,length(q*vec2(1.,.85)))*.3;', // vignette
     '\n gl_FragColor=vec4(clamp(c,0.,1.),1.);}'].join('\n'),
     {tC:{value:main.texture},tA:{value:null},tB:{value:bA.texture},px:{value:new THREE.Vector2()},apx:{value:new THREE.Vector2()},
-     bloom:{value:.2},aoK:{value:.65},expo:{value:1.85}});
+     bloom:{value:.2},aoK:{value:.5},expo:{value:1.85}});
   var W=0,H=0;
   function pass(m,target){quad.material=m;renderer.setRenderTarget(target);renderer.render(qscene,qcam)}
   return {render:function(){
@@ -2547,7 +2607,7 @@ var POST=(function(){
     if(w!==W||h!==H){W=w;H=h;main.setSize(w,h);var qw=Math.max(2,w>>2),qh=Math.max(2,h>>2);bA.setSize(qw,qh);bB.setSize(qw,qh);var hw=Math.max(2,w>>1),hh=Math.max(2,h>>1);aoT.setSize(hw,hh);
       fin.uniforms.px.value.set(1/w,1/h);fin.uniforms.apx.value.set(1/hw,1/hh);aoM.uniforms.dp.value.set(1/hw,1/hh);bright.uniforms.px.value.set(1/w,1/h);}
     var e=camera.projectionMatrix.elements;aoM.uniforms.near.value=camera.near;aoM.uniforms.pX.value=e[0];aoM.uniforms.pY.value=e[5];
-    fin.uniforms.bloom.value=0.35+0.7*nightK+(dark?0.3:0);bright.uniforms.th.value=0.84-0.24*Math.max(nightK,dark?1:0);
+    fin.uniforms.bloom.value=0.2+0.8*nightK+(dark?0.3:0);bright.uniforms.th.value=0.92-0.3*Math.max(nightK,dark?1:0);   // less glare off pale sunlit walls by day
     renderer.setRenderTarget(main);renderer.render(scene,camera);
     aoM.uniforms.tD.value=main.depthTexture;pass(aoM,aoT);fin.uniforms.tA.value=aoT.texture;
     bright.uniforms.t.value=main.texture;pass(bright,bA);
@@ -2564,7 +2624,8 @@ function frame(now){
   var w=canvas.clientWidth,h=canvas.clientHeight,pr=renderer.getPixelRatio();
   if(canvas.width!==Math.floor(w*pr)||canvas.height!==Math.floor(h*pr)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camSnap=true}
   var kk=1-Math.exp(-5*dt);zoom+=(zoomT-zoom)*(reduce?1:kk);
-  var far=(camera.aspect<1?1.45:1)*(1+sweep*1.4)*zoom;
+  if(wide>0&&(path.length||st.v>0.5||wideGo)){wideGo=1;wide=Math.max(0,wide-dt/2.2)}
+  var far=(camera.aspect<1?1.45:1)*(1+sweep*1.4)*(1+wide*wide*(3-2*wide)*1.25)*zoom;
   // Flipped view at a door: the camera would sit inside the building, so it backs off past the garden wall and looks in through the open room.
   var bT=near&&near.cut&&(south?near.s<0:near.s>0)?1:0;back+=(bT-back)*(reduce?1:1-Math.exp(-3*dt));
   if(bT)backD=near.d;if(back>0.001){var fm=(backD+9)/(Math.max(0.3,Math.cos(tilt))*CAMR);if(fm>far)far+=(fm-far)*back}
