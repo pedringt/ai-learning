@@ -2573,7 +2573,8 @@ function frame(now){
   POLES.forEach(function(pg){var px=pg.position.x-camera.position.x,pz=pg.position.z-camera.position.z,dx=st.x-camera.position.x,dz=st.z-camera.position.z,L=dx*dx+dz*dz,t=(px*dx+pz*dz)/L;
     pg.visible=!(t>0&&t<1.02&&Math.abs(px*dz-pz*dx)/Math.sqrt(L)<1.4)});
   // the overhead wires lift out of the way while you look into a room across them
-  var wz=-5.85,wcut=!!(near&&near.cut)&&(camera.position.z-wz)*(st.z-wz)<0;WIRES.forEach(function(w){w.visible=!(wcut&&w.userData.x1>st.x-16&&w.userData.x0<st.x+16)});
+  var wz=-5.85,wcut=!!(near&&near.cut)&&(camera.position.z-wz)*(st.z-wz)<0;var wnear=Math.hypot(camera.position.z-wz,camera.position.y-7.9)<9,wx=wnear&&!wcut?camera.position.x:st.x;   // also when the camera itself sits close under or beside them
+  WIRES.forEach(function(w){w.visible=!((wcut||wnear)&&w.userData.x1>wx-18&&w.userData.x0<wx+18)});
   if(SKYDOME)SKYDOME.position.copy(camera.position);
   placeSun();
   if(POST)POST.render();else renderer.render(scene,camera);
