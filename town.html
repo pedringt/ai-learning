@@ -1249,7 +1249,7 @@ function parkedCar(x,z,c,model,lit){model=model||'sedan';var g=new THREE.Group()
     cm(CAR.tire,RUBBER,0,0,0,wg,true);cm(CAR.rim,CHROME,0,0,0,wg);
     for(var k=0;k<5;k++){var sp=cm(CAR.spoke,TRIM,0,0,0,wg);sp.scale.set(1,1,1.25);sp.rotation.x=k*Math.PI*2/5;sp.position.x=w[0]>0?0.02:-0.02}
     wheels.push(wg)});
-  g.userData.wheels=wheels;var und=new THREE.Mesh(new THREE.PlaneGeometry(2.7,6.1),CONTACT);und.rotation.x=-Math.PI/2;und.position.y=0.106;und.renderOrder=1;g.add(und);g.userData.und=und;CARS.push([g,c,model]);if(MODELS[model])useModel(g,c,model);
+  g.userData.wheels=wheels;var und=new THREE.Mesh(new THREE.PlaneGeometry(2.7,6.1),CONTACT);und.rotation.x=-Math.PI/2;und.position.y=0.106;und.renderOrder=1;g.add(und);g.userData.und=und;g.userData.model=model;CARS.push([g,c,model]);if(MODELS[model])useModel(g,c,model);
   colliders.push({x:x,z:z,w:({muscle:4.8,hatch:4.1,pickup:5.4,convert:4.6})[model]||4.4,d:2.1});if(lit){colliders.pop();var bm=new THREE.Mesh(new THREE.PlaneGeometry(5.5,11),BEAMMAT);bm.rotation.x=-Math.PI/2;bm.position.set(0,0.112,-7.6);bm.renderOrder=2;g.add(bm);g.userData.beam=bm}return g}
 // Cars modelled in Blender (assets/models/<name>.json; source in design-src/cars.blend, which is not deployed):
 // a sedan and an original late-60s-style fastback coupe. Each replaces the built-in car once its file loads;
@@ -1271,7 +1271,7 @@ function sedanMat(k,c,lit){return k==='paint'?paint(c):k==='stripe'?STRIPE:k==='
 var CGLASS=shiny(new THREE.MeshStandardMaterial({color:0x101c22,metalness:0.2,roughness:0.05,envMap:ENV,envMapIntensity:1.6,transparent:true,opacity:0.66,depthWrite:false}),1.6);
 var CABM=new THREE.MeshLambertMaterial({color:0x15171a}),SEATD=new THREE.MeshLambertMaterial({color:0x1d2025});
 var CAB={sedan:{belt:1.01,roof:1.49,z0:-0.95,z1:1.4,head:0.08,w:0.84,bench:0.98},muscle:{belt:0.95,roof:1.34,z0:-0.6,z1:1.38,head:0.3,w:0.86,bench:0.95},
-  hatch:{belt:0.95,roof:1.47,z0:-0.82,z1:1.85,head:0.2,w:0.76,bench:1.05},pickup:{belt:1.19,roof:1.82,z0:-1.02,z1:0.6,head:0.02,w:0.84}};
+  hatch:{belt:0.99,roof:1.5,z0:-0.95,z1:1.75,head:0.1,w:0.76,bench:1.0},pickup:{belt:1.2,roof:1.82,z0:-1.2,z1:0.5,head:-0.3,w:0.82}};
 var DRIVERS=[['m1','m1a'],['f3','f3a'],['m2','m2b']];
 function cabin(g,name){var C=CAB[name];if(!C)return;var k=new THREE.Group();g.add(k);g.userData.cab=C;
   box(C.w*2,0.02,C.z1-C.z0-0.1,CABM,0,C.belt+0.012,(C.z0+C.z1)/2,k,true);
@@ -1291,7 +1291,7 @@ function useModel(g,c,name){var SEDAN=MODELS[name],lit=g.userData.lit,keep=g.use
   var wheels=[];SEDAN.wheels.forEach(function(w){var wg=new THREE.Group();wg.position.set(w[0],w[1],w[2]);if(w[0]<0)wg.rotation.y=Math.PI;g.add(wg);
     var spin=new THREE.Group();wg.add(spin);Object.keys(SEDAN.wheel).forEach(function(k){var m=new THREE.Mesh(SEDAN.wheel[k],sedanMat(k,c,lit));m.castShadow=k==='tire';spin.add(m)});wheels.push(spin)});
   g.userData.wheels=wheels;g.userData.drvM=null;g.userData.drv=0;cabin(g,name)}
-['sedan','muscle'].forEach(function(name){fetch('/assets/models/'+name+'.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
+['sedan','muscle','hatch','pickup','convert'].forEach(function(name){fetch('/assets/models/'+name+'.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
   var b={},w={};Object.keys(d.body).forEach(function(k){b[k]=decodePart(d.body[k])});Object.keys(d.wheel).forEach(function(k){w[k]=decodePart(d.wheel[k])});
   MODELS[name]={body:b,wheel:w,wheels:d.wheels};CARS.forEach(function(x){if(x[2]===name)useModel(x[0],x[1],name)});renderer.shadowMap.needsUpdate=true}).catch(function(){})});
 // ---------- more cars, built in code: a hatchback, a pickup and a convertible ----------
@@ -2118,18 +2118,33 @@ function cap(o){var c=new THREE.Group(),m=smat(0x1b2338),a=new THREE.Mesh(new TH
 function whistle(){if(!soundOn||!AC)return;tone(2350,2550,0.16,0.05,'square');setTimeout(function(){if(soundOn&&AC)tone(2350,2600,0.3,0.05,'square')},230)}
 function officer(G){if(!OFF){OFF=makePerson(0x26365f,0x1b2338,0x2b2018,0xc68f6a,0,{hair:4,shoe:0x15161a,k:1.03});cap(OFF);dressPerson(OFF,'m1','officer',1.03).then(function(){if(OFF.model)cap(OFF)})}
   G.ox=st.x+(st.x>40?-11:11);G.oz=st.z>0?4.85:-4.85;G.oph=0;OFF.g.visible=true;whistle()}
+function thunk(){if(soundOn&&AC)tone(150,60,0.13,0.09,'sine')}
+// where the driver sits, in town coordinates, and how far to sink so only head and shoulders show through the glass
+function seatOf(g){var C=CAB[g.userData.model]||{roof:1.3,head:0.3},v=new THREE.Vector3(-0.38,0,C.head).applyMatrix4(g.matrixWorld);return {x:v.x,z:v.z,dy:-(1.74-(C.roof-0.1)),th:g.rotation.y+Math.PI}}
+function ease(k){k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
+// the steps, each long enough to read: walk to the door, get in, sit a moment, whistle, the officer walks over, you are helped out, a word, then back to Town Hall
 critters.push(function(t,dt){var G=GAG;if(!G)return;G.t+=dt;var cx=G.g.position.x,cz=G.g.position.z,d=Math.hypot(st.x-cx,st.z-cz);
   if(G.ph===0){
-    if(d<2.9){G.ph=1;G.t=0;stopWalk();officer(G)}
+    if(d<2.9){G.ph=1;G.t=0;stopWalk();G.seat=seatOf(G.g);G.th0=st.th;G['in']=1;thunk()}
     else if(!path.length&&G.t>0.6){if(!G.re&&d<12){G.re=1;walkTo(cx,cz+G.side*1.9)}else{G.g.userData.hold=0;GAG=null}}   // the visitor went somewhere else instead
     else if(G.t>16){G.g.userData.hold=0;GAG=null}
     return}
-  if(G.ph===1){stopWalk();keys={};var dx=st.x-G.ox,dz=st.z-G.oz,l=Math.hypot(dx,dz)||1,go=l>1.25;
-    if(go){var sp=(reduce?40:5.2)*dt;G.ox+=dx/l*sp;G.oz+=dz/l*sp;G.oph+=dt*10}
-    OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);OFF.g.rotation.y=Math.atan2(dx,dz);posePerson(OFF,G.oph,go?1:0,t,dt);
-    if(!go){G.ph=2;G.t=0;fadeEl.className='on'}return}
-  if(G.ph===2){stopWalk();keys={};posePerson(OFF,G.oph,0,t,dt);
-    if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;G.g.userData.hold=0;G.ph=3;G.t=0;fadeEl.className='';toast('Not your car','Back to Town Hall')}return}
+  stopWalk();keys={};var S=G.seat,gy=groundY(st.x,st.z);
+  function sit(k){k=ease(k);person.position.set(st.x+(S.x-st.x)*k,gy+S.dy*k,st.z+(S.z-st.z)*k);var a=G.th0+Math.atan2(Math.sin(S.th-G.th0),Math.cos(S.th-G.th0))*k;person.rotation.y=a;icon.visible=k<0.5}
+  function cop(go){OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);posePerson(OFF,G.oph,go?1:0,t,dt)}
+  G.g.rotation.z=0;
+  if(G.ph===1){sit(G.t/1.1);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.1)*Math.PI)*0.025*G.side;      // getting in: the car dips to that side
+    if(G.t>1.1){G.ph=2;G.t=0;thunk();toast('Not your car','You got in anyway')}return}
+  if(G.ph===2){sit(1);if(G.t>1.7){G.ph=3;G.t=0;officer(G)}return}                                   // sitting in it
+  if(G.ph===3){sit(1);var dx=st.x-G.ox,dz=st.z-G.oz,l=Math.hypot(dx,dz)||1,go=l>1.3;                   // the officer walks to the door
+    if(go){var sp=(reduce?40:3.6)*dt;G.ox+=dx/l*sp;G.oz+=dz/l*sp;G.oph+=dt*8}
+    OFF.g.rotation.y=go?Math.atan2(dx,dz):Math.atan2(S.x-G.ox,S.z-G.oz);cop(go);if(!go){G.ph=4;G.t=0}return}
+  if(G.ph===4){sit(1);cop(0);if(G.t>0.9){G.ph=5;G.t=0;thunk()}return}                                // a look through the window
+  if(G.ph===5){sit(1-G.t/1.2);cop(0);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
+    if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);toast('Officer','Out you get. Back to Town Hall.')}return}
+  if(G.ph===6){G['in']=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
+  if(G.ph===7){cop(0);
+    if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className=''}return}
   if(G.t>0.8)GAG=null});
 // fireflies for night time
 var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
@@ -2393,7 +2408,7 @@ function step(dt){
   }
   if(bumped&&path.length){stuck+=dt;if(stuck>4){stopWalk();stuck=0}}else if(!bumped)stuck=0;
   st.x=Math.max(-58,Math.min(58,nx));st.z=Math.max(-40,Math.min(40,nz));
-  person.position.set(st.x,person.position.y+(groundY(st.x,st.z)-person.position.y)*Math.min(1,dt*12),st.z);person.rotation.y=st.th;
+  if(!(GAG&&GAG['in'])){person.position.set(st.x,person.position.y+(groundY(st.x,st.z)-person.position.y)*Math.min(1,dt*12),st.z);person.rotation.y=st.th;}
   if(moving)walkT+=dt*(3.2+st.v*1.25);
   posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
   if(POSET!=null)posePerson(PL,POSET,1,0,1); // test hook only
