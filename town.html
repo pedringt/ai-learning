@@ -1477,7 +1477,8 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-52,-9,1.1,'poi
     colliders.push({x:x,z:z+0.3,w:2.6,d:2})});
   // the posts of an old jetty, where pelicans sit
   function pelican(x,y,z,rot){var g2=new THREE.Group();g2.position.set(x,y,z);g2.rotation.y=rot;scene.add(g2);var B=0x8d8273,Wt=0xf1ede2;
-    ell(0.17,0.16,0.3,B,0,0.2,0,g2);ell(0.1,0.07,0.16,0x5f574c,0,0.2,-0.3,g2);var nk=ell(0.06,0.2,0.07,Wt,0,0.42,0.14,g2);nk.rotation.x=-0.25;ell(0.07,0.07,0.09,Wt,0,0.6,0.16,g2);
+    var Dk=0x5f574c;bodyTube([[0.2,-0.44,0.003,0.003,Dk],[0.2,-0.36,0.07,0.03,Dk],[0.2,-0.16,0.155,0.13,B],[0.21,0.03,0.17,0.16,B],[0.27,0.12,0.11,0.11,B],[0.38,0.14,0.058,0.058,Wt],[0.5,0.11,0.048,0.05,Wt],[0.59,0.14,0.062,0.062,0xf2e4a8],[0.6,0.21,0.045,0.04,Wt],[0.59,0.25,0.003,0.003,Wt]],B,null,g2,10);
+    [-1,1].forEach(function(q){var w=ell(0.03,0.1,0.24,Dk,q*0.15,0.23,-0.06,g2);w.rotation.x=-0.12;ell(0.008,0.008,0.008,0x15181b,q*0.05,0.615,0.19,g2)});
     var bl=box(0.045,0.04,0.36,0xd9b25a,0,0.5,0.33,g2);bl.rotation.x=0.6;var po=ell(0.035,0.07,0.15,0xc98f4a,0,0.45,0.3,g2);po.rotation.x=0.6;
     [-0.06,0.06].forEach(function(q){cyl(0.015,0.015,0.1,4,0x4a4a48,q,0.03,0,g2)})}
   [[27,-47.5,1.5],[29.4,-49.2,1.2],[31.2,-51.4,1.6],[26.2,-51,0.9],[32.8,-54,1.3],[28.6,-55,1],[-38,-48,1.3],[-36.4,-50.4,1.1]].forEach(function(q,k){
@@ -1508,6 +1509,16 @@ function taperTube(pts,rad,seg,c,parent){var cv=new THREE.CatmullRomCurve3(pts.m
     for(j=0;j<=seg;j++){var a=j/seg*6.2832,ca=Math.cos(a),sa=Math.sin(a),nx=ca*A.x+sa*B.x,ny=ca*A.y+sa*B.y,nz=ca*A.z+sa*B.z;P.push(p.x+nx*r,p.y+ny*r,p.z+nz*r);N.push(nx,ny,nz);U.push(j/seg,t)}}
   for(i=0;i<n;i++)for(j=0;j<seg;j++){var a0=i*(seg+1)+j,b0=a0+seg+1;I.push(a0,a0+1,b0,b0,a0+1,b0+1)}
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return M(g,bmat(c),0,0,0,parent)}
+// One smooth skin for an animal's body: oval cross-sections (half-width, half-height) set along a spine that runs through the centre plane, from tail to nose.
+// pts: [height, forward, half-width, half-height, colour (optional)]; belly: a lighter colour for the underside, chest and chin.
+function bodyTube(pts,c,belly,parent,seg){seg=seg||10;var V3=THREE.Vector3,n=(pts.length-1)*4,P=[],N=[],C=[],I=[],i,j,k;
+  var cv=new THREE.CatmullRomCurve3(pts.map(function(p){return new V3(0,p[0],p[1])}),false,'centripetal'),rc=new THREE.CatmullRomCurve3(pts.map(function(p,q){return new V3(p[2],p[3],q)}),false,'centripetal');
+  var cols=pts.map(function(p){return new THREE.Color(p[4]!=null?p[4]:c)}),bc=belly!=null?new THREE.Color(belly):null,cc=new THREE.Color();
+  for(i=0;i<=n;i++){var t=i/n,p=cv.getPoint(t),tg=cv.getTangent(t),r=rc.getPoint(t),rx=Math.max(0.0005,r.x),ry=Math.max(0.0005,r.y),uy=tg.z,uz=-tg.y,f=Math.min(t*(pts.length-1),pts.length-1.001),k0=Math.floor(f);
+    for(j=0;j<=seg;j++){var a=j/seg*6.2832,ca=Math.cos(a),sa=Math.sin(a),nx=ca/rx,nu=sa/ry,nl=Math.sqrt(nx*nx+nu*nu);P.push(ca*rx,p.y+uy*sa*ry,p.z+uz*sa*ry);N.push(nx/nl,uy*nu/nl,uz*nu/nl);
+      cc.copy(cols[k0]).lerp(cols[k0+1],f-k0);if(bc){var w=Math.max(0,Math.min(1,(-sa-0.25)/0.45));cc.lerp(bc,w*w*(3-2*w))}C.push(cc.r,cc.g,cc.b)}}
+  for(i=0;i<n;i++)for(j=0;j<seg;j++){var a0=i*(seg+1)+j,b0=a0+seg+1;I.push(a0,a0+1,b0,b0,a0+1,b0+1)}
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);return M(g,bodyTube.m||(bodyTube.m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})),0,0,0,parent)}
 function limb(a,b,r,c,parent){var va=new THREE.Vector3(a[0],a[1],a[2]),vb=new THREE.Vector3(b[0],b[1],b[2]),m=cyl(r*0.8,r,va.distanceTo(vb),5,c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,parent,true);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),vb.sub(va).normalize());return m}
 // a wing lying flat, root at the origin, reaching out along +x with its leading edge towards +z; tip: a pointed, swept outer wing with feathered trailing edge
@@ -1646,11 +1657,12 @@ buildPalms();
 
 // rabbits hop about and keep their distance from you
 function rabbit(x,z,c){var g=new THREE.Group();g.position.set(x,0,z);scene.add(g);var Lt=0xe9e2d6;
-  ell(0.2,0.2,0.3,c,0,0.27,0.04,g);ell(0.22,0.23,0.22,c,0,0.27,-0.14,g);ell(0.15,0.12,0.18,Lt,0,0.2,0.12,g);
-  ell(0.15,0.15,0.17,c,0,0.5,0.3,g);ell(0.03,0.03,0.03,0xd98a8a,0,0.47,0.47,g);
-  [-1,1].forEach(function(q){var e=ell(0.045,0.21,0.03,c,q*0.07,0.8,0.22,g);e.rotation.x=-0.25;e.rotation.z=-q*0.12;var ei=ell(0.025,0.15,0.02,0xe8b4b4,q*0.07,0.8,0.245,g);ei.rotation.x=-0.25;ei.rotation.z=-q*0.12;
-    ell(0.025,0.025,0.025,0x1c1410,q*0.11,0.54,0.4,g);ell(0.06,0.05,0.1,c,q*0.1,0.06,0.22,g)});
-  ell(0.09,0.09,0.09,0xffffff,0,0.3,-0.36,g);
+  bodyTube([[0.16,-0.37,0.004,0.004],[0.2,-0.32,0.12,0.13],[0.27,-0.17,0.19,0.215],[0.27,0.01,0.175,0.2],[0.3,0.16,0.125,0.14],[0.41,0.26,0.1,0.105],[0.485,0.33,0.115,0.11],[0.475,0.41,0.082,0.076],[0.452,0.47,0.04,0.034],[0.448,0.487,0.004,0.004]],c,Lt,g,12);
+  ell(0.02,0.014,0.012,0xd98a8a,0,0.455,0.484,g);
+  [-1,1].forEach(function(q){var e=ell(0.042,0.2,0.022,c,q*0.06,0.78,0.27,g);e.rotation.x=-0.3;e.rotation.z=-q*0.14;var ei=ell(0.024,0.15,0.012,0xe8b4b4,q*0.06,0.78,0.288,g);ei.rotation.x=-0.3;ei.rotation.z=-q*0.14;
+    ell(0.022,0.024,0.014,0x1c1410,q*0.1,0.52,0.385,g);ell(0.006,0.006,0.004,0xffffff,q*0.106,0.528,0.397,g);
+    ell(0.045,0.035,0.085,c,q*0.09,0.05,0.2,g);ell(0.06,0.05,0.15,c,q*0.15,0.06,-0.1,g);ell(0.08,0.12,0.13,c,q*0.14,0.2,-0.18,g)});
+  ell(0.085,0.085,0.08,0xffffff,0,0.27,-0.37,g);
   var s={tx:x,tz:z,wait:1+rnd()*3,hop:0};
   critters.push(function(t,dt){
     var px=g.position.x,pz=g.position.z,ddx=px-st.x,ddz=pz-st.z,dp=Math.sqrt(ddx*ddx+ddz*ddz);
@@ -1667,11 +1679,10 @@ function rabbit(x,z,c){var g=new THREE.Group();g.position.set(x,0,z);scene.add(g
 // ducks on the pond
 function duck(ph,rad,drake,spd,k){var g=new THREE.Group();g.scale.set(k,k,k);scene.add(g);
   var body=drake?0xb9b3a6:0x8a6f4f,head=drake?0x1f5d43:0x7a5f44,chest=drake?0x6b4a32:0x8a6f4f;if(k<0.7){body=head=chest=0xe8cf6a}
-  ell(0.24,0.19,0.38,body,0,0.2,0,g);ell(0.2,0.18,0.2,chest,0,0.22,0.2,g);cyl(0.07,0.09,0.26,8,head,0,0.44,0.26,g);
-  if(drake&&k>0.7)cyl(0.085,0.09,0.04,8,0xffffff,0,0.36,0.26,g);
-  ell(0.12,0.12,0.14,head,0,0.6,0.3,g);ell(0.055,0.025,0.11,drake?0xe6c13c:0xd98a3a,0,0.57,0.45,g);
-  [-1,1].forEach(function(q){ell(0.05,0.12,0.25,drake?0x8f8a80:0x6b5238,q*0.21,0.25,-0.04,g);ell(0.022,0.022,0.022,0x1c1410,q*0.09,0.63,0.38,g)});
-  var tl=ell(0.08,0.05,0.14,drake?0x2b2f36:0x6b5238,0,0.3,-0.4,g);tl.rotation.x=-0.5;
+  var tc=drake?0x2b2f36:0x6b5238,ring=drake&&k>0.7?0xffffff:head;
+  bodyTube([[0.36,-0.47,0.004,0.004,tc],[0.33,-0.41,0.06,0.03,tc],[0.24,-0.26,0.18,0.12,body],[0.2,-0.03,0.235,0.185,body],[0.21,0.15,0.205,0.18,chest],[0.27,0.26,0.125,0.14,chest],[0.37,0.28,0.082,0.084,ring],[0.47,0.27,0.074,0.08,head],[0.59,0.3,0.105,0.1,head],[0.595,0.39,0.068,0.06,head],[0.585,0.43,0.004,0.004,head]],body,null,g,12);
+  ell(0.055,0.022,0.11,drake?0xe6c13c:0xd98a3a,0,0.565,0.46,g);
+  [-1,1].forEach(function(q){var w=ell(0.045,0.11,0.25,drake?0x8f8a80:0x6b5238,q*0.2,0.27,-0.06,g);w.rotation.x=-0.15;w.rotation.z=q*0.12;ell(0.02,0.02,0.014,0x1c1410,q*0.085,0.625,0.375,g)});
   function place(t){var a=ph+t*spd;g.position.set(POND.x+Math.cos(a)*rad,0.1+Math.sin(t*2+ph)*0.03,POND.z+Math.sin(a)*rad*0.8);g.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a)*0.8)+(spd<0?Math.PI:0)}
   place(0);critters.push(function(t){place(t)});
 }
@@ -1679,7 +1690,10 @@ duck(0,3.2,true,0.2,1);duck(2.4,2.3,false,-0.26,1);duck(2.75,1.9,false,-0.26,0.5
 
 // butterflies over the flowers
 function butterfly(cx,cz,col){var g=new THREE.Group();scene.add(g);var wm=new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide});
-  var L=new THREE.Group(),R=new THREE.Group();g.add(L);g.add(R);box(0.22,0.02,0.2,wm,-0.12,0,0.06,L,true);box(0.16,0.02,0.16,wm,-0.09,0,-0.1,L,true);box(0.22,0.02,0.2,wm,0.12,0,0.06,R,true);box(0.16,0.02,0.16,wm,0.09,0,-0.1,R,true);box(0.035,0.035,0.3,0x22262b,0,0,0,g,true);
+  var L=new THREE.Group(),R=new THREE.Group();g.add(L);g.add(R);var em=butterfly.e||(butterfly.e=new THREE.MeshBasicMaterial({color:0x22262b,side:THREE.DoubleSide})),wg=butterfly.g||(butterfly.g=(function(){var a=new THREE.Shape(),b=new THREE.Shape();
+    a.moveTo(0,0.03);a.quadraticCurveTo(0.08,0.2,0.25,0.21);a.quadraticCurveTo(0.29,0.1,0.16,0.02);a.lineTo(0,0.005);b.moveTo(0,0);b.quadraticCurveTo(0.19,0.02,0.19,-0.1);b.quadraticCurveTo(0.12,-0.2,0.03,-0.11);b.lineTo(0,-0.03);
+    var q=new THREE.ShapeGeometry([a,b],5);q.rotateX(Math.PI/2);return q})());
+  [[L,-1],[R,1]].forEach(function(q){var w=M(wg,wm,0,0,0,q[0],true);w.scale.x=q[1];var e=M(wg,em,q[1]*-0.004,-0.004,0.002,q[0],true);e.scale.set(q[1]*1.1,1,1.1)});ell(0.014,0.014,0.13,0x22262b,0,0,0.02,g,true);
   var a=rnd()*6,b=0.5+rnd()*0.5;g.position.set(cx,1.2,cz);
   critters.push(function(t){var px=cx+Math.sin(t*b+a)*2.6,pz=cz+Math.cos(t*b*0.8+a*2)*2.2;g.rotation.y=Math.atan2(px-g.position.x,pz-g.position.z);
     g.position.set(px,1.2+Math.sin(t*2.3+a)*0.4,pz);var f=Math.sin(t*16+a)*0.9;L.rotation.z=f;R.rotation.z=-f});
@@ -1689,11 +1703,14 @@ function butterfly(cx,cz,col){var g=new THREE.Group();scene.add(g);var wm=new TH
 // Cats: each has a favourite spot. Walk up to one and it comes over and winds round your legs, tail up; it follows for
 // a little way if you stroll off, then goes home. My own simple shapes; no collisions, so they never block the way.
 function cat(x,z,c,c2){var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rnd()*6.28;scene.add(g);var b=new THREE.Group();g.add(b);
-  ell(0.075,0.08,0.2,c,0,0.2,0,b);ell(0.07,0.075,0.1,c2,0,0.19,0.12,b);                                            // body, chest
-  var hd=new THREE.Group();hd.position.set(0,0.28,0.22);b.add(hd);ell(0.065,0.058,0.062,c,0,0,0,hd);ell(0.034,0.026,0.03,c2,0,-0.018,0.045,hd);ell(0.008,0.006,0.006,0xd98a8a,0,-0.008,0.072,hd);
-  [-1,1].forEach(function(q){var e=M(new THREE.ConeGeometry(0.024,0.05,4),smat(c),q*0.038,0.06,0,hd);e.rotation.z=-q*0.2;ell(0.009,0.011,0.005,0x2a3a1a,q*0.027,0.008,0.054,hd)});
-  var legs=[[-0.045,0.13],[0.045,0.13],[-0.045,-0.13],[0.045,-0.13]].map(function(q){var l=new THREE.Group();l.position.set(q[0],0.14,q[1]);b.add(l);cyl(0.02,0.017,0.14,6,c,0,-0.07,0,l);ell(0.022,0.012,0.028,c2,0,-0.135,0.008,l);return l});
-  var tl=new THREE.Group();tl.position.set(0,0.23,-0.19);b.add(tl);var t1=cyl(0.016,0.02,0.16,6,c,0,0.08,0,tl),t2=new THREE.Group();t2.position.set(0,0.16,0);tl.add(t2);cyl(0.012,0.016,0.14,6,c,0,0.07,0,t2);
+  bodyTube([[0.215,-0.215,0.003,0.003],[0.215,-0.195,0.04,0.045],[0.212,-0.13,0.062,0.07],[0.208,-0.03,0.052,0.06],[0.196,0.07,0.06,0.078],[0.208,0.135,0.052,0.066],[0.245,0.18,0.038,0.044],[0.272,0.208,0.034,0.038],[0.28,0.224,0.003,0.003]],c,c2,b,10); // rump, waist, deep chest, neck
+  [-1,1].forEach(function(q){ell(0.027,0.05,0.062,c,q*0.04,0.203,-0.125,b);ell(0.021,0.044,0.04,c,q*0.04,0.2,0.115,b)});                                           // haunches and shoulders
+  var hd=new THREE.Group();hd.position.set(0,0.28,0.22);b.add(hd);
+  bodyTube([[0,-0.064,0.003,0.003],[0.002,-0.042,0.05,0.046],[0.004,-0.002,0.064,0.056],[-0.005,0.038,0.047,0.04],[-0.016,0.064,0.027,0.022],[-0.018,0.077,0.003,0.003]],c,c2,hd,10);ell(0.008,0.006,0.006,0xd98a8a,0,-0.012,0.075,hd);
+  [-1,1].forEach(function(q){var e=M(new THREE.ConeGeometry(0.027,0.058,3),smat(c),q*0.04,0.064,-0.012,hd);e.rotation.z=-q*0.28;e.scale.z=0.45;var ei=M(new THREE.ConeGeometry(0.016,0.04,3),smat(0xe8b4b4),q*0.04,0.06,-0.004,hd);ei.rotation.z=-q*0.28;ei.scale.z=0.3;
+    ell(0.011,0.012,0.006,0xb9c44a,q*0.028,0.012,0.047,hd);ell(0.004,0.01,0.004,0x101010,q*0.0285,0.012,0.0515,hd)});
+  var legs=[[-0.045,0.13],[0.045,0.13],[-0.045,-0.13],[0.045,-0.13]].map(function(q){var l=new THREE.Group();l.position.set(q[0],0.14,q[1]);b.add(l);cyl(0.02,0.012,0.14,7,c,0,-0.07,0,l);ell(0.017,0.011,0.026,c2,0,-0.135,0.008,l);return l});
+  var tl=new THREE.Group();tl.position.set(0,0.23,-0.19);b.add(tl);var t1=cyl(0.014,0.02,0.16,7,c,0,0.08,0,tl),t2=new THREE.Group();t2.position.set(0,0.16,0);tl.add(t2);cyl(0.011,0.014,0.14,7,c,0,0.07,0,t2);ell(0.011,0.011,0.011,c,0,0.14,0,t2);
   g.traverse(function(m){m.receiveShadow=false});
   var s={mode:0,ph:rnd()*6,th:rnd()*6,purr:0};
   critters.push(function(t,dt){var px=g.position.x,pz=g.position.z,dv=Math.hypot(st.x-px,st.z-pz),dh=Math.hypot(st.x-x,st.z-z),tx,tz,sp=0,up=0;
@@ -1723,8 +1740,9 @@ var GULLS=[];function bird(off,zc,spd){var g=new THREE.Group();scene.add(g);GULL
 bird(0,-8,7);bird(4,-6.5,7);bird(7.5,-9.8,7);bird(90,14,6);bird(30,-52,5);bird(33.5,-54,5);bird(37,-56,5);
 // small lizards (anoles) sun themselves on the paving and dart off when you come close
 function lizard(x,z,c){var g=new THREE.Group();g.position.set(x,0.21,z);g.rotation.y=rnd()*6.28;scene.add(g);
-  ell(0.022,0.016,0.06,c,0,0.02,0,g);ell(0.016,0.013,0.03,c,0,0.026,0.075,g);var tl=M(new THREE.ConeGeometry(0.012,0.14,5),smat(c),0,0.015,-0.12,g);tl.rotation.x=-Math.PI/2;
-  [[-1,0.03],[1,0.03],[-1,-0.035],[1,-0.035]].forEach(function(q){box(0.035,0.006,0.008,c,q[0]*0.03,0.01,q[1],g)});
+  bodyTube([[0.008,-0.21,0.0012,0.0012],[0.01,-0.11,0.006,0.005],[0.016,-0.04,0.014,0.011],[0.02,0.01,0.02,0.014],[0.021,0.05,0.016,0.012],[0.025,0.075,0.011,0.009],[0.027,0.094,0.014,0.01],[0.025,0.112,0.008,0.005],[0.024,0.118,0.001,0.001]],c,new THREE.Color(c).lerp(new THREE.Color(0xf2ecd2),0.55).getHex(),g,6);
+  [[-1,0.045],[1,0.045],[-1,-0.03],[1,-0.03]].forEach(function(q){limb([q[0]*0.012,0.018,q[1]],[q[0]*0.036,0.02,q[1]+0.006],0.004,c,g);limb([q[0]*0.036,0.02,q[1]+0.006],[q[0]*0.046,0.002,q[1]+0.022],0.003,c,g)});
+  [-1,1].forEach(function(q){ell(0.003,0.003,0.003,0x15181b,q*0.011,0.034,0.098,g)});
   var hx=x,hz=z,tx=x,tz=z,lt=0;
   critters.push(function(t){var dt=Math.min(0.1,t-lt);lt=t;var dx=g.position.x-st.x,dz=g.position.z-st.z,dd=Math.hypot(dx,dz);
     if(dd<2&&Math.hypot(tx-g.position.x,tz-g.position.z)<0.05){var a=Math.atan2(dz,dx)+(rnd()-0.5);tx=hx+Math.cos(a)*1.6;tz=hz+Math.sin(a)*0.5}
