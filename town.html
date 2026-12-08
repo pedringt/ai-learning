@@ -1147,15 +1147,36 @@ function decodePart(d){var pb=atob(d.p),nb=atob(d.n),n=pb.length/2,pos=new Float
   var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.computeBoundingSphere();return g}
 var RIMDARK=new THREE.MeshLambertMaterial({color:0x2a2c30}),SEAT=new THREE.MeshLambertMaterial({color:0xd9c9a8}),PLATE=new THREE.MeshLambertMaterial({color:0xe9e6dc});
 var STRIPE=shiny(new THREE.MeshStandardMaterial({color:0xf2f0ea,metalness:0.1,roughness:0.35,envMap:ENV,envMapIntensity:0.5}),0.5);
-var LENS=shiny(new THREE.MeshStandardMaterial({color:0xe6eaec,metalness:0.3,roughness:0.12,envMap:ENV,envMapIntensity:1}),1),TAILOFF=shiny(new THREE.MeshStandardMaterial({color:0x8f1d16,metalness:0.1,roughness:0.2,envMap:ENV,envMapIntensity:0.6}),0.6),HEADON=glow(0xfff6d8),TAILON=glow(0xd42a1e),BEAMS=[];
-function sedanMat(k,c,lit){return k==='paint'?paint(c):k==='stripe'?STRIPE:k==='glass'?TINT:k==='chrome'?CHROME:k==='trim'?TRIM:k==='tire'?RUBBER:k==='rimdark'?RIMDARK:
+var LENS=shiny(new THREE.MeshStandardMaterial({color:0xe6eaec,metalness:0.3,roughness:0.12,envMap:ENV,envMapIntensity:1}),1),TAILOFF=shiny(new THREE.MeshStandardMaterial({color:0x8f1d16,metalness:0.1,roughness:0.2,envMap:ENV,envMapIntensity:0.6}),0.6),HEADON=glow(0xfff6d8),TAILON=glow(0xb82218),BRAKEON=glow(0xff4a36),BEAMS=[];
+function sedanMat(k,c,lit){return k==='paint'?paint(c):k==='stripe'?STRIPE:k==='glass'?CGLASS:k==='chrome'?CHROME:k==='trim'?TRIM:k==='tire'?RUBBER:k==='rimdark'?RIMDARK:
   k==='headlight'?(lit?HEADON:LENS):k==='taillight'?(lit?TAILON:TAILOFF):k==='seat'?SEAT:k==='plate'?PLATE:TRIM}
+// Cabins: the glass is tinted but see-through, so each car gets a dark cabin floor, dashboard, steering wheel and seats.
+// Moving cars also get a driver: one of the modelled townspeople, shown from the window line up (the rest is cut away,
+// since it would be hidden by the doors). Sizes per car: window line, roof, windscreen base, back of the cabin, where
+// the driver's head is, and half the cabin width.
+var CGLASS=shiny(new THREE.MeshStandardMaterial({color:0x101c22,metalness:0.2,roughness:0.05,envMap:ENV,envMapIntensity:1.6,transparent:true,opacity:0.66,depthWrite:false}),1.6);
+var CABM=new THREE.MeshLambertMaterial({color:0x15171a}),SEATD=new THREE.MeshLambertMaterial({color:0x1d2025});
+var CAB={sedan:{belt:1.01,roof:1.49,z0:-0.95,z1:1.4,head:0.08,w:0.84,bench:0.98},muscle:{belt:0.95,roof:1.34,z0:-0.6,z1:1.38,head:0.3,w:0.86,bench:0.95},
+  hatch:{belt:0.95,roof:1.47,z0:-0.82,z1:1.85,head:0.2,w:0.76,bench:1.05},pickup:{belt:1.19,roof:1.82,z0:-1.02,z1:0.6,head:0.02,w:0.84}};
+var DRIVERS=[['m1','m1a'],['f3','f3a'],['m2','m2b']];
+function cabin(g,name){var C=CAB[name];if(!C)return;var k=new THREE.Group();g.add(k);g.userData.cab=C;
+  box(C.w*2,0.02,C.z1-C.z0-0.1,CABM,0,C.belt+0.012,(C.z0+C.z1)/2,k,true);
+  box(C.w*2-0.1,0.09,0.34,CABM,0,C.belt+0.05,C.z0+0.3,k,true);
+  var sw=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.017,6,18),CABM);sw.position.set(-0.38,C.belt+0.11,C.z0+0.56);sw.rotation.x=-0.4;k.add(sw);
+  var hy=Math.min(C.belt+0.36,C.roof-0.17);
+  [-0.38,0.38].forEach(function(x){box(0.46,0.5,0.1,SEATD,x,C.belt+0.03,C.head+0.25,k,true).rotation.x=0.14;box(0.22,0.15,0.09,SEATD,x,hy,C.head+0.3,k,true)});
+  if(C.bench)box(C.w*2-0.3,0.3,0.1,SEATD,0,C.belt+0.1,C.bench,k,true).rotation.x=0.2;
+  k.traverse(function(m){m.castShadow=false});driver(g)}
+function driver(g){var D=g.userData.driver,C=g.userData.cab;if(!D||!C||g.userData.drv)return;g.userData.drv=1;
+  Promise.all([personFile(D[0]),personLook(D[1])]).then(function(r){var mt=r[1].clone();mt.skinning=false;mt.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,1,0),-(C.belt+0.015))];
+    r[0].geo.computeBoundingBox();var H=r[0].geo.boundingBox.max.y,m=new THREE.Mesh(r[0].geo,mt);m.position.set(-0.38,C.roof-0.075-H,C.head);m.rotation.y=Math.PI;
+    renderer.localClippingEnabled=true;g.add(m);g.userData.drvM=m})['catch'](function(){g.userData.drv=0})}
 function useModel(g,c,name){var SEDAN=MODELS[name],lit=g.userData.lit,keep=g.userData.beam;
   for(var i=g.children.length-1;i>=0;i--)if(g.children[i]!==keep&&g.children[i]!==g.userData.und)g.remove(g.children[i]);
-  Object.keys(SEDAN.body).forEach(function(k){var m=new THREE.Mesh(SEDAN.body[k],sedanMat(k,c,lit));m.castShadow=k!=='headlight'&&k!=='taillight';m.receiveShadow=true;g.add(m)});
+  Object.keys(SEDAN.body).forEach(function(k){var m=new THREE.Mesh(SEDAN.body[k],sedanMat(k,c,lit));m.castShadow=k!=='headlight'&&k!=='taillight'&&k!=='glass';m.receiveShadow=true;g.add(m);if(k==='taillight'&&lit)g.userData.tail=m});
   var wheels=[];SEDAN.wheels.forEach(function(w){var wg=new THREE.Group();wg.position.set(w[0],w[1],w[2]);if(w[0]<0)wg.rotation.y=Math.PI;g.add(wg);
     var spin=new THREE.Group();wg.add(spin);Object.keys(SEDAN.wheel).forEach(function(k){var m=new THREE.Mesh(SEDAN.wheel[k],sedanMat(k,c,lit));m.castShadow=k==='tire';spin.add(m)});wheels.push(spin)});
-  g.userData.wheels=wheels}
+  g.userData.wheels=wheels;g.userData.drvM=null;g.userData.drv=0;cabin(g,name)}
 ['sedan','muscle'].forEach(function(name){fetch('/assets/models/'+name+'.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(d){
   var b={},w={};Object.keys(d.body).forEach(function(k){b[k]=decodePart(d.body[k])});Object.keys(d.wheel).forEach(function(k){w[k]=decodePart(d.wheel[k])});
   MODELS[name]={body:b,wheel:w,wheels:d.wheels};CARS.forEach(function(x){if(x[2]===name)useModel(x[0],x[1],name)});renderer.shadowMap.needsUpdate=true}).catch(function(){})});
@@ -1758,13 +1779,17 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
 });
 // fetch the modelled people once the town is up, the visitor first; skipped for visitors who asked their browser to save data
 if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){dressPerson(PL,'f1','visitor',1).then(function(){
-  PEOPLE.forEach(function(o,i){if(o.dress)setTimeout(function(){dressPerson(o,o.dress[0],o.dress[1],o.k)},i*120)})})},400);
+  PEOPLE.forEach(function(o,i){if(o.dress)setTimeout(function(){dressPerson(o,o.dress[0],o.dress[1],o.k)},i*120)});
+  setTimeout(function(){DRVS.forEach(function(g,i){g.userData.driver=DRIVERS[i];driver(g)})},1200)})},400);
 (function(){var C=DRVS.map(function(g,i){return {g:g,x:g.position.x,wait:i?0:4,r:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
     var ahead=c.x-st.x,stop=Math.abs(st.z+1.75)<2.6&&ahead>0&&ahead<8;
     if(stop){c.held=(c.held||0)+dt;if(c.held>(c.honk||0.5)){c.honk=c.held+2.6+Math.random()*2;honk(c.r>0.37?300:c.r<0.33?430:370)}}else{c.held=0;c.honk=0}
     C.forEach(function(o){var d=c.x-o.x;if(o!==c&&d>0&&d<11)stop=true});
-    if(!stop){c.x-=9*dt;(c.g.userData.wheels||[]).forEach(function(w){w.rotation.x-=9*dt/c.r})}
+    // cars ease to a stop and pull away again; the nose dips under braking and the brake lights come on
+    var v0=c.v==null?9:c.v,v=stop?Math.max(0,v0-11*dt):Math.min(9,v0+3.2*dt),acc=dt>0?(v-v0)/dt:0;c.v=v;c.pitch=(c.pitch||0)+(Math.max(-0.03,Math.min(0.012,acc*0.0028))-(c.pitch||0))*Math.min(1,dt*6);
+    c.g.rotation.order='YXZ';c.g.rotation.x=c.pitch;var tl=c.g.userData.tail;if(tl)tl.material=(stop||v<0.05)?BRAKEON:TAILON;
+    c.x-=v*dt;(c.g.userData.wheels||[]).forEach(function(w){w.rotation.x-=v*dt/c.r});
     if(c.x<-170){var far=170;C.forEach(function(o){if(o!==c)far=Math.max(far,o.x+14)});c.x=far;c.wait=3+Math.random()*8}c.g.position.x=c.x})})})();
 // fireflies for night time
 var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
@@ -1837,8 +1862,9 @@ try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(sv&&sv.seen){$
   if(sv.night){night=1;nightK=1;applyNight();$('nite').textContent='☀'}}}catch(e){}
 setInterval(function(){if($('intro').style.display==='none')save()},4000);
 
-// ---------- optional sound: footsteps, birdsong or crickets, water near the pond and fountain ----------
-var AC=null,NB=null,soundOn=false,stepPh=0,nextChirp=0,waterG=null;
+// ---------- optional sound: footsteps, birdsong or crickets, water near the pond and fountain, surf near the beach ----------
+// Every sound is made here from filtered noise and simple tones, so no sound files ship.
+var AC=null,NB=null,soundOn=false,stepPh=0,nextChirp=0,waterG=null,surfG=null,surfF=null;
 function tone(f0,f1,dur,vol,type){var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.05)}
 // a car horn: two notes a third apart, for a driver held up by the visitor
@@ -1846,16 +1872,23 @@ function honk(f){if(!soundOn||!AC)return;tone(f,f,0.32,0.05,'square');tone(f*1.2
 function startSound(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();
   if(!waterG){NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);var d=NB.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     var s=AC.createBufferSource();s.buffer=NB;s.loop=true;var f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;f.Q.value=0.6;
-    waterG=AC.createGain();waterG.gain.value=0;s.connect(f);f.connect(waterG);waterG.connect(AC.destination);s.start()}return true}catch(e){AC=null;return false}}
+    waterG=AC.createGain();waterG.gain.value=0;s.connect(f);f.connect(waterG);waterG.connect(AC.destination);s.start();
+    // surf: the same noise through a low-pass filter that opens as each wave breaks and closes as it draws back
+    var s2=AC.createBufferSource();s2.buffer=NB;s2.loop=true;s2.playbackRate.value=0.83;surfF=AC.createBiquadFilter();surfF.type='lowpass';surfF.frequency.value=400;surfF.Q.value=0.3;
+    surfG=AC.createGain();surfG.gain.value=0;s2.connect(surfF);surfF.connect(surfG);surfG.connect(AC.destination);s2.start()}return true}catch(e){AC=null;return false}}
 function stepSound(){var s=AC.createBufferSource();s.buffer=NB;var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=520;var g=AC.createGain(),t=AC.currentTime;
   g.gain.setValueAtTime(0.1,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t,Math.random()*0.5,0.1)}
+function surfWave(p){return p<0.38?0.12+0.88*Math.pow(p/0.38,3):0.12+0.88*Math.exp(-(p-0.38)*4.5)}
 function soundTick(t,moving){if(!soundOn||!AC||!waterG)return;
   var dw=Math.min(Math.hypot(st.x-POND.x,st.z-POND.z),Math.hypot(st.x+44,st.z-13));waterG.gain.value=Math.max(0,0.05*(1-dw/16));
+  // waves roll in every eight seconds or so, with a slower second set so no two sound alike; loudest on the beach walk, gone by the far side of the street
+  var w1=surfWave((t%8.3)/8.3),w2=surfWave(((t+3.1)%11.7)/11.7)*0.7,we=Math.max(w1,w2),sn=Math.max(0,Math.min(1,(14-st.z)/(14-SHORE)));
+  surfG.gain.setTargetAtTime(0.11*Math.pow(sn,1.5)*(0.3+0.7*we),AC.currentTime,0.15);surfF.frequency.setTargetAtTime(320+2400*we*we,AC.currentTime,0.15);
   if(moving){var ph=Math.floor(walkT/Math.PI);if(ph!==stepPh){stepPh=ph;stepSound()}}
   if(t>nextChirp){if(night){nextChirp=t+0.45+Math.random()*0.5;tone(4200,4100,0.06,0.01,'square')}
     else{nextChirp=t+1.5+Math.random()*4;var f=2200+Math.random()*1800;tone(f,f*1.35,0.09,0.028);if(Math.random()>0.4)setTimeout(function(){if(soundOn&&AC)tone(f*1.2,f*0.95,0.1,0.022)},130)}}}
 $('snd').addEventListener('click',function(){
-  if(!soundOn){if(!startSound()){this.title='Sound is not available here';return}soundOn=true}else{soundOn=false;if(waterG)waterG.gain.value=0;try{AC.suspend()}catch(e){}}
+  if(!soundOn){if(!startSound()){this.title='Sound is not available here';return}soundOn=true}else{soundOn=false;if(waterG)waterG.gain.value=0;if(surfG)surfG.gain.value=0;try{AC.suspend()}catch(e){}}
   this.setAttribute('aria-pressed',soundOn?'true':'false');this.textContent=soundOn?'♫':'♪';this.style.opacity=soundOn?1:0.6});
 
 // ---------- Input ----------
@@ -2142,7 +2175,7 @@ function frame(now){
   placeCard();drawMini();
   requestAnimationFrame(frame);
 }
-var POSET=null,FREECAM=null;window.__town={cars:DRVS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near}};
+var POSET=null,FREECAM=null;window.__town={cars:DRVS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 if(Math.abs(st.x+24)<2&&st.z>3&&st.z<7){setView(-1);camAng=camAngT}
 requestAnimationFrame(frame);
