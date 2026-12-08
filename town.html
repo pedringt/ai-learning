@@ -1678,6 +1678,28 @@ function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)
   B.spine.rotation.x=0.05*a+0.01*idle*br;B.spine.rotation.z=-0.02*idle*sway;B.chest.rotation.y=-0.2*s*a;B.chest.rotation.x=0.012*idle*br;
   B.neck.rotation.y=0.1*s*a;B.head.rotation.y=0.16*idle*Math.sin(t*0.31+o.seed*2);B.head.rotation.x=0.04*idle*Math.sin(t*0.23+o.seed)}
 var PL=makePerson(0x2f8f8a,0x2b3a55,0x1c1715,0xf0c9a0,1,{hair:1,shoe:0xeeeae0}),person=PL.g;
+// Modelled people. Each code-built figure above is a stand-in: once its sculpted figure (body, clothes, hair and shoes
+// from the MakeHuman base mesh, see ASSETS.md) has loaded it takes over the same fifteen joints, so the walk, the
+// standing sway and everything else that moves a person carries on unchanged. If a file fails, the stand-in stays.
+var PFILES={},PLOOKS={};
+function b64bytes(s){var b=atob(s),n=b.length,a=new Uint8Array(n);for(var i=0;i<n;i++)a[i]=b.charCodeAt(i);return a}
+function personFile(name){return PFILES[name]||(PFILES[name]=fetch('/assets/models/people/'+name+'.json').then(function(r){if(!r.ok)throw new Error(name);return r.json()}).then(function(d){
+  var p16=new Int16Array(b64bytes(d.pos).buffer),P=new Float32Array(p16.length),i;for(i=0;i<P.length;i++)P[i]=p16[i]*d.sc;
+  var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(b64bytes(d.nor).buffer),3,true));
+  geo.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(b64bytes(d.uv).buffer),2,true));
+  geo.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(b64bytes(d.si)),4));
+  geo.setAttribute('skinWeight',new THREE.BufferAttribute(b64bytes(d.sw),4,true));
+  var ix=b64bytes(d.idx).buffer;geo.setIndex(new THREE.BufferAttribute(d.i32?new Uint32Array(ix):new Uint16Array(ix),1));
+  geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,0.9,0),1.4);return {geo:geo,bind:d.bind}}))}
+function personLook(name){return PLOOKS[name]||(PLOOKS[name]=new Promise(function(ok,no){new THREE.TextureLoader().load('/assets/models/people/'+name+'.webp',function(t){
+  t.anisotropy=4;ok(new THREE.MeshLambertMaterial({map:t,emissiveMap:t,emissive:0x1c1c1c,skinning:true,side:THREE.DoubleSide,alphaTest:0.5}))},undefined,no)}))}
+function dressPerson(o,mesh,look,k){return Promise.all([personFile(mesh),personLook(look)]).then(function(r){var G=r[0],g=o.g,B={},bones=PBONES.map(function(n){var b=new THREE.Bone();b.name=n;B[n]=b;return b});
+  PBONES.forEach(function(n){var p=PPARENT[n],a=G.bind[n],q=p?G.bind[p]:[0,0,0];B[n].position.set(a[0]-q[0],a[1]-q[1],a[2]-q[2]);if(p)B[p].add(B[n])});
+  var m=new THREE.SkinnedMesh(G.geo,r[1]);m.add(B.hips);var old=g.children.slice();old.forEach(function(c){g.remove(c)});
+  var sc=g.scale.x,px=g.position.clone(),ry=g.rotation.y;g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.y=0;g.updateMatrixWorld(true);g.add(m);m.updateMatrixWorld(true);m.bind(new THREE.Skeleton(bones));
+  g.scale.setScalar(k||1);g.position.copy(px);g.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;o.B=B;o.hipY=G.bind.hips[1];o.model=mesh;posePerson(o,0,o.amt>0.5?1:0,0,0)})['catch'](function(){})}
+
 // floating marker: a map pin with a yellow star, always facing the camera
 var icon=(function(){var c=document.createElement('canvas');c.width=128;c.height=168;var g=c.getContext('2d');
   g.beginPath();g.moveTo(64,162);g.bezierCurveTo(22,104,8,84,8,60);g.arc(64,60,56,Math.PI,0);g.bezierCurveTo(120,84,106,104,64,162);g.closePath();
@@ -1724,7 +1746,11 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
     else{x+=dir*sp*dt;ph+=dt*sp*4.4;if(x>b||x<a){dir=-dir;wt=1+Math.random()*3}if(Math.random()<dt*0.04)wt=2+Math.random()*4}
     posePerson(P,ph,wt>0?0:1,t,dt);var want=dir>0?Math.PI/2:-Math.PI/2;face+=(want-face)*Math.min(1,dt*5);
     P.g.position.set(x,groundY(x,n[2]),n[2]);P.g.rotation.y=face});
+  P.dress=[['m1','m1a'],['f2','f2a'],['f3','f3a'],['m3','m3a'],['f4','f4a'],['m2','m2a'],['f2','f2b'],['m2','m2b']][i];P.k=(n[8]&&n[8].k)||1;
 });
+// fetch the modelled people once the town is up, the visitor first; skipped for visitors who asked their browser to save data
+if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){dressPerson(PL,'f1','visitor',1).then(function(){
+  PEOPLE.forEach(function(o,i){if(o.dress)setTimeout(function(){dressPerson(o,o.dress[0],o.dress[1],o.k)},i*120)})})},400);
 (function(){var C=DRVS.map(function(g,i){return {g:g,x:g.position.x,wait:i?0:4,r:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
     var ahead=c.x-st.x,stop=Math.abs(st.z+1.75)<2.6&&ahead>0&&ahead<8;
