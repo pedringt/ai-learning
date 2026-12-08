@@ -565,8 +565,19 @@ function leafCompile(sh){sh.uniforms.sunDir=LEAFU.sunDir;sh.uniforms.leafDay=LEA
       +'outgoingLight+=diffuseColor.rgb*vec3(1.0,1.08,0.45)*leafDay*(0.9*back*(0.35+0.65*rim)+0.12*rim*rim);')}
 function tmat(kind,color,rx,ry,extra){
   var t=new THREE.CanvasTexture(canvasFor(kind));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=4;
-  var o={color:color,map:t};if(extra)for(var k in extra)o[k]=extra[k];return new THREE.MeshLambertMaterial(o);
+  var o={color:color,map:t};if(extra)for(var k in extra)o[k]=extra[k];
+  if(kind==='pavers'){o.roughness=0.92;o.metalness=0;var pm=new THREE.MeshStandardMaterial(o);PAVE.push([pm,rx,ry]);if(SURF.pavement)paveUse(PAVE[PAVE.length-1]);return pm}
+  return new THREE.MeshLambertMaterial(o);
 }
+// ---------- photographed surface detail (Poly Haven, CC0; see ASSETS.md) ----------
+// Each surface keeps its code-drawn texture until its two small pictures arrive: a neutral detail map the town's own
+// colours tint, and a map of surface bumps. If a file fails to load, the drawn texture simply stays.
+var PAVE=[],STUCCOS=[],SURF={},reduceData=!!(navigator.connection&&navigator.connection.saveData);
+function surfLoad(name,cb){var got={},n=0;['d','n'].forEach(function(k){new THREE.TextureLoader().load('/assets/textures/'+name+'_'+k+'.webp',function(t){got[k]=t;if(++n===2){SURF[name]=got;cb(got)}})})}
+function surfTex(t,rx,ry){var c=t.clone();c.wrapS=c.wrapT=THREE.RepeatWrapping;c.repeat.set(rx,ry);c.anisotropy=4;c.needsUpdate=true;return c}
+function surfUse(m,S,rx,ry,ns){m.map=surfTex(S.d,rx,ry);m.normalMap=surfTex(S.n,rx,ry);m.normalScale=new THREE.Vector2(ns,ns);m.needsUpdate=true}
+function paveUse(e){surfUse(e[0],SURF.pavement,e[1]/3,e[2]/3,0.7)}   // the photo holds six slabs across where the drawn one held two
+if(!reduceData)surfLoad('pavement',function(){PAVE.forEach(paveUse)});
 function M(geo,c,x,y,z,parent,flat){var m=new THREE.Mesh(geo,typeof c==='number'?mat(c):c);m.position.set(x,y,z);m.castShadow=!flat;m.receiveShadow=true;(parent||CUR||scene).add(m);return m}
 function box(w,h,d,c,x,y,z,parent,flat){return M(new THREE.BoxGeometry(w,h,d),c,x,y,z,parent,flat)}
 function cyl(rt,rb,h,seg,c,x,y,z,parent,flat){return M(new THREE.CylinderGeometry(rt,rb,h,seg),typeof c==='number'?smat(c):c,x,y,z,parent,flat)}
@@ -592,6 +603,7 @@ M(new THREE.BoxGeometry(340,1,140-SHORE),macro(tmat('grass',GRASS,60,31)),0,-0.5
 var STREETL=380; // the street runs on past the last buildings and fades into the haze
 var ROADM=macro(new THREE.MeshStandardMaterial({color:ROAD,map:tmat('asphalt',ROAD,92,2).map,roughness:0.94,metalness:0,envMapIntensity:0.2}),1),ROADC=new THREE.Color(ROAD);
 M(new THREE.BoxGeometry(STREETL,0.1,7),ROADM,0,0.05,0,null,true);
+if(!reduceData)surfLoad('asphalt',function(S){surfUse(ROADM,S,STREETL/3.5,2,1.4)});
 [-1,1].forEach(function(q){
   box(STREETL,0.24,0.36,CURB,0,0.12,q*3.6,null,true);
   M(new THREE.BoxGeometry(STREETL,0.2,2.2),macro(tmat('pavers',WALK,172,1)),0,0.1,q*4.85,null,true);
@@ -982,10 +994,12 @@ function decoShared(){if(DSH)return DSH;var bump=noiseNormal(256,2.2,8),fine=noi
 // Baked shading: each building has one greyscale texture (assets/models/<id>_ao.webp, baked in Blender by design-src/bake.py)
 // recording how much open sky each point of its walls sees. It darkens corners, window recesses and the undersides of
 // canopies and ledges. Sun and shadows stay live. The materials below get their own copy per building to carry it.
+function stuccoUse(m){surfUse(m,SURF.stucco,STUR,STUR,1.5)}
+var STUR=1;if(!reduceData)surfLoad('stucco',function(){STUCCOS.forEach(stuccoUse)});
 function aoCopy(m){var c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.defines=Object.assign({},m.defines);return c}
 function decoMats(p){var c=DECO[p.id],S=decoShared(),m={};for(var k in S)m[k]=S[k];
   ['trim','base','roof','terrazzo','dark'].forEach(function(k){m[k]=aoCopy(S[k])});
-  m.stucco=wallStd({color:c.stucco,roughness:0.92,normalMap:S.bump,normalScale:new THREE.Vector2(0.55,0.55)},1);
+  m.stucco=wallStd({color:c.stucco,roughness:0.92,normalMap:S.bump,normalScale:new THREE.Vector2(0.55,0.55)},1);STUCCOS.push(m.stucco);if(SURF.stucco)stuccoUse(m.stucco);
   m.interior=new THREE.MeshStandardMaterial({color:c.interior||0xf3eee4,roughness:0.95,normalMap:S.fine,normalScale:new THREE.Vector2(0.2,0.2)});
   m.accent=new THREE.MeshStandardMaterial({color:c.accent,roughness:0.45});m.door=new THREE.MeshStandardMaterial({color:c.accent,roughness:0.35});
   m.neon_a=new THREE.MeshBasicMaterial({color:c.neonA||0xff5fb0});m.neon_b=new THREE.MeshBasicMaterial({color:c.neonB||0x5fe0ff});
@@ -1194,13 +1208,18 @@ new THREE.TextureLoader().load('/assets/sky/sunset.jpg',function(t){
       'float el=max(asin(clamp(d.y,-1.,1.))/1.5708,0.);vec2 uv=vec2(fract(0.5+(az-sunAz)/6.28318),0.503+0.497*pow(el,0.55));vec3 day=texture2D(map,uv).rgb;'+
       'day=mix(fogC,day*0.78,smoothstep(-0.02,0.07,d.y));vec3 nt=mix(fogC,top,smoothstep(0.,0.6,d.y));gl_FragColor=vec4(mix(day,nt,night),1.);}'});
   SKYU.map.value=t;SKYDOME=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),m);SKYDOME.renderOrder=-1;SKYDOME.frustumCulled=false;scene.add(SKYDOME);
-  var img=t.image,W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),sh=Math.round(SKYU.sunAz.value/6.28318*W);
-  g.drawImage(img,sh,0,W,H);g.drawImage(img,sh-W,0,W,H);
-  var row=g.getImageData(0,Math.round(H*0.47),W,1).data,r=0,gg=0,b=0;for(var i=0;i<W;i++){r+=row[i*4];gg+=row[i*4+1];b+=row[i*4+2]}
-  DAYL.sky.setRGB(r/W/255*0.7,gg/W/255*0.72,b/W/255*0.76);
-  var gr=g.createLinearGradient(0,H*0.5,0,H);gr.addColorStop(0,'#6d7468');gr.addColorStop(0.1,'#4a5248');gr.addColorStop(1,'#2e3430');g.fillStyle=gr;g.fillRect(0,H*0.5,W,H*0.5);
-  var et=new THREE.CanvasTexture(c);et.mapping=THREE.EquirectangularReflectionMapping;
-  try{var pm=new THREE.PMREMGenerator(renderer),e=pm.fromEquirectangular(et).texture;pm.dispose();SKYENV=e;SHINY.forEach(function(mm){mm.envMap=e;mm.needsUpdate=true})}catch(err){}
+  function envFrom(img,tone,photo){var W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),sh=Math.round(SKYU.sunAz.value/6.28318*W);
+    g.drawImage(img,sh,0,W,H);g.drawImage(img,sh-W,0,W,H);
+    if(tone){var row=g.getImageData(0,Math.round(H*0.47),W,1).data,r=0,gg=0,b=0;for(var i=0;i<W;i++){r+=row[i*4];gg+=row[i*4+1];b+=row[i*4+2]}
+      DAYL.sky.setRGB(r/W/255*0.7,gg/W/255*0.72,b/W/255*0.76)}
+    // the photo adds its light and shade (cloud bands, the bright patch round the sun) over the town's own sky colours
+    if(photo){g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=0.75;if('filter' in g)g.filter='grayscale(1) contrast(1.5)';var pw=photo.width,ph=photo.height/2;g.drawImage(photo,0,0,pw,ph,sh,0,W,H*0.5);g.drawImage(photo,0,0,pw,ph,sh-W,0,W,H*0.5);g.restore()}
+    var gr=g.createLinearGradient(0,H*0.5,0,H);gr.addColorStop(0,'#6d7468');gr.addColorStop(0.1,'#4a5248');gr.addColorStop(1,'#2e3430');g.fillStyle=gr;g.fillRect(0,H*0.5,W,H*0.5);
+    var et=new THREE.CanvasTexture(c);et.mapping=THREE.EquirectangularReflectionMapping;
+    try{var pm=new THREE.PMREMGenerator(renderer),e=pm.fromEquirectangular(et).texture;pm.dispose();SKYENV=e;SHINY.forEach(function(mm){mm.envMap=e;mm.needsUpdate=true})}catch(err){}}
+  envFrom(t.image,true);
+  // reflections come from a photographed sunset sky (assets/sky/reflect.jpg, Poly Haven, CC0), which has real cloud and sun detail; blended so the colours stay the town's own; the sky you see is unchanged
+  if(!reduceData)new THREE.TextureLoader().load('/assets/sky/reflect.jpg',function(rt){envFrom(t.image,false,rt.image);applyNight()});
   applyNight()});
 var BEAMMAT=(function(){var c=document.createElement('canvas');c.width=64;c.height=128;var g=c.getContext('2d');
   for(var q=-1;q<=1;q+=2){var gr=g.createRadialGradient(32+q*9,118,2,32+q*5,70,64);gr.addColorStop(0,'rgba(255,240,205,0.9)');gr.addColorStop(0.35,'rgba(255,236,196,0.38)');gr.addColorStop(1,'rgba(255,230,190,0)');g.fillStyle=gr;g.fillRect(0,0,64,128)}
@@ -1523,7 +1542,8 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-52,-9,1.1,'poi
   var prof=[[SHORE+0.1,0.03],[-41,0.03],[-47,-0.34],[-60,-1.2],[-300,-3]],P=[],N=[],U=[];
   for(i=0;i<prof.length-1;i++){var a=prof[i],b=prof[i+1];[[-320,a],[320,a],[320,b],[-320,a],[320,b],[-320,b]].forEach(function(q){P.push(q[0],q[1][1],q[1][0]);N.push(0,1,0);U.push(q[0]/5,q[1][0]/5)})}
   var sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));sg.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
-  var sand=new THREE.Mesh(sg,macro(new THREE.MeshLambertMaterial({color:SAND,map:st2,side:THREE.DoubleSide})));sand.receiveShadow=true;scene.add(sand);
+  var sandM=macro(new THREE.MeshStandardMaterial({color:SAND,map:st2,roughness:1,metalness:0,side:THREE.DoubleSide})),sand=new THREE.Mesh(sg,sandM);
+  if(!reduceData)surfLoad('sand',function(S){surfUse(sandM,S,2.2,2.2,0.45)});sand.receiveShadow=true;scene.add(sand);
   // the sea: turquoise in the shallows, deeper teal further out, mirroring the sky; small waves drift across it
   var wn=noiseNormal(256,3.2,6);wn.repeat.set(70,36);
   var wg=new THREE.PlaneGeometry(900,420,1,24),wp=wg.attributes.position,wc=new Float32Array(wp.count*3),c1=new THREE.Color(dark?0x1d5f6a:0x38b3ae),c2=new THREE.Color(dark?0x0e2f42:0x0e6076),cc=new THREE.Color();
