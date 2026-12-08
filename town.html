@@ -72,6 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <div id="tools">
   <button id="rot" class="chip" type="button" aria-label="Flip the view to the other side of the street" aria-pressed="false" title="Flip view (Q)">⟳</button>
+  <button id="rst" class="chip" type="button" aria-label="Reset the view" title="Reset view (R)">⌖</button>
   <button id="more" class="chip" type="button" aria-label="More controls" aria-expanded="false" title="More controls">≡</button>
   <button id="nite" class="chip more" type="button" aria-label="Switch to night" title="Day / night">☾</button>
   <button id="snd" class="chip more" type="button" aria-label="Sound" aria-pressed="false" title="Sound" style="opacity:.6">♪</button>
@@ -169,30 +170,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #card .note{font-size:13px;color:var(--muted);margin-top:8px}
 @media (max-width:640px){#card{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}}
-/* Building and item cards, game style to match the heads-up display (Paige, Dec 8): a dark mission card with a white frame,
-   the kind on a tab, the name in the display lettering, the actions as a short menu. The same in light and dark, since they
-   sit on the picture. The Directory keeps the page style. */
-#card,#itemCard{--glow:#ff8a5c;--cool:#62e6d6;background:rgba(14,18,26,.9);border:2px solid rgba(255,255,255,.88);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#fff;padding:20px 16px 12px}
-#card.mini{padding:14px 104px 10px 14px}
-#card .kind,#itemCard .kind{position:absolute;left:14px;top:-13px;background:#ffb38f;color:#141a22;font-size:11px;font-weight:900;letter-spacing:.18em;padding:4px 10px;border-radius:6px;white-space:nowrap}
-#card h2,#itemCard strong{font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1.15;color:#fff;margin:2px 0 6px}
-#card.mini h2{font-size:16px;margin:0}
-#card p,#itemCard p,#card .note{color:#c9d2dc}
-#card .note a{color:#ffb38f}
-#card .acts{gap:0;align-items:stretch;border-top:1px solid rgba(255,255,255,.2)}
-#card .pill,#itemCard .pill{display:block;position:relative;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;color:#fff;font:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:12px 6px 12px 24px;cursor:pointer;transition:color .12s,padding .12s}
-#itemCard .pill{border-top:1px solid rgba(255,255,255,.2);border-bottom:0;padding-bottom:4px}
-#card .pill::before,#itemCard .pill::before{content:"\25B8";position:absolute;left:5px;color:var(--glow)}
-#card .pill:not(.alt),#itemCard .pill{color:#ffb38f}
-#card .pill:hover,#card .pill:focus-visible,#itemCard .pill:hover,#itemCard .pill:focus-visible{color:var(--cool);padding-left:29px}
-#card .acts .pill:last-child{border-bottom:0}
-#card button.cbtn{background:none!important;border:0!important;color:#fff!important;box-shadow:none}
-#card .items{border-top:1px solid rgba(255,255,255,.2)}
-#card .items li{border-bottom:1px solid rgba(255,255,255,.14)}
-#card .items h3{color:#ffb38f}
-#card .items a,#card .items li>strong{color:#fff}
-#card .items li>span{color:#c9d2dc}
-@media (prefers-reduced-motion:reduce){#card .pill,#itemCard .pill{transition:none}}
 /* Loading screen, in the same style: the name, a line saying what is happening, and a bar that fills as the town arrives. */
 #boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#3a2a3c 0%,#161c28 45%,#0c1016 100%);color:#fff;transition:opacity .5s}
 #boot.done{opacity:0;pointer-events:none}
@@ -218,6 +195,31 @@ button{font:inherit;color:inherit;cursor:pointer}
 #itemCard{position:fixed;display:none;width:264px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;z-index:7}
 #itemCard strong{display:block;font-size:17px;margin:2px 0 4px}
 #itemCard p{margin:0 0 10px;color:var(--muted);font-size:14px}
+/* Building and item cards, game style to match the heads-up display (Paige, Dec 8): a dark mission card with a white frame,
+   the kind on a tab, the name in the display lettering, the actions as a short menu. The same in light and dark, since they
+   sit on the picture. The Directory keeps the page style. */
+#card,#itemCard{--glow:#ff8a5c;--cool:#62e6d6;background:rgba(14,18,26,.9);border:2px solid rgba(255,255,255,.88);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#fff;padding:20px 16px 12px}
+#card.mini{padding:14px 104px 10px 14px}
+#card .kind,#itemCard .kind{position:absolute;left:14px;top:-13px;background:#ffb38f;color:#141a22;font-size:11px;font-weight:900;letter-spacing:.18em;padding:4px 10px;border-radius:6px;white-space:nowrap}
+#card h2,#itemCard strong{font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1.15;color:#fff;margin:2px 0 6px}
+#card.mini h2{font-size:16px;margin:0}
+#card p,#itemCard p,#card .note{color:#c9d2dc}
+#card .note a{color:#ffb38f}
+#card .acts{gap:0;align-items:stretch;border-top:1px solid rgba(255,255,255,.2)}
+#card .pill,#itemCard .pill{display:block;position:relative;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;color:#fff;font:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:12px 6px 12px 24px;cursor:pointer;transition:color .12s,padding .12s}
+#itemCard .pill{border-top:1px solid rgba(255,255,255,.2);border-bottom:0;padding-bottom:4px}
+#card .pill::before,#itemCard .pill::before{content:"\25B8";position:absolute;left:5px;color:var(--glow)}
+#card .pill:not(.alt),#itemCard .pill{color:#ffb38f}
+#card .pill:hover,#card .pill:focus-visible,#itemCard .pill:hover,#itemCard .pill:focus-visible{color:var(--cool);padding-left:29px}
+#card .acts .pill:last-child{border-bottom:0}
+#card button.cbtn{background:none!important;border:0!important;color:#fff!important;box-shadow:none}
+#card .items{border-top:1px solid rgba(255,255,255,.2)}
+#card .items li{border-bottom:1px solid rgba(255,255,255,.14)}
+#card .items h3{color:#ffb38f}
+#card .items a,#card .items li>strong{color:#fff}
+#card .items li>span{color:#c9d2dc}
+@media (prefers-reduced-motion:reduce){#card .pill,#itemCard .pill{transition:none}}
+@media (max-width:640px){#hint{top:104px;max-width:calc(100% - 96px)}}   /* below the wrapped nav row on phones */
 </style>
 <div id="boot" role="status"><div><b>Context Switch</b><span>Loading the town</span><i><em></em></i></div></div>
 <script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},20000)</script>
@@ -455,7 +457,7 @@ function fillCard(p){
     if(lead){var sw=el('button','See my work','pill');sw.type='button';sw.addEventListener('click',function(){walkToPlace(places.filter(function(q){return q.id==='cases'})[0])});d.appendChild(sw)}   // every visitor starts here (Paige, Dec 8)
     p.actions.forEach(function(a,i){if(lead)i=1;if(a[1]==='#skills'){var b=el('button',a[0],'pill alt');b.type='button';b.addEventListener('click',openSkills);d.appendChild(b)}else d.appendChild(link(arrow(a[0],a[1]),a[1],i?'pill alt':'pill'))});card.appendChild(d)}
   if(p.note){var nt=el('div',null,'note');nt.appendChild(link(p.note,'mailto:'+p.note));card.appendChild(nt)}
-  if(TOUCH&&p.items.length){ // the objects are small to tap on a phone, so list them too, grouped by their kicker
+  if(p.items.length){ // the objects are small to tap on a phone, so list them too, grouped by their kicker
     var box=el('div',null,'items'),ul=null,grp=null;
     p.items.forEach(function(it){var g=it[1]?it[2]:null;
       if(g!==grp||!ul){grp=g;if(g&&p.items.some(function(o){return o[2]!==p.items[0][2]}))box.appendChild(el('h3',g));ul=el('ul');box.appendChild(ul)}
@@ -932,7 +934,7 @@ function furnish(p){ // interiors: the building's links live on objects, readabl
     for(var fi=0;fi<8;fi++)for(var fj=0;fj<8;fj++)box(0.82,0.012,0.8,(fi+fj)%2?0x8d80c4:0x6a5ca8,x-2.87+fi*0.82,af+0.004,z-2.8+fj*0.8,null,true);
     box(4.2,0.02,3.6,0x2a2250,x,af+0.014,z,null,true);box(3.8,0.025,3.2,0x4a3f8a,x,af+0.018,z,null,true);
     [[-1,-2.0,0xff5fb0,0x5fe0ff],[-1,-1.1,0x5fe0ff,0xffe08a],[-1,-0.2,0xffe08a,0x7dffb0],[1,-2.0,0x7dffb0,0xff5fb0],[1,-1.1,0xff5fb0,0xffe08a],[1,-0.2,0x5fe0ff,0x7dffb0]].forEach(function(c,i){var q=c[0],cx=x+q*3.0,cz=z+c[1];
-      box(0.7,1.75,0.72,CABC,cx,af+0.875,cz);[-1,1].forEach(function(e){box(0.5,1.3,0.02,c[2],cx,af+0.95,cz+e*0.365,null,true)});
+      tag(box(0.7,1.75,0.72,CABC,cx,af+0.875,cz),p,it(0,'On the cabinet'));[-1,1].forEach(function(e){box(0.5,1.3,0.02,c[2],cx,af+0.95,cz+e*0.365,null,true)});
       box(0.02,0.42,0.56,glow(c[3]),cx-q*0.36,af+1.3,cz,null,true);box(0.01,0.05,0.4,glow(0x1c1630),cx-q*0.372,af+1.38,cz,null,true);box(0.01,0.05,0.24,glow(0x1c1630),cx-q*0.372,af+1.26,cz-0.08,null,true);
       box(0.04,0.2,0.72,glow(c[2]),cx-q*0.37,af+1.64,cz,null,true);box(0.5,0.03,0.6,glow(c[2]),cx,af+1.765,cz,null,true);
       var cp=box(0.34,0.06,0.72,0x3a3358,cx-q*0.46,af+0.98,cz);cp.rotation.z=q*0.25;cyl(0.012,0.012,0.1,6,0x8a8f96,cx-q*0.46,af+1.05,cz-0.15);ball(0.035,0xd2562f,cx-q*0.46,af+1.11,cz-0.15);
@@ -1025,15 +1027,15 @@ function dressRoom(p){var f=0.3,x=p.x,z=p.z,hw=p.w/2-0.33,PAL={state:[0x7ff0dc,0
 var SERIF='Georgia,"Times New Roman",serif',SANS='system-ui,-apple-system,"Segoe UI",sans-serif';
 var DECOF='"Futura","Century Gothic","Avenir Next","Trebuchet MS",'+SANS;
 var SIGN={
-  hall:{shape:'deco',bg:'#f3ead6',fg:'#3a2e22',line:'#c9a24a',caps:1,sp:7,font:'700 60px '+DECOF},
+  hall:{shape:'arch',bg:'#f3ead6',fg:'#3a2e22',line:'#c9a24a',caps:1,sp:7,font:'700 60px '+DECOF},
   state:{shape:'marquee',bg:'#0f1d2a',fg:'#7ff0dc',line:'#ff7ab8',caps:1,neon:1,sp:8,font:'700 76px '+DECOF},
-  taste:{shape:'marquee',bg:'#1c1422',fg:'#ff6fb5',line:'#5fe0ff',caps:1,neon:1,sp:6,font:'700 74px '+DECOF},
+  taste:{shape:'cinema',bg:'#2a1a2c',fg:'#2a1a2c',line:'#ffe08a',caps:1,sp:8,font:'900 80px '+DECOF},
   health:{shape:'pill',bg:'#0f2a20',fg:'#7dffb0',line:'#e9fff2',caps:1,neon:1,sp:5,font:'700 58px '+DECOF},
   library:{shape:'deco',bg:'#efe6d2',fg:'#3a2e22',line:'#c9a24a',caps:1,sp:9,font:'700 62px '+DECOF},
-  cases:{shape:'deco',bg:'#1f2a44',fg:'#f0d27a',line:'#e6c35c',caps:1,sp:5,font:'700 56px '+DECOF},
+  cases:{shape:'oval',bg:'#1f2a44',fg:'#f0d27a',line:'#e6c35c',caps:1,sp:5,font:'700 56px '+DECOF},
   exp:{shape:'rect',bg:'#356148',fg:'#fdf6e3',font:'700 70px '+SERIF},
-  post:{shape:'deco',bg:'#2f5fa8',fg:'#ffffff',line:'#f3e2b0',caps:1,sp:7,font:'700 60px '+DECOF},
-  arcade:{shape:'marquee',bg:'#1c1630',fg:'#ff7ac3',line:'#ffe08a',caps:1,neon:1,sp:6,font:'700 68px '+DECOF},
+  post:{shape:'ribbon',bg:'#2f5fa8',fg:'#ffffff',line:'#f3e2b0',caps:1,sp:7,font:'700 60px '+DECOF},
+  arcade:{shape:'ticket',bg:'#1c1630',fg:'#ff7ac3',line:'#ffe08a',caps:1,neon:1,sp:6,font:'700 68px '+DECOF},
   park:{shape:'wood',bg:'#7a5636',fg:'#fdf6e3',font:'italic 700 62px '+SERIF}
 };
 function signTex(p){
@@ -1116,7 +1118,7 @@ function terrazzoTex(){var N=256,cv=document.createElement('canvas');cv.width=cv
 function wallStd(o,grime){var m=new THREE.MeshStandardMaterial(o);m.onBeforeCompile=macroCompile;m.defines=Object.assign({},m.defines,grime?{WALL:''}:{});return m}
 var DECO={ // per building: wall and accent colours, neon, the sign's [height above ground, size, max width, offset from the wall], pin height, camera clearance, wall height
   state:{stucco:0x5fbfd6,accent:0x2f4a66,sign:[7.42,1.05,3.0],top:10.2,block:9.1,H:6.6},
-  taste:{stucco:0xf2a9bd,accent:0x5a2f4a,interior:0x4a3344,neonA:0xff5fb0,neonB:0x5fe0ff,posterA:0x2f5fa8,posterB:0xc94f3a,sign:[7.72,1.0,2.6],top:11,block:9.9,H:7,k:0.68,F:0.62},
+  taste:{stucco:0xf2a9bd,accent:0x5a2f4a,interior:0x4a3344,neonA:0xff5fb0,neonB:0x5fe0ff,posterA:0x2f5fa8,posterB:0xc94f3a,sign:[7.9,1.35,4.6],top:11,block:9.9,H:7,k:0.68,F:0.62},
   health:{stucco:0xbfe6cf,accent:0x2f7d5b,neonA:0x2fae6a,sign:[4.69,0.62,3.2],top:7.6,block:6.3,H:4.2,k:0.68,F:0.62},
   post:{stucco:0xf6b79c,accent:0x2f5fa8,sign:[5.0,0.62,3.9],top:8.4,block:7.2,H:4.4,k:0.68,F:0.62},
   arcade:{stucco:0xc9b8ee,accent:0x4a3f8a,interior:0x5a4d94,neonA:0xff5fb0,neonB:0x5fe0ff,sign:[4.84,0.56,4.2],top:7.3,block:5.9,H:4.4},
@@ -1238,7 +1240,12 @@ function decoPlace(p,s,fz,bz){var c=DECO[p.id];p.accent=c.accent;
   else if(p.inside){shrink(p.x,p.z,c.k,function(){furnish(p)},c.F,0.3);dressRoom(p)}
   else if(p.id==='library'){shrink(p.x,p.z,c.k,function(){libraryInside(p)},c.F,0.3);dressRoom(p)}
   else if(p.id==='cases'){shrink(p.x,p.z,c.k,function(){casesInside(p)},c.F,0.3);dressRoom(p)}
-  if(p.id==='taste'){ // rope posts by the doors and a popcorn cart
+  if(p.id==='taste'){ // the name in black letters on the canopy's three lit faces, cinema style, so it reads from along the street
+    var mqc=document.createElement('canvas');mqc.width=1024;mqc.height=176;var mqg=mqc.getContext('2d');mqg.fillStyle='#15101a';mqg.font='900 150px '+DECOF;mqg.textAlign='center';mqg.textBaseline='middle';
+    var mqt='TASTEMAKE',mqw=mqg.measureText(mqt).width;mqg.save();mqg.translate(512,92);mqg.scale(Math.min(1,980/mqw),1);mqg.fillText(mqt,0,0);mqg.restore();
+    var mqx=new THREE.CanvasTexture(mqc);mqx.anisotropy=8;var mqm=new THREE.MeshBasicMaterial({map:mqx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
+    [[0,5.47,3.0,0],[-2.19,4.5,1.75,-1],[2.19,4.5,1.75,1]].forEach(function(f){var q=new THREE.Mesh(new THREE.PlaneGeometry(f[2],f[2]*0.172),mqm);q.position.set(p.x+f[0],3.35,p.z+f[1]);q.rotation.y=f[3]*Math.atan2(1.85,0.9);(p.cut||scene).add(q)});
+
     [-1,1].forEach(function(q){cyl(0.05,0.05,1,6,0xe0b84a,p.x+q*1.7,0.5,fz+1.6);ell(0.1,0.1,0.1,0xe0b84a,p.x+q*1.7,1.05,fz+1.6);cyl(0.18,0.2,0.06,8,0xe0b84a,p.x+q*1.7,0.03,fz+1.6);box(0.06,0.06,1.2,0xa8243a,p.x+q*1.7,0.85,fz+1.0)});
     var cx=p.x+3.1,cz=fz+2.2;shrink(cx,cz,0.7,function(){box(1.1,0.8,0.7,0xc9302f,cx,0.75,cz);box(1,0.7,0.6,new THREE.MeshLambertMaterial({color:0xdff1f7,transparent:true,opacity:0.5}),cx,1.5,cz,null,true);
       blob(0.36,0xf7e39a,cx,1.35,cz,null,0.7);box(1.3,0.12,0.9,0xc9302f,cx,1.92,cz);box(1.3,0.06,0.9,WHITE,cx,2,cz);
@@ -1269,11 +1276,19 @@ places.forEach(function(p){
   var s=p.s,fz=p.z+s*p.d/2,bz=p.z-s*p.d/2,fr=s>0?0:Math.PI,br=s>0?Math.PI:0;
   if(p.id==='exp'){
     M(new THREE.BoxGeometry(12,0.1,3),tmat('pavers',WALK,6,1.5),p.x,0.07,p.z-0.3,null,true);
+    // The plaques face the path (the visitor arrives on the road side) and read oldest first from left to right in that view.
     p.items.forEach(function(it,k){
-      var px=p.x+(k-1)*3.6;
+      var px=p.x-(k-1)*3.6;
       cyl(0.16,0.2,1.5,8,0x5a5348,px,0.75,p.z);
-      var pl=tag(box(2.5,1.6,0.25,0xc9a85c,px,2,p.z+0.1),p,it);pl.rotation.x=0.35;
-      box(2,0.14,0.05,0x6b5a2e,px,2.3,p.z+0.44).rotation.x=0.35;box(1.5,0.1,0.05,0x6b5a2e,px,1.95,p.z+0.32).rotation.x=0.35;box(1.2,0.1,0.05,0x6b5a2e,px,1.7,p.z+0.23).rotation.x=0.35;
+      var pg=new THREE.Group();pg.position.set(px,2,p.z-0.1);pg.rotation.x=-0.35;scene.add(pg);
+      tag(box(2.5,1.6,0.25,0xc9a85c,0,0,0,pg),p,it);box(2.62,1.72,0.12,0x6b5a2e,0,0,0.08,pg);
+      var c=document.createElement('canvas');c.width=500;c.height=320;var g=c.getContext('2d');g.fillStyle='#d8b96a';g.fillRect(0,0,500,320);g.strokeStyle='#6b5a2e';g.lineWidth=6;g.strokeRect(14,14,472,292);
+      g.fillStyle='#3a2e16';g.textAlign='center';g.font='700 26px '+DECOF;g.fillText(String(k+1),250,62);g.font='700 44px '+DECOF;
+      var words=it[0].split(' '),lines=[''],li=0;words.forEach(function(w){var t=lines[li]?lines[li]+' '+w:w;if(g.measureText(t).width>430&&lines[li]){lines.push(w);li++}else lines[li]=t});
+      lines.forEach(function(l,i){g.fillText(l,250,128+i*50)});
+      g.font='600 22px '+SANS;var dw=(it[3]||'').split(' '),dl=[''],di=0;dw.forEach(function(w){var t=dl[di]?dl[di]+' '+w:w;if(g.measureText(t).width>420&&dl[di]){dl.push(w);di++}else dl[di]=t});
+      dl.forEach(function(l,i){g.fillText(l,250,150+lines.length*50+i*30)});
+      var tx=new THREE.CanvasTexture(c);tx.anisotropy=8;var fm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.5),new THREE.MeshLambertMaterial({map:tx}));fm.position.set(0,0,-0.13);fm.rotation.y=Math.PI;pg.add(fm);tag(fm,p,it);
     });
     hedgeBox(11.5,1.2,0.9,p.x,0.6,p.z+1.6);bed(p.x,p.z+2.6,10,1);
     pot(p.x-6.2,p.z,0);pot(p.x+6.2,p.z,3);
@@ -2429,7 +2444,8 @@ function camAt(t,ca,far,out){var d=CAMR*far*(1-0.4*t),hz=Math.cos(tilt)*d*(1-0.3
 var CAMV={x:0,y:0,z:0};
 function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}return 1}
 var wide=0,wideGo=0,signK=0;   // a first-time visitor sees the street before the door (Paige, Dec 8)
-var fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
+var ROOML=new THREE.PointLight(0xffe6c0,0,15,1.6);scene.add(ROOML);
+var keyAng=null,leaned=false,fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
 var NIGHTL={hi:0.62,si:0.42,hc:new THREE.Color(0x8ea2dc),hg:new THREE.Color(0x2e3d56),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
 // Night: the road looks wet. Its surface turns glossy (see applyNight) and each lit front, neon sign and street lamp leaves a
@@ -2457,6 +2473,7 @@ function applyCut(){places.forEach(function(p){if(!p.cut)return;var on=p===near,
 function viewFor(p){return p.id==='hall'||p.id==='cases'||p.id==='post'||p.id==='exp'?-1:1}
 function setView(dir){camAngT=dir>0?0:Math.PI;syncSide(true)}
 function flipView(){setView(south?-1:1)}
+function resetView(){setView(near?viewFor(near):south?1:-1);tiltT=TILT0;zoomT=1;leaned=false}
 // Called whenever the camera angle changes. Signs and the lifted wall only change when the camera passes to the
 // other side of the street: signs then flip to face it, and hold still while you turn (Paige, Dec 6).
 function syncSide(force){var cc=Math.cos(camAngT),s2=force?cc>=0:(cc>0.3?true:cc<-0.3?false:south);
@@ -2464,7 +2481,7 @@ function syncSide(force){var cc=Math.cos(camAngT),s2=force?cc>=0:(cc>0.3?true:cc
 function setZoom(z){zoomT=Math.max(ZMIN,Math.min(ZMAX,z))}
 $('zin').onclick=function(){setZoom(zoomT/1.3)};$('zout').onclick=function(){setZoom(zoomT*1.3)};
 function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math.round(st.x*10)/10,z:Math.round(st.z*10)/10,night:night}))}catch(e){}}
-$('rot').addEventListener('click',flipView);
+$('rot').addEventListener('click',flipView);$('rst').addEventListener('click',resetView);
 $('nite').addEventListener('click',function(){night=night?0:1;this.textContent=night?'☀':'☾';this.setAttribute('aria-label',night?'Switch to day':'Switch to night');save()});
 $('go').addEventListener('click',function(){save()});
 try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(!(sv&&sv.seen))wide=1;if(sv&&sv.seen){$('intro').style.display='none';
@@ -2508,6 +2525,7 @@ window.addEventListener('keydown',function(e){
   if(e.key==='Escape'){hideItem();if(sheetOpen)closeSheet();return}
   if(sheetOpen||$('intro').style.display!=='none'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='q'||e.key==='Q'||e.key==='e'||e.key==='E'){flipView();return}
+  if(e.key==='r'||e.key==='R'){resetView();return}
   if(e.key==='+'||e.key==='='){setZoom(zoomT/1.3);e.preventDefault();return}
   if(e.key==='-'||e.key==='_'){setZoom(zoomT*1.3);e.preventDefault();return}
   var k=MAP[e.key];if(k){keys[k]=true;stopWalk();faceT=null;e.preventDefault()}
@@ -2564,7 +2582,7 @@ canvas.addEventListener('pointermove',function(e){
     ptrs.set(e.pointerId,[e.clientX,e.clientY]);
     if(ptrs.size>=2){var d=pinchDist();if(pinch0>0&&d>0)setZoom(zoom0*pinch0/d);return}
     if(downAt&&!dragging&&Math.abs(e.clientX-downAt[0])+Math.abs(e.clientY-downAt[1])>12){dragging=true;setHover(null);hideItem();canvas.style.cursor='grabbing'}
-    if(dragging){dragHold=8;camAngT-=(e.clientX-lastX)*0.008;camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));camAng=camAngT;syncSide();
+    if(dragging){dragHold=8;leaned=false;camAngT-=(e.clientX-lastX)*0.008;camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));camAng=camAngT;syncSide();
       tiltT=Math.max(TMIN,Math.min(TMAX,tiltT+(e.clientY-lastY)*0.005));lastX=e.clientX;lastY=e.clientY;return}
     lastX=e.clientX;lastY=e.clientY;
   }
@@ -2630,7 +2648,7 @@ function placeCard(){
   if(p.id==='exp'){x=W-cw-16;y=H-ch-24}   // clear of the three plaques
   x=Math.max(8,Math.min(x,W-cw-8));y=Math.max(64,Math.min(y,H-ch-16));
   // keep the card off the round buttons down the right edge: sit below them, or beside them when there is no room below
-  var tr=$('tools').getBoundingClientRect();if(tr.width&&x+cw>tr.left-8&&y<tr.bottom+8){if(tr.bottom+8+ch<=H-16)y=tr.bottom+8;else x=tr.left-cw-10}
+  var tr=$('tools').getBoundingClientRect();if(tr.width&&x+cw>tr.left-8&&y<tr.bottom+8)x=tr.left-cw-10;   // always beside them, so opening the menu never moves the card
   card.style.left=x+'px';card.style.top=y+'px';
 }
 function step(dt){
@@ -2638,10 +2656,11 @@ function step(dt){
   if(!sheetOpen){
     if(path.length){
       var t=path[0],dx=t.x-st.x,dz=t.z-st.z,dist=Math.sqrt(dx*dx+dz*dz);
-      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);setView(viewFor(arriving));arriving=null}}}
+      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);setView(viewFor(arriving));tiltT=TILT0;zoomT=1;leaned=false;arriving=null}}}
       else{mvx=dx/dist;mvz=dz/dist}
     }else{
-      var kf=(keys.f?1:0)-(keys.b?1:0),kr=(keys.r?1:0)-(keys.l?1:0);mvx=-Math.sin(camAngT)*kf+Math.cos(camAngT)*kr;mvz=-Math.cos(camAngT)*kf-Math.sin(camAngT)*kr;
+      var kf=(keys.f?1:0)-(keys.b?1:0),kr=(keys.r?1:0)-(keys.l?1:0);if(!kf&&!kr)keyAng=null;else if(keyAng===null)keyAng=camAngT;   // the heading is fixed when the key goes down: the camera's lean must not bend the walk
+      var ka=keyAng===null?camAngT:keyAng;mvx=-Math.sin(ka)*kf+Math.cos(ka)*kr;mvz=-Math.cos(ka)*kf-Math.sin(ka)*kr;
       var n=Math.sqrt(mvx*mvx+mvz*mvz);if(n>0){mvx/=n;mvz/=n}
     }
   }
@@ -2652,8 +2671,9 @@ function step(dt){
   if(dragHold>0)dragHold-=dt;
   // While you walk the camera stays on its side of the street and only leans a little towards where you are heading
   // (it used to swing right round behind you, which was a lot of spinning for a stroll).
-  else if(moving&&!reduce&&st.v>3){var cb=south?0:Math.PI,want=cb+0.4*Math.sin(angDiff(st.th+Math.PI,cb));camAngT+=angDiff(want,camAngT)*Math.min(1,0.6*dt);camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));syncSide()}
-  else if(faceT!==null)st.th+=angDiff(faceT,st.th)*Math.min(1,8*dt);
+  else if(moving&&!reduce&&st.v>3){var cb=south?0:Math.PI,want=cb+0.4*Math.sin(angDiff(st.th+Math.PI,cb));camAngT+=angDiff(want,camAngT)*Math.min(1,0.6*dt);camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));leaned=true;syncSide()}
+  else if(leaned&&!moving){var cb2=south?0:Math.PI,df=angDiff(cb2,camAngT);camAngT+=df*Math.min(1,1.6*dt);if(Math.abs(df)<0.01){camAngT=cb2;leaned=false}}   // the lean eases back once you stop
+  if(!moving&&faceT!==null)st.th+=angDiff(faceT,st.th)*Math.min(1,8*dt);
   var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false;
   var CL=colliders.concat(DRVS.map(function(g){return {x:g.position.x,z:g.position.z,w:g.userData.len||4.6,d:2.0}})); // moving cars are solid too
   for(var i=0;i<CL.length;i++){
@@ -2778,6 +2798,7 @@ function frame(now){
   var need=liftNeeded(ca,far);lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
   tilt+=(tiltT-tilt)*(reduce?1:Math.min(1,10*dt));
   camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
+  var rin=near&&(near.inside||near.interior);if(rin)ROOML.position.set(near.x,3.2,near.z);ROOML.intensity+=((rin?nightK*1.25:0)-ROOML.intensity)*Math.min(1,dt*3);
   var ahead=2*Math.min(1,tilt/TILT0),lookY=1.25+(1-Math.min(1,tilt/TILT0))*0.4+1.9*signK;camera.lookAt(fol.x-Math.sin(ca)*ahead,lookY,fol.z-Math.cos(ca)*ahead);
   if(FREECAM){camera.position.set(FREECAM[0],FREECAM[1],FREECAM[2]);camera.lookAt(FREECAM[3],FREECAM[4],FREECAM[5])} // test hook only
   // close in, a nearer clipping plane so nothing near the lens is cut off; further out, a far one for depth precision
