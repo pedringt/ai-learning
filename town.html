@@ -1288,8 +1288,9 @@ var POLES=[];
     for(var k=0;k<=12;k++){var t=k/12;pts.push(new THREE.Vector3(a.x+(b.x-a.x)*t,a.y-Math.sin(t*Math.PI)*0.75,a.z))}
     var w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,0.025,4,false),wm);w.castShadow=true;scene.add(w)})})();
 // litter bins and a bus stop
-[[-8,5.55],[30,-5.55],[-40,-5.55],[10.6,-5.55]].forEach(function(b){cyl(0.3,0.26,0.95,12,0x2f4a3a,b[0],0.68,b[1]);cyl(0.33,0.33,0.08,12,0x24382c,b[0],1.18,b[1])});
-(function(){var x=7.5,z=-5.75,G=0x3a4048;[-1.5,1.5].forEach(function(o){box(0.1,2.5,0.1,G,x+o,1.45,z-0.35);box(0.1,2.5,0.1,G,x+o,1.45,z+0.35)});
+[[-8,5.55],[30,-5.55],[-40,-5.55],[3.6,-5.55]].forEach(function(b){cyl(0.3,0.26,0.95,12,0x2f4a3a,b[0],0.68,b[1]);cyl(0.33,0.33,0.08,12,0x24382c,b[0],1.18,b[1])});
+(function(){var x=-50,z=-5.75,G=0x3a4048; // at the west end by the garden, clear of every sign, pole and lamp
+  [-1.5,1.5].forEach(function(o){box(0.1,2.5,0.1,G,x+o,1.45,z-0.35);box(0.1,2.5,0.1,G,x+o,1.45,z+0.35)});
   box(3.4,0.1,1.1,G,x,2.75,z);box(3.4,0.04,1.0,0xb8c4c8,x,2.68,z,null,true);
   var gl=new THREE.MeshStandardMaterial({color:0xcfe3ea,transparent:true,opacity:0.28,roughness:0.05,envMap:ENV,depthWrite:false});box(3,2,0.04,gl,x,1.35,z-0.4);
   box(2.4,0.08,0.4,WOOD,x,0.62,z-0.15);box(0.08,0.5,0.35,G,x-1,0.38,z-0.15);box(0.08,0.5,0.35,G,x+1,0.38,z-0.15);
@@ -1454,8 +1455,17 @@ function wader(x,z,rot,k,blue){var g=new THREE.Group();g.position.set(x,0,z);g.r
   ell(0.04,0.04,0.07,C,0,0.58,0.07,nk);if(blue)ell(0.03,0.015,0.08,0x2b3440,0,0.615,0.03,nk);
   var b=M(new THREE.ConeGeometry(0.018,0.2,5),smat(Bl),0,0.575,0.24,nk);b.rotation.x=Math.PI/2;
   [-1,1].forEach(function(q){ell(0.008,0.008,0.008,0x15181b,q*0.032,0.59,0.1,nk)});
-  colliders.push({x:x,z:z,w:0.5,d:0.7});var ph=rnd()*6;
-  critters.push(function(t){var c=Math.sin(t*0.4+ph);nk.rotation.x=c>0.35?Math.min(1.5,(c-0.35)*3.2):0});
+  var ph=rnd()*6,W=[-1,1].map(function(q){var w=new THREE.Group();w.position.set(q*0.1,0.8,0);g.add(w);box(0.62,0.02,0.3,C,q*0.31,0,0,w);box(0.3,0.02,0.2,blue?0x4f5f72:C,q*0.72,0,-0.03,w);w.visible=false;return w});
+  // They take off when you walk up to them, circle out of reach, and come back to the same spot once you have moved away.
+  var fly=0,ft=0,dir=[0,-1],FH=6.5,A=[x,z];
+  critters.push(function(t,dt){var d=Math.hypot(st.x-x,st.z-z),e,p,a;
+    if(!fly){var c=Math.sin(t*0.4+ph);nk.rotation.x=c>0.35?Math.min(1.5,(c-0.35)*3.2):0;
+      if(d<5.5){var ax=x-st.x,az=z-st.z;if(z<SHORE)az=-Math.abs(az)-3;var l=Math.hypot(ax,az)||1;dir=[ax/l,az/l];A=[x+dir[0]*16+5,z+dir[1]*16];fly=1;ft=0;W.forEach(function(w){w.visible=true});nk.rotation.x=0.9}return}
+    ft+=dt;var f=Math.sin(t*10+ph)*0.8;W[0].rotation.z=-f;W[1].rotation.z=f;
+    if(fly===1){p=Math.min(1,ft/3.2);e=p*p*(3-2*p);g.position.set(x+(A[0]-x)*e,FH*Math.sin(e*Math.PI/2),z+(A[1]-z)*e);g.rotation.y=Math.atan2(A[0]-x,A[1]-z);if(p>=1){fly=2;ft=0}}
+    else if(fly===2){a=ft*0.7;g.position.set(A[0]-5+Math.cos(a)*5,FH+Math.sin(ft)*0.4,A[1]+Math.sin(a)*5);g.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a));if(ft>5&&d>11&&Math.cos(a)>0.985){fly=3;ft=0}}
+    else{p=Math.min(1,ft/3.6);e=p*p*(3-2*p);g.position.set(A[0]+(x-A[0])*e,FH*Math.cos(e*Math.PI/2),A[1]+(z-A[1])*e);g.rotation.y=Math.atan2(x-A[0],z-A[1]);
+      if(p>=1){fly=0;g.position.set(x,0,z);g.rotation.y=rot;W.forEach(function(w){w.visible=false})}}});
 }
 wader(-22,-39.4,2.6,1,false);wader(-19.6,-40.1,-2.9,0.9,false);wader(39.3,20.2,1.4,1.25,true);wader(33,-39.8,3.4,1,false);
 
@@ -1592,6 +1602,30 @@ function butterfly(cx,cz,col){var g=new THREE.Group();scene.add(g);var wm=new TH
 }
 [[11,20.5,0xe8a23a],[11,17,0xffffff],[-44,17,0xf2c230],[-47,-17,0xffffff],[27,30,0xe8a23a],[-25,31,0x9fc4e8],[17,-8,0xf2c230],[-24,23,0xffffff],[6,-32,0xe8a23a]].forEach(function(b){butterfly(b[0],b[1],b[2])});
 
+// Cats: each has a favourite spot. Walk up to one and it comes over and winds round your legs, tail up; it follows for
+// a little way if you stroll off, then goes home. My own simple shapes; no collisions, so they never block the way.
+function cat(x,z,c,c2){var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rnd()*6.28;scene.add(g);var b=new THREE.Group();g.add(b);
+  ell(0.075,0.08,0.2,c,0,0.2,0,b);ell(0.07,0.075,0.1,c2,0,0.19,0.12,b);                                            // body, chest
+  var hd=new THREE.Group();hd.position.set(0,0.28,0.22);b.add(hd);ell(0.065,0.058,0.062,c,0,0,0,hd);ell(0.034,0.026,0.03,c2,0,-0.018,0.045,hd);ell(0.008,0.006,0.006,0xd98a8a,0,-0.008,0.072,hd);
+  [-1,1].forEach(function(q){var e=M(new THREE.ConeGeometry(0.024,0.05,4),smat(c),q*0.038,0.06,0,hd);e.rotation.z=-q*0.2;ell(0.009,0.011,0.005,0x2a3a1a,q*0.027,0.008,0.054,hd)});
+  var legs=[[-0.045,0.13],[0.045,0.13],[-0.045,-0.13],[0.045,-0.13]].map(function(q){var l=new THREE.Group();l.position.set(q[0],0.14,q[1]);b.add(l);cyl(0.02,0.017,0.14,6,c,0,-0.07,0,l);ell(0.022,0.012,0.028,c2,0,-0.135,0.008,l);return l});
+  var tl=new THREE.Group();tl.position.set(0,0.23,-0.19);b.add(tl);var t1=cyl(0.016,0.02,0.16,6,c,0,0.08,0,tl),t2=new THREE.Group();t2.position.set(0,0.16,0);tl.add(t2);cyl(0.012,0.016,0.14,6,c,0,0.07,0,t2);
+  g.traverse(function(m){m.receiveShadow=false});
+  var s={mode:0,ph:rnd()*6,th:rnd()*6,purr:0};
+  critters.push(function(t,dt){var px=g.position.x,pz=g.position.z,dv=Math.hypot(st.x-px,st.z-pz),dh=Math.hypot(st.x-x,st.z-z),tx,tz,sp=0,up=0;
+    if(s.mode===0&&dv<4.2&&dh<7)s.mode=1;if(s.mode&&dh>9.5)s.mode=3;if(s.mode===3&&Math.hypot(px-x,pz-z)<0.15){s.mode=0;if(dh<7)s.mode=dv<4.2?1:0}
+    if(s.mode===1||s.mode===2){
+      if(dv>0.7&&s.mode===1||dv>1.1){s.mode=1;tx=st.x;tz=st.z;sp=dv>2.5?3.4:2.2}
+      else{s.mode=2;s.th+=dt*1.5;tx=st.x+Math.sin(s.th)*0.3;tz=st.z+Math.cos(s.th)*0.3;sp=1.0;up=1;s.purr-=dt;if(s.purr<=0&&soundOn&&AC){s.purr=1.6;tone(48,44,0.9,0.03,'sawtooth')}}}
+    else if(s.mode===3){tx=x;tz=z;sp=2.2}
+    var mv=0;if(sp){var dx=tx-px,dz=tz-pz,d=Math.hypot(dx,dz);if(d>0.03){mv=Math.min(sp*dt,d);g.position.x+=dx/d*mv;g.position.z+=dz/d*mv;g.rotation.y+=angDiff(Math.atan2(dx,dz),g.rotation.y)*Math.min(1,dt*9)}}
+    g.position.y=groundY(g.position.x,g.position.z)-0.005;
+    var walking=mv>0.002;s.ph+=dt*(walking?14:0);legs.forEach(function(l,i){l.rotation.x=walking?Math.sin(s.ph+(i===0||i===3?0:Math.PI))*0.55:0;l.visible=!!s.mode});
+    b.position.y+=((s.mode?0:-0.085)-b.position.y)*Math.min(1,dt*6);b.rotation.z+=((up?0.16:0)-b.rotation.z)*Math.min(1,dt*5);   // loafing at home; leaning in while it rubs
+    tl.rotation.x+=((s.mode?-0.15:-1.35)-tl.rotation.x)*Math.min(1,dt*5);t2.rotation.x=(s.mode?0.5:-0.2)+Math.sin(t*1.7+s.ph*0+x)*0.35;tl.rotation.z=Math.sin(t*1.1+x)*0.25;
+    hd.rotation.x=up?-0.35:Math.sin(t*0.5+x)*0.08;});
+}
+[[-33.5,5.35,0xd98a3d,0xf3e6d2],[2.5,-5.35,0x7d8187,0xe9e7e2],[22.5,5.35,0x25252a,0xf2f0ea]].forEach(function(q){cat(q[0],q[1],q[2],q[3])});
 // birds crossing the sky
 function bird(off,zc,spd){var g=new THREE.Group();scene.add(g);var C=0x3a4048;ell(0.1,0.09,0.28,C,0,0,0,g);ell(0.07,0.07,0.08,C,0,0.03,0.26,g);
   var L=new THREE.Group(),R=new THREE.Group();g.add(L);g.add(R);box(0.6,0.03,0.26,C,-0.33,0,0,L);box(0.6,0.03,0.26,C,0.33,0,0,R);g.rotation.y=Math.PI/2;g.position.set(-200,14,zc);
@@ -1748,15 +1782,36 @@ function blocked(ax,az,bx,bz){
     for(var i=0;i<colliders.length;i++){var c=colliders[i];if(Math.abs(x-c.x)<c.w/2+0.65&&Math.abs(z-c.z)<c.d/2+0.65)return true}}
   return false;
 }
-function walkTo(x,z,place){ // straight if clear, otherwise out to the sidewalk, along it, and in
+// Route finding. The town is laid over a half-metre grid; a cell is closed if standing there would touch an obstacle.
+// A click finds the shortest open route (A*), then drops every corner that can be skipped with a clear straight line.
+// If the place clicked is itself closed (inside a hedge, a wall, the pond) the walk ends at the nearest open spot.
+var NAV=null;
+function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,z0=-40,W=233,H=161,g=new Uint8Array(W*H);
+  colliders.forEach(function(c){var a=Math.max(0,Math.ceil((c.x-c.w/2-0.64-x0)/C)),b=Math.min(W-1,Math.floor((c.x+c.w/2+0.64-x0)/C)),d=Math.max(0,Math.ceil((c.z-c.d/2-0.64-z0)/C)),e=Math.min(H-1,Math.floor((c.z+c.d/2+0.64-z0)/C));
+    for(var k=d;k<=e;k++)for(var i=a;i<=b;i++)g[k*W+i]=1});
+  return NAV={n:colliders.length,C:C,x0:x0,z0:z0,W:W,H:H,g:g}}
+function navCell(N,x,z){return [Math.max(0,Math.min(N.W-1,Math.round((x-N.x0)/N.C))),Math.max(0,Math.min(N.H-1,Math.round((z-N.z0)/N.C)))]}
+function navOpen(N,c){if(!N.g[c[1]*N.W+c[0]])return c; // nearest open cell, searching outward in rings
+  for(var r=1;r<40;r++){var best=null,bd=1e9;for(var dz=-r;dz<=r;dz++)for(var dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
+      var i=c[0]+dx,k=c[1]+dz;if(i<0||k<0||i>=N.W||k>=N.H||N.g[k*N.W+i])continue;var d=dx*dx+dz*dz;if(d<bd){bd=d;best=[i,k]}}if(best)return best}return c}
+function navClear(N,a,b){var n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*2);for(var k=1;k<n;k++){var i=Math.round(a[0]+(b[0]-a[0])*k/n),j=Math.round(a[1]+(b[1]-a[1])*k/n);if(N.g[j*N.W+i])return false}return true}
+function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=new Float32Array(W*H).fill(1e9),from=new Int32Array(W*H).fill(-1),heap=[[0,S]],done=new Uint8Array(W*H);cost[S]=0;
+  function push(e){var i=heap.push(e)-1;while(i>0){var p=(i-1)>>1;if(heap[p][0]<=e[0])break;heap[i]=heap[p];i=p}heap[i]=e}
+  function pop(){var t=heap[0],e=heap.pop();if(heap.length){var i=0,n=heap.length;for(;;){var l=2*i+1,r=l+1,m=l;if(l>=n)break;if(r<n&&heap[r][0]<heap[l][0])m=r;if(heap[m][0]>=e[0])break;heap[i]=heap[m];i=m}heap[i]=e}return t}
+  function hf(n){var dx=Math.abs(n%W-b[0]),dz=Math.abs((n/W|0)-b[1]);return Math.max(dx,dz)+0.414*Math.min(dx,dz)}
+  while(heap.length){var cur=pop()[1];if(cur===T)break;if(done[cur])continue;done[cur]=1;
+    var cx=cur%W,cz=cur/W|0;for(var dz=-1;dz<=1;dz++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;var nx=cx+dx,nz=cz+dz;if(nx<0||nz<0||nx>=W||nz>=H)continue;var n=nz*W+nx;
+      if(g[n]||done[n]||(dx&&dz&&(g[cz*W+nx]||g[nz*W+cx])))continue;var c=cost[cur]+(dx&&dz?1.414:1);if(c<cost[n]){cost[n]=c;from[n]=cur;push([c+hf(n),n])}}}
+  if(from[T]<0&&T!==S)return null;var cells=[];for(var n2=T;n2>=0;n2=from[n2]){cells.push([n2%W,n2/W|0]);if(n2===S)break}cells.reverse();
+  var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
+function walkTo(x,z,place){
   x=Math.max(-58,Math.min(58,x));z=Math.max(-40,Math.min(40,z));
   path=[];arriving=place||null;faceT=null;stuck=0;
-  if(blocked(st.x,st.z,x,z)){
-    var s1=st.z>=0?1:-1,s2=z>=0?1:-1;
-    if(Math.abs(st.z)>5.2)path.push({x:st.x,z:s1*4.85});
-    if(Math.abs(z)>5.2)path.push({x:x,z:s2*4.85});
-  }
-  path.push({x:x,z:z});
+  var N=navGrid(),a=navOpen(N,navCell(N,st.x,st.z)),b0=navCell(N,x,z),b=navOpen(N,b0),moved=b!==b0,r=navRoute(N,a,b);
+  if(moved){x=N.x0+b[0]*N.C;z=N.z0+b[1]*N.C}
+  if(r&&r.length){r.forEach(function(c,i){path.push(i===r.length-1?{x:x,z:z}:{x:N.x0+c[0]*N.C,z:N.z0+c[1]*N.C})})}
+  else if(r)path.push({x:x,z:z});
+  else{marker.visible=false;arriving=null;return} // no way there (walled in): stay put rather than push against things
   marker.position.x=x;marker.position.z=z;marker.visible=true;
 }
 walkToPlace=function(p){walkTo(p.door[0],p.door[1],p)};
@@ -1946,7 +2001,7 @@ canvas.addEventListener('pointerup',function(e){
   hideItem();aim(e);var o=pick();
   if(live(o)){showItem(o.userData.item,e.clientX,e.clientY);return}
   if(o){walkToPlace(o.userData.place);return}
-  var pt=new THREE.Vector3();if(ray.ray.intersectPlane(groundPlane,pt))walkTo(pt.x,pt.z);
+  var pt=new THREE.Vector3();if(ray.ray.intersectPlane(groundPlane,pt)&&Math.hypot(pt.x-st.x,pt.z-st.z)<70)walkTo(pt.x,pt.z); // a click near the horizon lands far away: ignore it
 });
 canvas.addEventListener('pointermove',function(e){
   if(ptrs.has(e.pointerId)){
@@ -2043,8 +2098,9 @@ function step(dt){
   else if(moving&&!reduce&&st.v>3){var cb=south?0:Math.PI,want=cb+0.4*Math.sin(angDiff(st.th+Math.PI,cb));camAngT+=angDiff(want,camAngT)*Math.min(1,0.6*dt);camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));syncSide()}
   else if(faceT!==null)st.th+=angDiff(faceT,st.th)*Math.min(1,8*dt);
   var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false;
-  for(var i=0;i<colliders.length;i++){
-    var c=colliders[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
+  var CL=colliders.concat(DRVS.map(function(g){return {x:g.position.x,z:g.position.z,w:g.userData.len||4.6,d:2.0}})); // moving cars are solid too
+  for(var i=0;i<CL.length;i++){
+    var c=CL[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
     if(Math.abs(ox)<hw&&Math.abs(oz)<hd){var px=hw-Math.abs(ox),pz=hd-Math.abs(oz);
       var sl=path.length?st.v*dt:0; // slide round the obstacle while auto-walking
       if(px<pz){nx=c.x+(ox<0?-hw:hw);nz+=((mvz||oz)>=0?1:-1)*sl}else{nz=c.z+(oz<0?-hd:hd);nx+=((mvx||ox)>=0?1:-1)*sl}bumped=true}
@@ -2175,7 +2231,7 @@ function frame(now){
   placeCard();drawMini();
   requestAnimationFrame(frame);
 }
-var POSET=null,FREECAM=null;window.__town={cars:DRVS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
+var POSET=null,FREECAM=null;window.__town={cars:DRVS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 if(Math.abs(st.x+24)<2&&st.z>3&&st.z<7){setView(-1);camAng=camAngT}
 requestAnimationFrame(frame);
