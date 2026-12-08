@@ -2145,22 +2145,28 @@ function ease(k){k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
 // the steps, each long enough to read: walk to the door, get in, sit a moment, whistle, the officer walks over, you are helped out, a word, then back to Town Hall
 critters.push(function(t,dt){var G=GAG;if(!G)return;G.t+=dt;var cx=G.g.position.x,cz=G.g.position.z,d=Math.hypot(st.x-cx,st.z-cz);
   if(G.ph===0){
-    if(d<2.9){G.ph=1;G.t=0;stopWalk();G.seat=seatOf(G.g);G.th0=st.th;G['in']=1;thunk()}
+    // close enough to any part of the car counts (a long pickup blocks the way to its door from either end)
+    if(d<4.3){G.ph=1;G.t=0;stopWalk();G.seat=seatOf(G.g);G.th0=st.th;G['in']=1;
+      G.from={x:st.x,z:st.z};G.door={x:G.seat.x,z:G.seat.z+G.side*1.5};st.x=G.door.x;st.z=G.door.z}
     else if(!path.length&&G.t>0.6){if(!G.re&&d<12){G.re=1;walkTo(cx,cz+G.side*1.9)}else{G.g.userData.hold=0;GAG=null}}   // the visitor went somewhere else instead
     else if(G.t>16){G.g.userData.hold=0;GAG=null}
     return}
   stopWalk();keys={};var S=G.seat,gy=groundY(st.x,st.z);
-  function sit(k){k=ease(k);person.position.set(st.x+(S.x-st.x)*k,gy+S.dy*k,st.z+(S.z-st.z)*k);var a=G.th0+Math.atan2(Math.sin(S.th-G.th0),Math.cos(S.th-G.th0))*k;person.rotation.y=a;icon.visible=k<0.5}
+  // u 0..1 walks round to the door, 1..2 climbs in and sits
+  function sit(u){var D=G.door,F=G.from,a=Math.min(1,u),b=ease(u-1),x=F.x+(D.x-F.x)*a,z=F.z+(D.z-F.z)*a,dth=G.side>0?Math.PI:0;
+    person.position.set(x+(S.x-x)*b,gy+S.dy*b,z+(S.z-z)*b);person.rotation.y=u<1?(Math.hypot(D.x-F.x,D.z-F.z)>0.3?Math.atan2(D.x-F.x,D.z-F.z):dth):dth+Math.atan2(Math.sin(S.th-dth),Math.cos(S.th-dth))*b;
+    posePerson(PL,G.t*9,u<1&&u>0?1:0,t,dt);icon.visible=u<1.5}
   function cop(go){OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);posePerson(OFF,G.oph,go?1:0,t,dt)}
   G.g.rotation.z=0;
-  if(G.ph===1){sit(G.t/1.1);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.1)*Math.PI)*0.025*G.side;      // getting in: the car dips to that side
-    if(G.t>1.1){G.ph=2;G.t=0;thunk();toast('Not your car','You got in anyway')}return}
-  if(G.ph===2){sit(1);if(G.t>1.7){G.ph=3;G.t=0;officer(G)}return}                                   // sitting in it
-  if(G.ph===3){sit(1);var dx=st.x-G.ox,dz=st.z-G.oz,l=Math.hypot(dx,dz)||1,go=l>1.3;                   // the officer walks to the door
+  if(G.ph===1){var wk=Math.max(0.25,Math.hypot(G.door.x-G.from.x,G.door.z-G.from.z)/3.2),ti=G.t-wk;sit(ti<0?G.t/wk:1+ti/1.1);   // round to the door, then in: the car dips to that side
+    if(ti>0){if(!G.th1){G.th1=1;thunk()}G.g.rotation.z=Math.sin(Math.min(1,ti/1.1)*Math.PI)*0.025*G.side}
+    if(ti>1.1){G.ph=2;G.t=0;thunk();toast('Not your car','You got in anyway')}return}
+  if(G.ph===2){sit(2);if(G.t>1.7){G.ph=3;G.t=0;officer(G)}return}                                   // sitting in it
+  if(G.ph===3){sit(2);var dx=st.x-G.ox,dz=st.z-G.oz,l=Math.hypot(dx,dz)||1,go=l>1.3;                   // the officer walks to the door
     if(go){var sp=(reduce?40:3.6)*dt;G.ox+=dx/l*sp;G.oz+=dz/l*sp;G.oph+=dt*8}
     OFF.g.rotation.y=go?Math.atan2(dx,dz):Math.atan2(S.x-G.ox,S.z-G.oz);cop(go);if(!go){G.ph=4;G.t=0}return}
-  if(G.ph===4){sit(1);cop(0);if(G.t>0.9){G.ph=5;G.t=0;thunk()}return}                                // a look through the window
-  if(G.ph===5){sit(1-G.t/1.2);cop(0);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
+  if(G.ph===4){sit(2);cop(0);if(G.t>0.9){G.ph=5;G.t=0;thunk()}return}                                // a look through the window
+  if(G.ph===5){sit(2-G.t/1.2);cop(0);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
     if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);toast('Officer','Out you get. Back to Town Hall.')}return}
   if(G.ph===6){G['in']=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
   if(G.ph===7){cop(0);
