@@ -4,7 +4,7 @@ One row per finding. IDs are never reused. Status: **open**, **fixed locally** (
 **on staging**, **could not reproduce**, **on hold**, **won't fix** (Paige's call only).
 Severity: broken, looks wrong, friction, polish.
 
-Sources: A and B are the two review passes Paige shared on 2026-12-08. P is Paige's own notes that day.
+Sources: qa-town is the automated check. A and B are the two review passes Paige shared on 2026-12-08. P is Paige's own notes that day.
 
 | ID | Sev | Finding | Source | Status | Note |
 |---|---|---|---|---|---|
@@ -35,10 +35,12 @@ Sources: A and B are the two review passes Paige shared on 2026-12-08. P is Paig
 | T-025 | friction | Tastemake sign hard to read; signs should differ | P | fixed locally | 2d880e8 |
 | T-026 | polish | Friendlier faces | P | on hold | Paige, Dec 8: not sure it is worth it |
 | T-027 | polish | Thin edge of the bus-stop sign shows a squashed "BUS" | internal | open | |
+| T-028 | friction | Pictures from two runs of the same build differ by 7 to 98% of pixels per view, so automatic picture comparison is not possible | qa-town | open | Needs a freeze hook (stop people, cars, water) |
+| T-029 | friction | In a headless browser the page spends about 27 s in one unbroken main-thread task building the town before the first frame | qa-town | open | Software rendering, so not a real-device number; measure with `?stats` on a device |
 
 ## Not yet verified
 
-- Crossing signal turning red as the visitor crosses; new street and beach props at night (729a49e).
+- New street and beach props at night (729a49e). The crossing signal and bus stop pass in `make qa-town`.
 - New car and officer lines on screen (d0c33e9).
 
 ## Device checks

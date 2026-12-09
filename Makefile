@@ -1,4 +1,4 @@
-.PHONY: qa-bootstrap qa-fast qa-release qa-js qa-python qa-real-model
+.PHONY: qa-bootstrap qa-fast qa-release qa-js qa-python qa-real-model qa-town
 
 # The project venv if it exists, else python3 (a stock Mac has no `python`). Override with PYTHON=...
 PYTHON ?= $(if $(wildcard state-project-complete/.venv/bin/python),$(CURDIR)/state-project-complete/.venv/bin/python,python3)
@@ -56,3 +56,9 @@ qa-release: qa-fast
 	else \
 		echo "No model-sensitive State change detected; skipping paid real-model eval."; \
 	fi
+
+# The town page (town.html) in a headless browser: page errors, page weight, a walk to every place, the crossing signal,
+# the bus, the parked-car sequence, and a picture of each named view. Takes a few minutes; not part of qa-fast.
+# Needs Python Playwright (pip install playwright && playwright install chromium). No model calls.
+qa-town:
+	python3 scripts/town_qa.py $(ARGS)
