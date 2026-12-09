@@ -19,9 +19,12 @@ assert.ok(H.PROJECTS.find(p=>p.id==='authority-lab').noRuntimeAi);
   // Plain-language copy: no em dashes anywhere in the entry.
   assert.ok(!/\u2014/.test(JSON.stringify(pr)));
   const delivery=H.deliveryHealth({name:'main',commit:{sha:'a'.repeat(40),commit:{message:'x'}}},{statuses:[]},{check_runs:[]},pr);
-  assert.deepStrictEqual([delivery.vercel.kind,delivery.vercel.label],['unknown','Cloudflare deploys not connected']);
+  // Dec 9: the GitHub data alone cannot say whether a Cloudflare project deployed, so this is an honest unknown (not
+  // "Watch", which read as "still finishing"). The deploy result comes from the Cloudflare activity feed; see
+  // state-project-health-please-rewind-connectors-tests.js.
+  assert.deepStrictEqual([delivery.vercel.kind,delivery.vercel.label],['unknown','Cloudflare deploy status unavailable']);
   const attention=H.deliveryAttention(delivery,pr);
-  assert.strictEqual(attention.kind,'warn');
+  assert.deepStrictEqual([attention.kind,attention.deployUnknown,attention.title],['unknown',true,'Cloudflare deploy status is unknown']);
   assert.match(attention.detail,/Cloudflare/);
   assert.doesNotMatch(attention.detail,/Vercel/);
   assert.match(H.analyticsGapDetail({configured:false,detail:'Own analytics, not read here.'}),/^Own analytics/);
