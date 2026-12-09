@@ -575,8 +575,8 @@ function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorS
 drawSky(new THREE.Color(SKYTOP),new THREE.Color(SKY));
 // The camera stays at least ~24 units from the town, so a near plane of 4 (not 0.1) keeps depth precise and stops close surfaces flickering.
 var camera=new THREE.PerspectiveCamera(40,1,4,400);
-var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xa9d2d6,dark?0x1f2a24:0xa0705e,dark?0.56:1.02);scene.add(hemi);
-var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffa66a,dark?0.6:2.7);sun.castShadow=true;
+var hemi=new THREE.HemisphereLight(dark?0x9fb4d8:0xb4bcf0,dark?0x1f2a24:0xa66878,dark?0.56:1.02);scene.add(hemi);
+var sun=new THREE.DirectionalLight(dark?0xaec4ff:0xffa07e,dark?0.6:2.7);sun.castShadow=true;
 sun.shadow.mapSize.set(small?1024:2048,small?1024:2048);
 var sc=sun.shadow.camera;sc.left=-48;sc.right=48;sc.top=48;sc.bottom=-48;sc.near=1;sc.far=170;sun.shadow.bias=-0.0008;sun.shadow.normalBias=0.03;
 scene.add(sun);scene.add(sun.target);
@@ -689,7 +689,7 @@ function gable(L,D,rise){ // triangular prism, ridge along x
 }
 function roofOn(L,D,rise,endColor,roofColor,x,y,z,parent){return M(gable(L,D,rise),[mat(endColor),tmat('shingle',roofColor,0.36,0.36)],x,y,z,parent)}
 
-var GRASS=dark?0x33543a:0x5c9a48,LAWN=dark?0x375b3e:0x64a24d,ROAD=dark?0x2a2f36:0x61666e,WALK=dark?0x6b6468:0xdcc0b4,CURB=dark?0x4a5058:0xcfc8bc;
+var GRASS=dark?0x33543a:0x5c9a48,LAWN=dark?0x375b3e:0x64a24d,ROAD=dark?0x2a2f36:0x61666e,WALK=dark?0x6b6468:0xe8c2c0,CURB=dark?0x4a5058:0xcfc8bc;
 var WHITE=dark?0xd8dce0:0xfbfaf5,STONE=0xc9c2b4,WOOD=0x9a7448,DARKWOOD=0x6b4a32,HEDGE=dark?0x2b5a3c:0x47994f,BRICKEND=0xb5654a;
 var GLASSM=new THREE.MeshPhongMaterial({color:dark?0xffe9a8:0x9fd4ea,emissive:dark?0x6a5520:0x1c3640,specular:0x9aa6b2,shininess:90});
 var FLOWERS=[0xff4f7e,0xffd93b,0xffffff,0xe0409a,0xff7a45]; // hibiscus and bougainvillea colours
@@ -1118,14 +1118,14 @@ function terrazzoTex(){var N=256,cv=document.createElement('canvas');cv.width=cv
   var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t}
 function wallStd(o,grime){var m=new THREE.MeshStandardMaterial(o);m.onBeforeCompile=macroCompile;m.defines=Object.assign({},m.defines,grime?{WALL:''}:{});return m}
 var DECO={ // per building: wall and accent colours, neon, the sign's [height above ground, size, max width, offset from the wall], pin height, camera clearance, wall height
-  state:{stucco:0x5fbfd6,accent:0x2f4a66,sign:[7.42,1.05,3.0],top:10.2,block:9.1,H:6.6},
-  taste:{stucco:0xf2a9bd,accent:0x5a2f4a,interior:0x4a3344,neonA:0xff5fb0,neonB:0x5fe0ff,posterA:0x2f5fa8,posterB:0xc94f3a,sign:[7.9,1.35,4.6],top:11,block:9.9,H:7,k:0.68,F:0.62},
-  health:{stucco:0xbfe6cf,accent:0x2f7d5b,neonA:0x2fae6a,sign:[4.69,0.62,3.2],top:7.6,block:6.3,H:4.2,k:0.68,F:0.62},
-  post:{stucco:0xf6b79c,accent:0x2f5fa8,sign:[5.0,0.62,3.9],top:8.4,block:7.2,H:4.4,k:0.68,F:0.62},
-  arcade:{stucco:0xc9b8ee,accent:0x4a3f8a,interior:0x5a4d94,neonA:0xff5fb0,neonB:0x5fe0ff,sign:[4.84,0.56,4.2],top:7.3,block:5.9,H:4.4},
-  hall:{stucco:0xf6e7c1,accent:0x8a4b3a,sign:[8.0,1.0,3.1,-0.2],top:14.8,block:9,H:7},
-  library:{stucco:0xf7d9bd,accent:0x2f6f73,sign:[7.12,0.72,5.0],top:9.6,block:8.5,H:6.6,k:0.68,F:0.42},
-  cases:{stucco:0xcfc2ea,accent:0x5e4f7a,sign:[7.12,0.7,4.3],top:9.7,block:8.5,H:6.6,k:0.68,F:0.42}
+  state:{stucco:0x35cfe0,accent:0x2f4a66,sign:[7.42,1.05,3.0],top:10.2,block:9.1,H:6.6},
+  taste:{stucco:0xff86b4,accent:0x5a2f4a,interior:0x4a3344,neonA:0xff5fb0,neonB:0x5fe0ff,posterA:0x2f5fa8,posterB:0xc94f3a,sign:[7.9,1.35,4.6],top:11,block:9.9,H:7,k:0.68,F:0.62},
+  health:{stucco:0x9af2cc,accent:0x2f7d5b,neonA:0x2fae6a,sign:[4.69,0.62,3.2],top:7.6,block:6.3,H:4.2,k:0.68,F:0.62},
+  post:{stucco:0xff9d8c,accent:0x2f5fa8,sign:[5.0,0.62,3.9],top:8.4,block:7.2,H:4.4,k:0.68,F:0.62},
+  arcade:{stucco:0xb596ff,accent:0x4a3f8a,interior:0x5a4d94,neonA:0xff5fb0,neonB:0x5fe0ff,sign:[4.84,0.56,4.2],top:7.3,block:5.9,H:4.4},
+  hall:{stucco:0xfff0c4,accent:0x8a4b3a,sign:[8.0,1.0,3.1,-0.2],top:14.8,block:9,H:7},
+  library:{stucco:0xffc3a8,accent:0x2f6f73,sign:[7.12,0.72,5.0],top:9.6,block:8.5,H:6.6,k:0.68,F:0.42},
+  cases:{stucco:0xc8a6ff,accent:0x5e4f7a,sign:[7.12,0.7,4.3],top:9.7,block:8.5,H:6.6,k:0.68,F:0.42}
 };
 var DSH=null;
 function decoShared(){if(DSH)return DSH;var bump=noiseNormal(256,2.2,8),fine=noiseNormal(128,1.2,16),env=SKYENV||ENV;
@@ -1406,12 +1406,12 @@ new THREE.TextureLoader().load('/assets/sky/sunset.jpg',function(t){
     fragmentShader:'uniform sampler2D map;uniform float night,sunAz;uniform vec3 top,hor,fogC;varying vec3 vD;void main(){vec3 d=normalize(vD);float az=atan(d.z,d.x);'+
       'float el=max(asin(clamp(d.y,-1.,1.))/1.5708,0.);vec2 uv=vec2(fract(0.5+(az-sunAz)/6.28318),0.503+0.497*pow(el,0.55));vec3 day=texture2D(map,uv).rgb;'+
       'day=clamp((day-0.42)*1.25+0.42,0.,1.);float lum=dot(day,vec3(0.3,0.59,0.11));day=mix(vec3(lum),day,1.18);'+   // more contrast and colour in the photographed sky, and brighter than before (was a flat 0.78)
-      'day=mix(fogC,day*0.96,smoothstep(-0.02,0.07,d.y));vec3 nt=mix(fogC,top,smoothstep(0.,0.6,d.y));gl_FragColor=vec4(mix(day,nt,night),1.);}'});
+      'day*=vec3(1.07,0.9,1.1);day=mix(day,vec3(1.0,0.36,0.6),0.16*smoothstep(0.45,0.0,d.y));day=mix(fogC,day*0.96,smoothstep(-0.02,0.07,d.y));vec3 nt=mix(fogC,top,smoothstep(0.,0.6,d.y));gl_FragColor=vec4(mix(day,nt,night),1.);}'});
   SKYU.map.value=t;SKYDOME=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),m);SKYDOME.renderOrder=-1;SKYDOME.frustumCulled=false;scene.add(SKYDOME);
   function envFrom(img,tone,photo){var W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),sh=Math.round(SKYU.sunAz.value/6.28318*W);
     g.drawImage(img,sh,0,W,H);g.drawImage(img,sh-W,0,W,H);
     if(tone){var row=g.getImageData(0,Math.round(H*0.47),W,1).data,r=0,gg=0,b=0;for(var i=0;i<W;i++){r+=row[i*4];gg+=row[i*4+1];b+=row[i*4+2]}
-      DAYL.sky.setRGB(r/W/255*0.7,gg/W/255*0.72,b/W/255*0.76)}
+      DAYL.sky.setRGB(r/W/255*0.76,gg/W/255*0.64,b/W/255*0.8)}
     // the photo adds its light and shade (cloud bands, the bright patch round the sun) over the town's own sky colours
     if(photo){g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=0.75;if('filter' in g)g.filter='grayscale(1) contrast(1.5)';var pw=photo.width,ph=photo.height/2;g.drawImage(photo,0,0,pw,ph,sh,0,W,H*0.5);g.drawImage(photo,0,0,pw,ph,sh-W,0,W,H*0.5);g.restore()}
     var gr=g.createLinearGradient(0,H*0.5,0,H);gr.addColorStop(0,'#6d7468');gr.addColorStop(0.1,'#4a5248');gr.addColorStop(1,'#2e3430');g.fillStyle=gr;g.fillRect(0,H*0.5,W,H*0.5);
@@ -1748,7 +1748,7 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-47,23,1.05,'po
   if(!reduceData)surfLoad('sand',function(S){surfUse(sandM,S,2.2,2.2,0.45)});sand.receiveShadow=true;scene.add(sand);
   // the sea: turquoise in the shallows, deeper teal further out, mirroring the sky; small waves drift across it
   var wn=noiseNormal(256,3.2,6);wn.repeat.set(70,36);
-  var wg=new THREE.PlaneGeometry(900,420,1,24),wp=wg.attributes.position,wc=new Float32Array(wp.count*3),c1=new THREE.Color(dark?0x1d5f6a:0x38b3ae),c2=new THREE.Color(dark?0x0e2f42:0x0e6076),cc=new THREE.Color();
+  var wg=new THREE.PlaneGeometry(900,420,1,24),wp=wg.attributes.position,wc=new Float32Array(wp.count*3),c1=new THREE.Color(dark?0x1d5f6a:0x2fd0c8),c2=new THREE.Color(dark?0x0e2f42:0x145a8c),cc=new THREE.Color();
   for(i=0;i<wp.count;i++){var d=(210-wp.getY(i))/420;cc.copy(c1).lerp(c2,Math.min(1,Math.pow(d*7,0.7)));wc[i*3]=cc.r;wc[i*3+1]=cc.g;wc[i*3+2]=cc.b}
   wg.setAttribute('color',new THREE.BufferAttribute(wc,3));
   var wm=shiny(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.13,metalness:0.1,envMap:ENV,envMapIntensity:1.15,normalMap:wn,normalScale:new THREE.Vector2(1.1,1.1)}),1.15);
@@ -2527,7 +2527,7 @@ var wide=0,wideGo=0,signK=0;   // a first-time visitor sees the street before th
 var ROOML=new THREE.PointLight(0xffe6c0,0,15,1.6);scene.add(ROOML);
 var keyAng=null,leaned=false,fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
-var NIGHTL={hi:0.62,si:0.42,hc:new THREE.Color(0x8ea2dc),hg:new THREE.Color(0x2e3d56),sc:new THREE.Color(0x9fb4ff),sky:new THREE.Color(0x111c36),top:new THREE.Color(0x060b1a),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
+var NIGHTL={hi:0.62,si:0.42,hc:new THREE.Color(0x9c92e6),hg:new THREE.Color(0x33294f),sc:new THREE.Color(0xb0a6ff),sky:new THREE.Color(0x1a1540),top:new THREE.Color(0x0a0622),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
 // Night: the road looks wet. Its surface turns glossy (see applyNight) and each lit front, neon sign and street lamp leaves a
 // smeared streak of its colour across the asphalt. Soft dark patches sit where buildings meet the ground, day and night.
 var WETS=[];
