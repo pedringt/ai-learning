@@ -4,7 +4,7 @@ One row per finding. IDs are never reused. Status: **open**, **fixed locally** (
 **on staging**, **could not reproduce**, **on hold**, **won't fix** (Paige's call only).
 Severity: broken, looks wrong, friction, polish.
 
-Sources: qa-town is the automated check. A and B are the two review passes Paige shared on 2026-12-08. P is Paige's own notes that day.
+Sources: deep QA is the subagent review of the local build on 2026-12-08 (headless, about 1 frame a second, so nothing timing-dependent was judged). qa-town is the automated check. A and B are the two review passes Paige shared on 2026-12-08. P is Paige's own notes that day.
 
 | ID | Sev | Finding | Source | Status | Note |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ Sources: qa-town is the automated check. A and B are the two review passes Paige
 | T-007 | looks wrong | Night lighting hides interiors; Tastemake screen very bright | A | fixed locally | 2d880e8 adds a room light. Screen brightness not changed; not checked in a picture |
 | T-008 | broken | Holding one arrow key does not walk straight; camera stays crooked after stopping | B | fixed locally | 2d880e8. Not checked in a picture |
 | T-009 | broken | Flower beds are walk-through | B | open | |
-| T-010 | looks wrong | People walk through each other and the visitor | B | open | |
+| T-010 | looks wrong | People walk through each other and the visitor | B, deep QA | open | Deep QA measured passes within 0.3 units |
 | T-011 | broken | Clicking a car does nothing visible | B | could not reproduce | Works in automated runs and for Paige |
 | T-012 | looks wrong | Visitor hidden behind a building, pin showing through the wall | B | open | 22f447b dissolves hedges, fences and trees near the visitor, not buildings |
 | T-013 | looks wrong | Zoomed out at a low angle the camera ends up behind other buildings; palm trunks cover a third | B | open | Reset recovers it |
@@ -37,11 +37,34 @@ Sources: qa-town is the automated check. A and B are the two review passes Paige
 | T-027 | polish | Thin edge of the bus-stop sign shows a squashed "BUS" | internal | open | |
 | T-028 | friction | Pictures from two runs of the same build differ by 7 to 98% of pixels per view, so automatic picture comparison is not possible | qa-town | open | Needs a freeze hook (stop people, cars, water) |
 | T-029 | friction | In a headless browser the page spends about 27 s in one unbroken main-thread task building the town before the first frame | qa-town | open | Software rendering, so not a real-device number; measure with `?stats` on a device |
+| T-030 | broken | "Hands-on" achievement reads (0/1) and cannot be completed | deep QA | fixed locally | The bus code reused a variable name; introduced in 729a49e, never on staging |
+| T-031 | broken | Parked hatchback outside the Case Study Office: the car sequence starts, then silently stops | deep QA | fixed locally | A litter bin blocked the walk to its door; bin moved. Not re-run on this car |
+| T-032 | broken | Reduced motion: clicking a parked car walks the visitor over, then nothing happens | deep QA | fixed locally | Now shows the line only, with no walk or sequence. Not re-run under reduced motion |
+| T-033 | broken | Car click boxes are lost when the car models load; stale boxes sit over empty road | deep QA | fixed locally | Boxes kept through the model swap; only parked cars are clickable |
+| T-034 | looks wrong | Town Hall, flipped view: the roof hides the visitor | deep QA | open | Same family as T-012 |
+| T-035 | looks wrong | Post Office arrival: the visitor is below the bottom edge of the screen | deep QA | open | Same family as T-014 |
+| T-036 | looks wrong | State at full zoom-in and high tilt: the visitor is far off screen | deep QA | open | Same family as T-014 |
+| T-037 | friction | Library, default view: the card covers six books; a signal pole stands in the foreground | deep QA | open | The card lists every title, so they are still reachable |
+| T-038 | friction | Card item lists cut the last row mid-line with nothing to show they scroll | deep QA | fixed locally | Fade at the bottom edge of the list. Not checked in a picture |
+| T-039 | looks wrong | Fountain Park arrival faces the street; the fountain is out of frame until flipped | deep QA | open | Which side to face is Paige's call |
+| T-040 | looks wrong | Career Path plaques unreadable at night; off the bottom of the screen when flipped | deep QA | fixed locally (night) / open (flipped) | Plaque faces now glow a little. Not checked in a picture |
+| T-041 | looks wrong | Car sequence: the visitor is not visible in the cab while seated | deep QA | open | Seen on an earlier build |
+| T-042 | looks wrong | Phone: item card sits over the nav row and camera buttons; Directory buttons 60x21 px, links 17 px tall | deep QA | open | |
+| T-043 | friction | No-WebGL fallback: Escape does not close the Directory; the sheet covers the nav | deep QA | fixed locally (Escape) / open (cover) | Not re-run without WebGL |
+| T-044 | looks wrong | Zoomed out and tilted low on the south pavement, a building wall blocks the visitor | deep QA | open | Same family as T-013 |
+| T-045 | friction | A walk freezes while a sheet is open; clicking the canvas closes the sheet and starts a walk; Escape does not cancel a walk; arrow keys always swallowed | deep QA | open | |
+| T-046 | polish | New-tab arrow wraps alone onto a second line in three card links | deep QA | fixed locally | |
+| T-047 | polish | Welcome dialog opens over an open Town Hall card; Skills links lack the arrow; "Mission complete" toast hard to read over the crosswalk; top-bar lettering overlaps signs in some views | deep QA | open | |
+| T-048 | note | "Exit town" target changes with the nearest place (at State it opens the State case page) | deep QA | open | Reported as a fact, not a defect; Paige's call |
 
 ## Not yet verified
 
 - New street and beach props at night (729a49e). The crossing signal and bus stop pass in `make qa-town`.
 - New car and officer lines on screen (d0c33e9).
+
+## Not covered by the deep QA
+
+Timing-dependent behaviour (toast and speech duration, fades, loading screen, easing, frame rate), whether moving cars stop for a visitor in the lane, the car sequence at night, pinch and two-finger gestures, phone landscape, sound, screen readers, browsers other than headless Chromium.
 
 ## Device checks
 

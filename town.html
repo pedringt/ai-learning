@@ -213,7 +213,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .pill:hover,#card .pill:focus-visible,#itemCard .pill:hover,#itemCard .pill:focus-visible{color:var(--cool);padding-left:29px}
 #card .acts .pill:last-child{border-bottom:0}
 #card button.cbtn{background:none!important;border:0!important;color:#fff!important;box-shadow:none}
-#card .items{border-top:1px solid rgba(255,255,255,.2)}
+#card .items{border-top:1px solid rgba(255,255,255,.2);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent);padding-bottom:22px}
 #card .items li{border-bottom:1px solid rgba(255,255,255,.14)}
 #card .items h3{color:#ffb38f}
 #card .items a,#card .items li>strong{color:#fff}
@@ -381,7 +381,7 @@ function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.text
 // Every link opened from the town opens in a new tab, so visitors keep their place here (Paige, Dec 7). The Classic switch stays in this tab: it leaves the town on purpose.
 function newTab(url){return !/^mailto:/.test(url)}
 function link(text,url,cls){var a=el('a',text,cls);a.href=url;if(newTab(url)){a.target='_blank';a.rel='noopener'}return a}
-function arrow(text,url){return newTab(url)?text+' ↗':text}
+function arrow(text,url){return newTab(url)?text+'\u00a0↗':text}
 var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCard=$('itemCard'),classic=$('classic'),hintEl=$('hint');
 if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn and tilt, pinch to zoom.';
 $('more').addEventListener('click',function(){var o=$('tools').classList.toggle('open');this.setAttribute('aria-expanded',o)});
@@ -442,6 +442,7 @@ function sheetShow(){lastFocus=document.activeElement;sheet.classList.add('open'
 function introOpen(){return getComputedStyle($('intro')).display!=='none'}
 document.addEventListener('keydown',function(e){var box=introOpen()?$('intro'):sheetOpen?sheet:null;if(!box)return;
   if(e.key==='Escape'&&box.id==='intro'){$('go').click();e.preventDefault();return}
+  if(e.key==='Escape'&&box===sheet&&!renderer){closeSheet();e.preventDefault();return}
   if(e.key!=='Tab')return;var f=[].filter.call(box.querySelectorAll('a[href],button,summary,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.offsetParent!==null});if(!f.length)return;
   var a=document.activeElement,i=f.indexOf(a);if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===f.length-1)){e.preventDefault();f[i<0?0:e.shiftKey?f.length-1:0].focus()}},true);
 function closeSheet(){sheet.classList.remove('open');sheetOpen=false;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
@@ -1288,7 +1289,7 @@ places.forEach(function(p){
       lines.forEach(function(l,i){g.fillText(l,250,128+i*50)});
       g.font='600 22px '+SANS;var dw=(it[3]||'').split(' '),dl=[''],di=0;dw.forEach(function(w){var t=dl[di]?dl[di]+' '+w:w;if(g.measureText(t).width>420&&dl[di]){dl.push(w);di++}else dl[di]=t});
       dl.forEach(function(l,i){g.fillText(l,250,150+lines.length*50+i*30)});
-      var tx=new THREE.CanvasTexture(c);tx.anisotropy=8;var fm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.5),new THREE.MeshLambertMaterial({map:tx}));fm.position.set(0,0,-0.13);fm.rotation.y=Math.PI;pg.add(fm);tag(fm,p,it);
+      var tx=new THREE.CanvasTexture(c);tx.anisotropy=8;var fm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.5),new THREE.MeshLambertMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:0.3}));fm.position.set(0,0,-0.13);fm.rotation.y=Math.PI;pg.add(fm);tag(fm,p,it);
     });
     hedgeBox(11.5,1.2,0.9,p.x,0.6,p.z+1.6);bed(p.x,p.z+2.6,10,1);
     pot(p.x-6.2,p.z,0);pot(p.x+6.2,p.z,3);
@@ -1505,7 +1506,7 @@ function driver(g){var D=g.userData.driver,C=g.userData.cab;if(!D||!C||g.userDat
     r[0].geo.computeBoundingBox();var H=r[0].geo.boundingBox.max.y,m=new THREE.Mesh(r[0].geo,mt);m.position.set(-0.38,C.roof-0.075-H,C.head);m.rotation.y=Math.PI;
     renderer.localClippingEnabled=true;g.add(m);g.userData.drvM=m})['catch'](function(){g.userData.drv=0})}
 function useModel(g,c,name){var SEDAN=MODELS[name],lit=g.userData.lit,keep=g.userData.beam;
-  for(var i=g.children.length-1;i>=0;i--)if(g.children[i]!==keep&&g.children[i]!==g.userData.und)g.remove(g.children[i]);
+  for(var i=g.children.length-1;i>=0;i--)if(g.children[i]!==keep&&g.children[i]!==g.userData.und&&!g.children[i].userData.car)g.remove(g.children[i]);
   Object.keys(SEDAN.body).forEach(function(k){var m=new THREE.Mesh(SEDAN.body[k],sedanMat(k,c,lit));m.castShadow=k!=='headlight'&&k!=='taillight'&&k!=='glass';m.receiveShadow=true;g.add(m);if(k==='taillight'&&lit)g.userData.tail=m});
   if(SEDAN.body.paint){var ln=new THREE.Mesh(SEDAN.body.paint,LINING);ln.castShadow=false;g.add(ln)}
   var wheels=[];SEDAN.wheels.forEach(function(w){var wg=new THREE.Group();wg.position.set(w[0],w[1],w[2]);if(w[0]<0)wg.rotation.y=Math.PI;g.add(wg);
@@ -1625,7 +1626,7 @@ var POLES=[],WIRES=[];
     for(var k=0;k<=12;k++){var t=k/12;pts.push(new THREE.Vector3(a.x+(b.x-a.x)*t,a.y-Math.sin(t*Math.PI)*0.75,a.z))}
     var w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,0.025,4,false),wm);w.castShadow=true;w.userData.x0=tops[i];w.userData.x1=tops[i+1];WIRES.push(w);scene.add(w)})})();
 // litter bins and a bus stop
-[[-8,5.55],[30,-5.55],[-40,-5.55],[3.6,-5.55]].forEach(function(b){solid(b[0],b[1],0.6,0.6);cyl(0.3,0.26,0.95,12,0x2f4a3a,b[0],0.68,b[1]);cyl(0.33,0.33,0.08,12,0x24382c,b[0],1.18,b[1])});
+[[2.6,5.55],[30,-5.55],[-40,-5.55],[3.6,-5.55]].forEach(function(b){solid(b[0],b[1],0.6,0.6);cyl(0.3,0.26,0.95,12,0x2f4a3a,b[0],0.68,b[1]);cyl(0.33,0.33,0.08,12,0x24382c,b[0],1.18,b[1])});
 (function(){var x=-50,z=-5.75,G=0x3a4048; // at the west end by the garden, clear of every sign, pole and lamp
   [-1.5,1.5].forEach(function(o){box(0.1,2.5,0.1,G,x+o,1.45,z-0.35);box(0.1,2.5,0.1,G,x+o,1.45,z+0.35)});
   box(3.4,0.1,1.1,G,x,2.75,z);box(3.4,0.04,1.0,0xb8c4c8,x,2.68,z,null,true);
@@ -1985,7 +1986,7 @@ for(var gi=0;gi<420;gi++){var gx=-60+rnd()*120,gz=(rnd()>0.5?1:-1)*(22+rnd()*20)
 })();
 
 // ---------- street and seaside touches (Dec 8): crossing signals, street name signs, pay stations, newspaper boxes, a bus ----------
-var LIVE=[],SIG=[];
+var MOVERS=[],SIG=[];
 (function(){
   function label(text,w,h,bg,fg,font){var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+2);var t=new THREE.CanvasTexture(c);t.anisotropy=8;return new THREE.MeshLambertMaterial({map:t})}
   function blade(text,x,y,z,rot){var gm=new THREE.MeshLambertMaterial({color:0x1f6b45}),tm=label(text,320,64,'#1f6b45','#ffffff','700 40px '+SANS);
@@ -2012,7 +2013,7 @@ var LIVE=[],SIG=[];
     cyl(0.03,0.03,2.5,6,0x8a8f96,x+0.5,1.45,z);var pb=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.03),[PS.clone(),PS,PS,PS,PS,PS].map(function(m,i){return i>3?PS:new THREE.MeshLambertMaterial({color:0x2f5fa8})}));pb.position.set(x+0.5,2.5,z);scene.add(pb);solid(x+0.1,z,0.7,0.3)});
   [[-12.6,0xd2562f],[-11.95,0x2f5fa8],[33.2,0xe0b84a]].forEach(function(n){var x=n[0],z=5.74;box(0.5,0.62,0.42,n[1],x,0.86,z);box(0.4,0.3,0.02,0xdfe6ea,x,0.92,z-0.215);box(0.06,0.56,0.06,0x2c3138,x-0.18,0.28,z);box(0.06,0.56,0.06,0x2c3138,x+0.18,0.28,z);solid(x,z,0.5,0.4)});
   // The town bus: drives the street with the other traffic and waits at the stop by the garden.
-  var g=new THREE.Group();g.position.set(110,0,-2.6);g.rotation.y=Math.PI/2;scene.add(g);LIVE.push(g);g.userData.len=9;g.userData.bus=1;
+  var g=new THREE.Group();g.position.set(110,0,-2.6);g.rotation.y=Math.PI/2;scene.add(g);MOVERS.push(g);g.userData.len=9;g.userData.bus=1;
   var Cr=paint(0xf3ead6),Te=paint(0x2f9a94),Dk=shiny(new THREE.MeshStandardMaterial({color:0x1f2a33,metalness:0.2,roughness:0.08,envMap:ENV,envMapIntensity:1}),1);
   box(2.4,1.25,8.9,Te,0,1.05,0,g);box(2.42,0.16,8.92,Cr,0,1.62,0,g);box(2.36,1.2,8.86,Cr,0,2.3,0,g);box(2.3,0.14,8.7,Cr,0,2.95,0,g);
   [-1,1].forEach(function(q){box(0.03,0.78,7.2,Dk,q*1.2,2.3,0.3,g)});box(2.1,0.95,0.03,Dk,0,2.22,-4.45,g);box(2.0,0.7,0.03,Dk,0,2.4,4.45,g);
@@ -2068,7 +2069,7 @@ SOLID.forEach(function(c){colliders.push(c)});NAV=null;
 (function mergeStatic(){
   scene.updateMatrixWorld(true);
   var PLAINM={leaf:(function(m){m.onBeforeCompile=leafCompile;return seeThru(m)})(new THREE.MeshLambertMaterial({vertexColors:true,map:LEAFT})),flat:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),smooth:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
-  var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES,WIRES,LIVE)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
+  var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES,WIRES,MOVERS)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
   SIGNPIV.forEach(function(c){CONT.add(c)});
   places.forEach(function(p){['roofG','cut','cutN'].forEach(function(k){if(p[k])CONT.add(p[k])})});
   var list=[];scene.traverse(function(o){list.push(o)});
@@ -2444,9 +2445,9 @@ if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){
 
 // ---------- trying a car door: it is not yours, and the town's one officer walks you back to Town Hall ----------
 var CARHIT=[],GAG=null,OFF=null,fadeEl=document.createElement('div');fadeEl.id='fade';document.body.appendChild(fadeEl);
-ALLCARS.forEach(function(g){var b=new THREE.Mesh(new THREE.BoxGeometry(2,1.5,g.userData.len||4.6),new THREE.MeshBasicMaterial({visible:false}));b.position.y=0.8;b.userData.car=g;g.add(b);CARHIT.push(b)});
+ALLCARS.forEach(function(g){if(DRVS.indexOf(g)>=0)return;var b=new THREE.Mesh(new THREE.BoxGeometry(2,1.5,g.userData.len||4.6),new THREE.MeshBasicMaterial({visible:false}));b.position.y=0.8;b.userData.car=g;g.add(b);CARHIT.push(b)});
 function carPick(){var h=ray.intersectObjects(CARHIT,false);return h.length?h[0]:null}
-function takeCar(g){if(GAG)return;mkOfficer();GAG={g:g,ph:0,t:0,side:st.z>=g.position.z?1:-1};g.userData.hold=1;walkTo(g.position.x,g.position.z+GAG.side*1.9)}
+function takeCar(g){if(GAG)return;if(reduce){toast('',"This isn't your car.");return}mkOfficer();GAG={g:g,ph:0,t:0,side:st.z>=g.position.z?1:-1};g.userData.hold=1;walkTo(g.position.x,g.position.z+GAG.side*1.9)}
 function cap(o){var c=new THREE.Group(),m=smat(0x1b2338),a=new THREE.Mesh(new THREE.CylinderGeometry(0.118,0.104,0.065,18),m),b=new THREE.Mesh(new THREE.CylinderGeometry(0.106,0.106,0.03,18),smat(0x10141f)),v=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.012,14,1,false,-0.9,1.8),smat(0x10141f)),bd=new THREE.Mesh(new THREE.SphereGeometry(0.017,8,6),smat(0xd9b25a));
   a.position.y=0.05;b.position.y=0.005;v.position.set(0,0,0.075);v.scale.z=0.8;bd.position.set(0,0.045,0.112);bd.scale.z=0.4;[a,b,v,bd].forEach(function(x){x.castShadow=true;c.add(x)});c.position.set(0,o.model?0.105:0.1,o.model?0.012:0);o.B.head.add(c)}
 function whistle(){if(!soundOn||!AC)return;tone(2350,2550,0.16,0.05,'square');setTimeout(function(){if(soundOn&&AC)tone(2350,2600,0.3,0.05,'square')},230)}
