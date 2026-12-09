@@ -111,6 +111,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   -webkit-text-stroke:3.5px rgba(8,12,18,.82);paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.55);
   letter-spacing:.06em;text-transform:uppercase;font-weight:900;font-size:15px}
 #top{top:10px;left:14px;right:14px}
+#top::before{content:'';position:fixed;left:0;right:0;top:0;height:96px;background:linear-gradient(rgba(12,14,24,.5),rgba(12,14,24,.22) 55%,rgba(12,14,24,0));pointer-events:none;z-index:-1}
 #brand{font-size:22px!important;font-style:italic;letter-spacing:.02em!important;padding:6px 4px;color:#fff}
 #brand::after{content:"";display:block}
 #right{gap:2px;align-items:center}
@@ -161,7 +162,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="say"><b></b><p aria-hidden="true"></p><span role="status" aria-live="polite"></span></div>
 <div id="going" role="status" aria-live="polite"><strong></strong></div>
 <div id="placeTitle" aria-hidden="true"><small></small><b></b><i></i></div>
-<div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn and tilt, scroll to zoom. Arrow keys and WASD work too.</div>
+<div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn and tilt. Scroll wheel or pinch to zoom. Arrow keys and WASD work too.</div>
 
 <style>
 #card{position:fixed;display:none;width:280px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px 16px;z-index:5}
@@ -445,6 +446,8 @@ function introOpen(){return getComputedStyle($('intro')).display!=='none'}
 document.addEventListener('keydown',function(e){var box=introOpen()?$('intro'):sheetOpen?sheet:null;if(!box)return;
   if(e.key==='Escape'&&box.id==='intro'){$('go').click();e.preventDefault();return}
   if(e.key==='Escape'&&box===sheet&&!renderer){closeSheet();e.preventDefault();return}
+  // arrow and page keys scroll an open panel (T-045)
+  var SC={ArrowDown:60,ArrowUp:-60,PageDown:0.85,PageUp:-0.85,Home:-1e6,End:1e6}[e.key];if(SC&&box===sheet&&!e.metaKey&&!e.ctrlKey&&!e.altKey){sheet.scrollTop+=Math.abs(SC)<1?SC*sheet.clientHeight:SC;e.preventDefault();return}
   if(e.key!=='Tab')return;var f=[].filter.call(box.querySelectorAll('a[href],button,summary,[tabindex]'),function(x){return !x.disabled&&x.tabIndex>=0&&x.offsetParent!==null});if(!f.length)return;
   var a=document.activeElement,i=f.indexOf(a);if(i<0||(e.shiftKey&&i===0)||(!e.shiftKey&&i===f.length-1)){e.preventDefault();f[i<0?0:e.shiftKey?f.length-1:0].focus()}},true);
 function closeSheet(){sheet.classList.remove('open');sheetOpen=false;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
@@ -1082,7 +1085,7 @@ function signTex(p){
   else{g.fillStyle='rgba(0,0,0,.22)';draw('fillText',2,6);g.fillStyle=st.fg;draw('fillText',0,3)}
   var t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;t.anisotropy=4;return {tex:t,aspect:w/hh,tall:hh/150};
 }
-var SIGNPIV=[];
+var SIGNPIV=[],PLAQ=[];
 function signBoard(p,x,y,z,hgt,maxW,tilt,parent,cx,cz){ // lives in a pivot so it can turn to face a flipped camera
   if(cx==null){cx=x;cz=z}
   var T=signTex(p);hgt*=T.tall;var W=hgt*T.aspect;if(W>maxW){hgt*=maxW/W;W=maxW}
@@ -1300,8 +1303,8 @@ places.forEach(function(p){
     p.items.forEach(function(it,k){
       var px=p.x-(k-1)*3.6;
       cyl(0.16,0.2,1.5,8,0x5a5348,px,0.75,p.z);
-      var pg=new THREE.Group();pg.position.set(px,2,p.z-0.1);pg.rotation.x=-0.35;scene.add(pg);
-      tag(box(2.5,1.6,0.25,0xc9a85c,0,0,0,pg),p,it);box(2.62,1.72,0.12,0x6b5a2e,0,0,0.08,pg);
+      var pg=new THREE.Group();pg.position.set(px,2,p.z-0.1);pg.rotation.order='YXZ';pg.rotation.x=-0.35;pg.userData.z0=p.z;scene.add(pg);PLAQ.push(pg);
+      tag(box(2.5,1.6,0.25,0xc9a85c,0,0,0,pg),p,it);box(2.62,1.72,0.12,0x6b5a2e,0,0,0.08,pg).userData.item=it;
       var c=document.createElement('canvas');c.width=500;c.height=320;var g=c.getContext('2d');g.fillStyle='#d8b96a';g.fillRect(0,0,500,320);g.strokeStyle='#6b5a2e';g.lineWidth=6;g.strokeRect(14,14,472,292);
       g.fillStyle='#3a2e16';g.textAlign='center';g.font='700 26px '+DECOF;g.fillText(String(k+1),250,62);g.font='700 44px '+DECOF;
       var words=it[0].split(' '),lines=[''],li=0;words.forEach(function(w){var t=lines[li]?lines[li]+' '+w:w;if(g.measureText(t).width>430&&lines[li]){lines.push(w);li++}else lines[li]=t});
@@ -1671,7 +1674,7 @@ parkedCar(-37,3.2,0xb8261c,'muscle');parkedCar(24,3.2,0x4f7cac);parkedCar(-8,3.2
     g.fillStyle='#d2562f';g.textAlign='center';g.font='700 58px '+DECOF;g.fillText('WELCOME TO',512,170);g.fillStyle='#1f3a44';g.font='900 112px '+DECOF;g.fillText('CONTEXT SWITCH',512,310,940);
     var tx=new THREE.CanvasTexture(cv);tx.anisotropy=8;var mt=new THREE.MeshLambertMaterial({map:tx,transparent:true,alphaTest:0.5});
     [0,Math.PI].forEach(function(r){var f=new THREE.Mesh(new THREE.PlaneGeometry(5.2,2.13),mt);f.position.set(x,2.55,z+(r?-0.04:0.04));f.rotation.y=r;f.castShadow=true;scene.add(f)});
-    [-2.7,2.7].forEach(function(q){cyl(0.1,0.12,2.6,8,0xf2efe6,x+q,1.3,z);ell(0.16,0.16,0.16,0x2f6f73,x+q,2.7,z)});solid(x,z,5.8,0.4)})(-68,8.6);
+    [-2.7,2.7].forEach(function(q){cyl(0.1,0.12,2.6,8,0xf2efe6,x+q,1.3,z);ell(0.16,0.16,0.16,0x2f6f73,x+q,2.7,z)});solid(x,z,5.8,0.4)})(-33.6,7.6);
   // a spinner rack of postcards outside the Post Office
   (function(x,z){solid(x,z,0.6,0.6);cyl(0.28,0.3,0.06,10,0x3a4048,x,0.03,z);cyl(0.03,0.03,1.7,6,0x3a4048,x,0.88,z);ell(0.06,0.06,0.06,0xd2562f,x,1.76,z);
     var PC=[0x4fb6d8,0xff8a5c,0xf6ecd4,0xff7ab8,0x7fd8a0,0xffd27a];
@@ -2631,7 +2634,10 @@ function resetView(){setView(near?viewFor(near):south?1:-1);tiltT=TILT0;zoomT=1;
 // Called whenever the camera angle changes. Signs and the lifted wall only change when the camera passes to the
 // other side of the street: signs then flip to face it, and hold still while you turn (Paige, Dec 6).
 function syncSide(force){var cc=Math.cos(camAngT),s2=force?cc>=0:(cc>0.3?true:cc<-0.3?false:south);
-  if(s2!==south||force){south=s2;SIGNPIV.forEach(function(pv){pv.rotation.y=south?0:Math.PI});applyCut();$('rot').setAttribute('aria-pressed',south?'false':'true')}}
+  if(s2!==south||force){south=s2;SIGNPIV.forEach(function(pv){pv.rotation.y=south?0:Math.PI});
+    // the Career Path plaques turn on their posts to face a flipped view too (T-040)
+    PLAQ.forEach(function(pg){pg.rotation.y=south?Math.PI:0;pg.position.z=pg.userData.z0+(south?0.1:-0.1)});
+    applyCut();$('rot').setAttribute('aria-pressed',south?'false':'true')}}
 function setZoom(z){zoomT=Math.max(ZMIN,Math.min(ZMAX,z))}
 $('zin').onclick=function(){setZoom(zoomT/1.3)};$('zout').onclick=function(){setZoom(zoomT*1.3)};
 function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math.round(st.x*10)/10,z:Math.round(st.z*10)/10,night:night}))}catch(e){}}
@@ -2805,6 +2811,7 @@ function placeCard(){
   v3.set(p.x+p.w/2+0.8,p.top*0.5,p.z).project(camera);var xr=(v3.x+1)/2*W,yc=(1-v3.y)/2*H;
   v3.set(p.x-p.w/2-0.8,p.top*0.5,p.z).project(camera);var xl=(v3.x+1)/2*W;
   var xa=Math.max(xr,xl),xb=Math.min(xr,xl);if(xa+14+cw<=W-8)x=xa+14;else if(xb-14-cw>=8)x=xb-14-cw;else x=W-cw-8;
+  if(p.id==='hall'&&!south&&xb-14-cw>=8)x=xb-14-cw;   // the welcome sign stands on the other side of Town Hall in the arrival view: keep the card off it
   y=yc-ch/2;
   if(p.id==='exp'||p.id==='library'){x=W-cw-16;y=H-ch-24}   // clear of the three plaques, and of the library's shelves
   x=Math.max(8,Math.min(x,W-cw-8));y=Math.max(64,Math.min(y,H-ch-16));
@@ -2812,11 +2819,15 @@ function placeCard(){
   if(vx>x-30&&vx<x+cw+30&&vy>y-90&&vy<y+ch+30){if(vx+50+cw<=W-8)x=vx+50;else if(vx-50-cw>=8)x=vx-50-cw;else y=vy+40+ch<=H-16?vy+40:Math.max(64,vy-110-ch)}
   // keep the card off the round buttons down the right edge: sit below them, or beside them when there is no room below
   var tr=$('tools').getBoundingClientRect();if(tr.width&&x+cw>tr.left-8&&y<tr.bottom+8)x=tr.left-cw-10;   // always beside them, so opening the menu never moves the card
-  card.style.left=x+'px';card.style.top=y+'px';
+  // the card glides to a new spot instead of jumping (T-016); it snaps only when it first opens for a place
+  if(CARDP.p!==p||reduce||card.style.display==='none'||card.style.visibility==='hidden'){CARDP.p=p;CARDP.x=x;CARDP.y=y}else{CARDP.x+=(x-CARDP.x)*0.16;CARDP.y+=(y-CARDP.y)*0.16;if(Math.abs(x-CARDP.x)<0.5)CARDP.x=x;if(Math.abs(y-CARDP.y)<0.5)CARDP.y=y}
+  card.style.left=Math.round(CARDP.x)+'px';card.style.top=Math.round(CARDP.y)+'px';
 }
+var CARDP={p:null,x:0,y:0};
 function step(dt){
   var mvx=0,mvz=0;
-  if(!sheetOpen){
+  // a walk already under way carries on behind an open panel (T-045); the keys only steer with no panel open
+  if(!sheetOpen||path.length){
     if(path.length){
       var t=path[0],dx=t.x-st.x,dz=t.z-st.z,dist=Math.sqrt(dx*dx+dz*dz);
       // Paige, Dec 8: the camera keeps the side you were on. It turns only at places with no open room to look into (Town Hall, Career Path, the park), where the far side would hide you or the place
@@ -2957,6 +2968,7 @@ function frame(now){
   var bT=near&&near.cut&&(south?near.s<0:near.s>0)?1:0;back+=(bT-back)*(reduce?1:1-Math.exp(-3*dt));
   if(bT)backD=near.d;if(back>0.001){var fm=(backD+9)/(Math.max(0.3,Math.cos(tilt))*CAMR);if(fm>far)far+=(fm-far)*back}
   var fx=st.x,fz=st.z;if(near&&near.inside){var fk=Math.max(0,1-Math.hypot(st.x-near.door[0],st.z-near.door[1])/5)*0.55*leanK;fx+=(near.x-st.x)*fk;fz+=(near.z-st.z)*fk}   // at a door the view leans into the open room
+  if(near&&near.id==='exp'&&south){fx+=(near.x-st.x)*0.5*signK;fz+=(near.z+3-st.z)*signK}   // flipped at Career Path the plaques are between the camera and the visitor: look at them, so they are not off the bottom of the screen (T-040)
   if(camSnap){fol.x=fx;fol.z=fz;camAng=camAngT;camSnap=false}else{fol.x+=(fx-fol.x)*kk;fol.z+=(fz-fol.z)*kk;camAng+=angDiff(camAngT,camAng)*(1-Math.exp(-4*dt))}
   if(sweep>0)sweep=Math.max(0,sweep-dt/2.8);var ca=camAng+sweep*sweep*(3-2*sweep)*1.1;
   // Chase camera: lower and closer than the old overhead view, looking a little ahead of you.
