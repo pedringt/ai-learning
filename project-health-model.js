@@ -162,9 +162,28 @@
     return {kind:'unknown',label:'Vercel status unclear',contexts:matches};
   }
 
-  // A Cloudflare-hosted project (Please Rewind) posts no Vercel status, and Project Health has no Cloudflare connection,
-  // so its deploy result is unknown by design rather than "No Vercel status found".
-  function cloudflareDeployStatus(){return {kind:'unknown',label:'Cloudflare deploys not connected',contexts:[]};}
+  // A Cloudflare-hosted project (Please Rewind) posts no Vercel status on its commits, so the GitHub data alone cannot
+  // say whether anything deployed. Dec 9: the deploy result comes from the Cloudflare activity feed instead
+  // (cloudflareDeploy below); this label is only what shows when that feed has nothing to add.
+  function cloudflareDeployStatus(){return {kind:'unknown',label:'Cloudflare deploy status unavailable',contexts:[]};}
+  // The latest Cloudflare deploy, or null. The feed lists successful deploys only and carries no commit ID, so this
+  // never says which commit is live: callers word it as "the latest Cloudflare deploy", apart from the latest change.
+  function cloudflareDeploy(data){
+    const activity=data?.activity;
+    if(data?.project?.host!=='cloudflare'||!activity?.available||activity.host!=='cloudflare')return null;
+    const dep=activity.deployments||{};
+    const at=dateMs(dep.latest_at);
+    if(dep.latest_state!=='READY'||Number.isNaN(at))return null;
+    return {at:new Date(at).toISOString()};
+  }
+  // One line for the release row and the quick check: what Project Health knows about Cloudflare deploys right now.
+  function cloudflareDeployLabel(data){
+    const deploy=cloudflareDeploy(data);
+    if(deploy)return 'Latest Cloudflare deploy succeeded '+fmtDate(deploy.at);
+    if(pendingSet(data).has('Activity'))return 'Checking Cloudflare deploys\u2026';
+    if(data?.activity?.configured===false)return 'Cloudflare deploys not connected';
+    return 'Cloudflare deploy status unavailable';
+  }
 
   // A check counts by its latest run only (a later green re-run clears an earlier failure), and a
   // project's eval jobs (evalCheckNames) are quality evidence shown elsewhere, never a release check.
@@ -235,12 +254,21 @@
     }
     if(d.vercel.kind==='warn') return {kind:'warn',title:'A deployment is still finishing',detail:'No action is needed unless it stays pending longer than expected.'};
     if(d.vercel.kind==='good') return {kind:'good',title:'Delivery is healthy',detail:'The latest release completed successfully.'};
-    if(project?.host==='cloudflare') return {kind:'warn',title:'Deployment status is not connected',detail:'Project Health can see the latest change on main but cannot read Cloudflare deploy results yet.'};
+    if(project?.host==='cloudflare') return {kind:'unknown',deployUnknown:true,title:'Cloudflare deploy status is unknown',detail:'Project Health can see the latest change on main but could not read Cloudflare deploys.'};
     return {kind:'warn',title:'Deployment status is not connected',detail:'Project Health can see the latest change but cannot confirm its Vercel result.'};
   }
   function deliveryAttentionForData(data){
     const fallback=deliveryAttention(data?.delivery,data?.project);
     const activity=data?.activity;
+    // Dec 9: a Cloudflare project's deploy result comes from the activity feed. A failed release check still wins
+    // (fallback is then "bad", not deployUnknown). The feed has no commit ID, so the text never ties a deploy to a commit.
+    if(fallback.deployUnknown){
+      const deploy=cloudflareDeploy(data);
+      if(deploy) return {kind:'good',cloudflareDeploy:true,title:'Latest Cloudflare deploy succeeded',detail:'The latest Cloudflare deploy succeeded '+fmtDate(deploy.at)+'. Project Health cannot match a Cloudflare deploy to a specific change on main.'};
+      if(pendingSet(data).has('Activity')) return {...fallback,title:'Checking Cloudflare deploys\u2026',detail:'Project Health can see the latest change on main and is checking Cloudflare deploys.'};
+      if(activity?.configured===false) return {...fallback,title:'Cloudflare deploys not connected',detail:'Project Health can see the latest change on main but is not connected to Cloudflare deploys.'};
+      return fallback;
+    }
     if(!activity?.available) return fallback;
     const liveDeployment=activityReviewItems(data).find(item=>item.kind==='deployment'&&!item.resolved);
     if(liveDeployment) return {kind:'bad',title:liveDeployment.title,detail:liveDeployment.impact};
@@ -747,6 +775,11 @@
     if(backend) return backend.ok
       ?{kind:'good',label:'Healthy',detail:'Production is responding normally.'}
       :{kind:'bad',label:'Unavailable',detail:'The production backend is not responding successfully.'};
+    // Dec 9: a Cloudflare project's Worker logs and errors are not read, so a successful deploy never reads as runtime health.
+    if(data?.project?.host==='cloudflare'){
+      const deploy=cloudflareDeploy(data);
+      return {kind:'unknown',label:'Not monitored',detail:deploy?'The latest Cloudflare deploy succeeded '+fmtDate(deploy.at)+'. Worker logs and errors are not monitored.':'Project Health reads Cloudflare deploys only, not Worker logs or errors.'};
+    }
     const deliveryKind=data?.delivery?.vercel?.kind||'unknown';
     if(deliveryKind==='good')return {kind:'good',label:'Healthy',detail:'The latest production release is deployed.'};
     if(deliveryKind==='bad')return {kind:'available',label:'Production unaffected',detail:'The latest release did not deploy; the previous production version remains live.'};
@@ -2191,7 +2224,7 @@
     const runtimeSignal=data?.activity?.runtime;
     const runtimeIssues=Array.isArray(runtimeSignal?.issues)?runtimeSignal.issues:[];
     const quality=projectQualityLabel(data);
-    checks.push({label:'Production deployment',value:delivery?.vercel?.kind==='good'?'Healthy':delivery?.vercel?.label||'Unknown'});
+    checks.push({label:'Production deployment',value:data?.project?.host==='cloudflare'?cloudflareDeployLabel(data):delivery?.vercel?.kind==='good'?'Healthy':delivery?.vercel?.label||'Unknown'});
     checks.push({label:'Automated quality',value:quality||'Unknown'});
     checks.push({label:'User-facing server errors',value:runtimeSignal?.coverage==='not_monitored'?'Not monitored on this plan':runtimeSignal?.available===false?'Runtime log signal unavailable':runtimeIssues.length?runtimeIssues.length+' signal'+(runtimeIssues.length===1?'':'s'):'None found in bounded check'});
     const render=data?.platform?.render?.environments?.production;
@@ -2415,5 +2448,5 @@
     };
   }
 
-  return {limitedMonitoringText,evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
+  return {cloudflareDeploy,cloudflareDeployLabel,limitedMonitoringText,evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
 });
