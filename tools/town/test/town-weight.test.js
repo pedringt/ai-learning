@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const BUDGET_MB = 10;
-const SOURCES = ['town.html', 'assets/models', 'assets/textures', 'assets/sky/sunset.jpg', 'assets/sky/reflect.jpg',
+const SOURCES = ['town.html', 'assets/town', 'assets/models', 'assets/textures', 'assets/sky/sunset.jpg', 'assets/sky/reflect.jpg',
   'assets/vendor/three-r128.min.js', 'assets/vendor/three-r128-GLTFLoader.js', 'assets/vendor/meshopt_decoder-r128.js'];
 
 function sizeOf(p) {
@@ -27,8 +27,8 @@ test('the town stays under its 10 MB budget', () => {
 });
 
 test('every file the town names exists', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'town.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'town.html'), 'utf8') + fs.readFileSync(path.join(ROOT, 'assets/town/town.js'), 'utf8');
   const named = [...html.matchAll(/['"](\/assets\/[^'"]+\.[a-z0-9]+)['"]/g)].map((m) => m[1]);
-  assert.ok(named.length > 3, 'expected town.html to name its vendor scripts and sky pictures');
-  for (const n of named) assert.ok(fs.existsSync(path.join(ROOT, n)), `${n} is named in town.html but is not in the repo`);
+  assert.ok(named.length > 3, 'expected the town to name its vendor scripts and sky pictures');
+  for (const n of named) assert.ok(fs.existsSync(path.join(ROOT, n)), `${n} is named by the town but is not in the repo`);
 });

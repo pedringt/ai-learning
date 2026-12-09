@@ -153,5 +153,5 @@ jobs:
       - name: Run portfolio editor tests
         run: node --test tools/portfolio-editor/test/*.test.js
 
-      - name: Town page size budget
+      - name: Town page size budget and built script
         run: node --test tools/town/test/*.test.js

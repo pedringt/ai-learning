@@ -23,9 +23,9 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-013 | looks wrong | Zoomed out at a low angle the camera ends up behind other buildings; palm trunks cover a third | B | open (by choice) | Paige wants a flat street-level view (Dec 8), so the camera no longer lifts when the view is pulled flat; it moves in closer instead. Reset view recovers |
 | T-014 | looks wrong | At a door the visitor is cropped off the bottom; at full zoom-in they leave the screen | B | fixed locally | The lean into a room gives way when it would push the visitor off screen; checked at the Post Office and State |
 | T-015 | polish | Zoomed in at a low angle the star pin fills the top of the screen | B | fixed locally | Pin shrinks as the camera closes in |
-| T-016 | looks wrong | Place card covers the visitor and jumps between positions | B | fixed locally (part) | The card moves aside when it would cover the visitor. Jumping between positions not addressed. Not checked in a picture |
+| T-016 | looks wrong | Place card covers the visitor and jumps between positions | B | fixed locally | The card moves aside when it would cover the visitor, and glides to a new spot instead of jumping. Not checked in motion |
 | T-017 | broken | Phone header: controls hint overlaps the nav row at 375 px | B | on staging | 2d880e8. Not checked in a picture |
-| T-018 | looks wrong | Doubled place titles over signs, a truck and an interior | B | open | |
+| T-018 | looks wrong | Doubled place titles over signs, a truck and an interior | open (reproduced, Paige to decide) | Reproduced Dec 9: on arrival the large place title over the picture shows at the same moment as the place card, which carries the same name, and the two overlap. What to do is a product choice |
 | T-019 | looks wrong | Abrupt look change a few seconds after load (flat grey pavement to pavers) | B | fixed locally | The loading screen now waits for the ground textures. Not confirmed by eye on a real first visit |
 | T-020 | broken | Opening "More controls" pushes the card down so a click misses | B | on staging | 2d880e8 |
 | T-021 | looks wrong | Car door opens but a closed door still shows; visitor slides through the car | P | on staging | 22f447b. Doorway not seen close up |
@@ -47,14 +47,14 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-037 | friction | Library, default view: the card covers six books; a signal pole stands in the foreground | deep QA | fixed locally | Card sits in the bottom corner at the Library (Paige: move the card). Checked in a picture |
 | T-038 | friction | Card item lists cut the last row mid-line with nothing to show they scroll | deep QA | on staging | Fade at the bottom edge of the list. Not checked in a picture |
 | T-039 | looks wrong | Fountain Park arrival faces the street; the fountain is out of frame until flipped | deep QA | fixed locally | Arrival faces the fountain (Paige). Checked in a picture |
-| T-040 | looks wrong | Career Path plaques unreadable at night; off the bottom of the screen when flipped | deep QA | on staging (night) / open (flipped) | Plaque faces now glow a little. Not checked in a picture |
+| T-040 | looks wrong | Career Path plaques unreadable at night; off the bottom of the screen when flipped | deep QA | fixed locally | Night: plaque faces glow a little. Flipped: the plaques turn on their posts to face the camera and the view aims at them. Checked in a picture. In the flipped view they read newest first from the left |
 | T-041 | looks wrong | Car sequence: the visitor is not visible in the cab while seated | deep QA | fixed locally | Windows of the car you sit in go clear (Paige: show me in the seat). Not checked in a picture |
 | T-042 | looks wrong | Phone: item card sits over the nav row and camera buttons; Directory buttons 60x21 px, links 17 px tall | deep QA | fixed locally | Item card sits low on phones; larger Directory tap targets. Not checked in a picture |
 | T-043 | friction | No-WebGL fallback: Escape does not close the Directory; the sheet covers the nav | deep QA | on staging (Escape) / open (cover) | Not re-run without WebGL |
 | T-044 | looks wrong | Zoomed out and tilted low on the south pavement, a building wall blocks the visitor | deep QA | open (by choice) | Same as T-013 |
-| T-045 | friction | A walk freezes while a sheet is open; clicking the canvas closes the sheet and starts a walk; Escape does not cancel a walk; arrow keys always swallowed | deep QA | fixed locally (part) | A click with a panel open only closes it; Escape stops a walk. Still open: a walk pauses while a panel is open; arrow keys are always taken by the page |
+| T-045 | friction | A walk freezes while a sheet is open; clicking the canvas closes the sheet and starts a walk; Escape does not cancel a walk; arrow keys always swallowed | deep QA | fixed locally | A click with a panel open only closes it; Escape stops a walk; a walk under way carries on behind an open panel; arrow, Page, Home and End keys scroll an open panel. Checked headless |
 | T-046 | polish | New-tab arrow wraps alone onto a second line in three card links | deep QA | on staging | |
-| T-047 | polish | Welcome dialog opens over an open Town Hall card; Skills links lack the arrow; "Mission complete" toast hard to read over the crosswalk; top-bar lettering overlaps signs in some views | deep QA | fixed locally (part) | Welcome/card, Skills arrows and a dark plate behind toasts done. Top-bar lettering over signs still open |
+| T-047 | polish | Welcome dialog opens over an open Town Hall card; Skills links lack the arrow; "Mission complete" toast hard to read over the crosswalk; top-bar lettering overlaps signs in some views | deep QA | fixed locally | Welcome/card, Skills arrows, a dark plate behind toasts, and a soft dark fade behind the top-bar lettering |
 | T-048 | note | "Exit town" target changes with the nearest place (at State it opens the State case page) | deep QA | fixed locally | Always the main site (Paige) |
 | T-049 | looks wrong | A sign close to the camera fills the screen (Career Path sign from the road) | P | fixed locally | Signs within 9 m of the camera are not drawn |
 | T-050 | looks wrong | A palm trunk in front of the visitor shows a hole punched through it | P | fixed locally | The whole trunk in line with the visitor clears. Not checked in a picture |
@@ -65,6 +65,9 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-055 | looks wrong | Faded patches on the visitor's jeans read as skin | P | fixed locally | Denim evened out in `visitor.webp` |
 | T-056 | looks wrong | Getting out of the car, the visitor sinks into the road; the opened door looks shut | P | fixed locally | Rise while coming across; door panel placed on the body's real surface. Not confirmed in a picture |
 | T-057 | friction | No flat street-level view; trackpad cannot tilt | P | fixed locally | Flat view allowed; two-finger scroll tilts, pinch zooms, mouse wheel zooms. Trackpad not testable headless |
+| T-058 | polish | Street touches asked for by Paige (Dec 8): festoon lights over Main St, a welcome sign, a postcard rack, coin binoculars | P | fixed locally | Sign reads "WELCOME TO / CONTEXT SWITCH" and stands beside Town Hall; the Town Hall card opens on the other side so it does not cover it. Checked in pictures |
+| T-059 | friction | Hint said "scroll to zoom", untrue on a trackpad | P | fixed locally | "Drag to turn and tilt. Scroll wheel or pinch to zoom." |
+| T-060 | upkeep | `town.html` held 2,800 lines of script | P | fixed locally | Script split into `town-src/*.js`, joined by `make town-build` into `assets/town/town.js` (same code, one scope). Size budget and stale-build tests run in CI. `?debug` testing menu added |
 
 ## Not yet verified
 

@@ -1,6 +1,8 @@
 # Town QA
 
-How to test Context Switch Town (`/town`, source `town.html`). The town is on `staging` only. A QA or review request is
+How to test Context Switch Town (`/town`). The page is `town.html`; its script lives in `town-src/*.js` and is joined into
+`assets/town/town.js` by `make town-build` (run it after editing a source file: the JS tests fail if the built file is stale).
+`/town?debug` shows a small testing menu: jump to a place, day or night, freeze motion, speed, flat view, finish or clear progress. The town is on `staging` only. A QA or review request is
 read-only: report findings, do not fix them, until Paige authorises fixes.
 
 Findings go in [town-findings.md](town-findings.md), one row each, with the next free ID.

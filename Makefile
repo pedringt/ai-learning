@@ -1,4 +1,4 @@
-.PHONY: qa-bootstrap qa-fast qa-release qa-js qa-python qa-real-model qa-town
+.PHONY: qa-bootstrap qa-fast qa-release qa-js qa-python qa-real-model qa-town town-build
 
 # The project venv if it exists, else python3 (a stock Mac has no `python`). Override with PYTHON=...
 PYTHON ?= $(if $(wildcard state-project-complete/.venv/bin/python),$(CURDIR)/state-project-complete/.venv/bin/python,python3)
@@ -63,3 +63,8 @@ qa-release: qa-fast
 # Needs Python Playwright (pip install playwright && playwright install chromium). No model calls.
 qa-town:
 	python3 scripts/town_qa.py $(ARGS)
+
+# The town's script: town-src/*.js joined into assets/town/town.js, the one file town.html loads. Run after editing a
+# source file; the JS tests fail if the built file is out of date.
+town-build:
+	node tools/town/build.js
