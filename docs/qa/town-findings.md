@@ -20,7 +20,7 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-010 | looks wrong | People walk through each other and the visitor | B, deep QA | fixed locally | Passers-by step aside for the visitor. People still pass through each other. Not checked in a picture |
 | T-011 | broken | Clicking a car does nothing visible | B | could not reproduce | Works in automated runs and for Paige |
 | T-012 | looks wrong | Visitor hidden behind a building, pin showing through the wall | B | fixed locally | Camera tips overhead when a building still hides the visitor at full lift |
-| T-013 | looks wrong | Zoomed out at a low angle the camera ends up behind other buildings; palm trunks cover a third | B | fixed locally | Zoomed out, the lowest camera angle rises with distance. Not checked in a picture |
+| T-013 | looks wrong | Zoomed out at a low angle the camera ends up behind other buildings; palm trunks cover a third | B | open (by choice) | Paige wants a flat street-level view (Dec 8), so the camera no longer lifts when the view is pulled flat; it moves in closer instead. Reset view recovers |
 | T-014 | looks wrong | At a door the visitor is cropped off the bottom; at full zoom-in they leave the screen | B | fixed locally | The lean into a room gives way when it would push the visitor off screen; checked at the Post Office and State |
 | T-015 | polish | Zoomed in at a low angle the star pin fills the top of the screen | B | fixed locally | Pin shrinks as the camera closes in |
 | T-016 | looks wrong | Place card covers the visitor and jumps between positions | B | fixed locally (part) | The card moves aside when it would cover the visitor. Jumping between positions not addressed. Not checked in a picture |
@@ -51,7 +51,7 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-041 | looks wrong | Car sequence: the visitor is not visible in the cab while seated | deep QA | fixed locally | Windows of the car you sit in go clear (Paige: show me in the seat). Not checked in a picture |
 | T-042 | looks wrong | Phone: item card sits over the nav row and camera buttons; Directory buttons 60x21 px, links 17 px tall | deep QA | fixed locally | Item card sits low on phones; larger Directory tap targets. Not checked in a picture |
 | T-043 | friction | No-WebGL fallback: Escape does not close the Directory; the sheet covers the nav | deep QA | on staging (Escape) / open (cover) | Not re-run without WebGL |
-| T-044 | looks wrong | Zoomed out and tilted low on the south pavement, a building wall blocks the visitor | deep QA | fixed locally | Same change as T-013. Not checked in a picture |
+| T-044 | looks wrong | Zoomed out and tilted low on the south pavement, a building wall blocks the visitor | deep QA | open (by choice) | Same as T-013 |
 | T-045 | friction | A walk freezes while a sheet is open; clicking the canvas closes the sheet and starts a walk; Escape does not cancel a walk; arrow keys always swallowed | deep QA | fixed locally (part) | A click with a panel open only closes it; Escape stops a walk. Still open: a walk pauses while a panel is open; arrow keys are always taken by the page |
 | T-046 | polish | New-tab arrow wraps alone onto a second line in three card links | deep QA | on staging | |
 | T-047 | polish | Welcome dialog opens over an open Town Hall card; Skills links lack the arrow; "Mission complete" toast hard to read over the crosswalk; top-bar lettering overlaps signs in some views | deep QA | fixed locally (part) | Welcome/card, Skills arrows and a dark plate behind toasts done. Top-bar lettering over signs still open |
@@ -61,6 +61,10 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-051 | friction | Arrival camera swinging to a fixed side feels odd | P | fixed locally | Paige: do not turn me. Camera keeps its side except at Town Hall, Career Path and the park. Not tested |
 | T-052 | bug | Cars stop for a visitor standing on the north pavement | P | fixed locally | Cars hold only while the visitor is on the roadway in their lane. Not re-walked |
 | T-053 | looks wrong | Townspeople walk through each other | P | fixed locally | They step to opposite sides when they meet. Not checked in a picture |
+| T-054 | bug | A tree at the foot of the pier blocked the way onto it | P | fixed locally | Sea grape moved from x=-21 to x=-29. Checked in a picture |
+| T-055 | looks wrong | Faded patches on the visitor's jeans read as skin | P | fixed locally | Denim evened out in `visitor.webp` |
+| T-056 | looks wrong | Getting out of the car, the visitor sinks into the road; the opened door looks shut | P | fixed locally | Rise while coming across; door panel placed on the body's real surface. Not confirmed in a picture |
+| T-057 | friction | No flat street-level view; trackpad cannot tilt | P | fixed locally | Flat view allowed; two-finger scroll tilts, pinch zooms, mouse wheel zooms. Trackpad not testable headless |
 
 ## Not yet verified
 

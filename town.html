@@ -837,11 +837,17 @@ function stemGeo(){if(stemGeo.g)return stemGeo.g;var B=FB(),j,R=0.007;for(j=0;j<
 function bloom(k,x,y,z,s,rx,ry,rz){var b=M(bloomGeo(k),FLM,x,y,z,null,true);b.rotation.set(rx||0,ry||0,rz||0);b.scale.setScalar(s||1);return b}
 function flower(x,z,type,c,h){h=(h||0.42)*0.8;var s=M(stemGeo(),FLM,x,0.1,z,null,true);s.scale.y=h;s.rotation.y=x*7.3+z*3.1;
   bloom(type===2?5:Math.max(0,FLOWERS.indexOf(c)),x,h+0.1,z,type===2?1:0.9,Math.sin(x*5.1+z)*0.3,x*3+z,Math.cos(z*4.7+x)*0.3)}
-function bush(x,z,k,fl){k*=0.8;var c=leaf();blob(0.85*k,c,x,0.55*k,z,null,0.75);blob(0.62*k,leaf(),x+0.6*k,0.45*k,z+0.2*k,null,0.75);blob(0.5*k,c,x-0.5*k,0.4*k,z+0.3*k,null,0.75);
+// Bushes, bedding flowers and pot plants are models from a CC0 kit (ASSETS.md), drawn as instances once the pack has loaded.
+// Each call still builds the old hand-made shapes into a group that is never shown, so the town's random numbers fall as before.
+var PLANTS=[],DEADG=new THREE.Group();
+function plant(kind,x,y,z,s){PLANTS.push([kind,x,y,z,s,x*7.3+z*3.1])}
+function bush(x,z,k,fl){k*=0.8;var c=leaf(),dg=CUR?null:DEADG;blob(0.85*k,c,x,0.55*k,z,dg,0.75);blob(0.62*k,leaf(),x+0.6*k,0.45*k,z+0.2*k,dg,0.75);blob(0.5*k,c,x-0.5*k,0.4*k,z+0.3*k,dg,0.75);
+  if(dg){var red=fl==null&&(bush.n=(bush.n||0)+1)%3===0;plant(red?'Bush_Common':'Bush_Common_Flowers',x,0.2*k,z,1.2*k);plant('Bush_Common_Flowers',x+0.75*k,0.12*k,z+0.3*k,0.7*k);plant('Fern_1',x-0.9*k,0.04,z+0.55*k,0.5*k);return}
   if(fl!=null)for(var i=0;i<6;i++){var a=i*1.05+fl;bloom((fl+i)%5,x+Math.cos(a)*0.7*k,0.84*k+Math.sin(a*1.7)*0.2*k,z+0.42*k+Math.sin(a)*0.46*k,1.25,0.75+Math.sin(a)*0.3,0,-Math.cos(a)*0.6)}}
 function bed(x,z,w,fl){solid(x,z,w,0.8);box(w,0.16,0.9,0x4a3526,x,0.08,z);var n=Math.round(w/0.26);
+  if(!CUR){var m=Math.max(2,Math.round(w/0.55));for(var q=0;q<m;q++){var bx=x-w/2+0.3+q*(w-0.6)/(m-1),t3=(q+fl)%3;plant(t3===0?'Flower_3_Group':t3===1?'Flower_4_Group':'Plant_7_Big',bx,0.16,z+[-0.12,0.14,0][q%3],t3===0?0.36:t3===1?0.3:0.62)}return}
   for(var i=0;i<n;i++){var t=(i+fl)%3;flower(x-w/2+0.15+i*0.26,z+[-0.26,0.05,0.28,-0.1][i%4],t,t===0?0xffffff:FLOWERS[(fl+i)%5],0.3+(i%3)*0.08)}}
-function pot(x,z,fl){solid(x,z,0.7,0.7);cyl(0.42,0.32,0.7,10,0xb5562f,x,0.35,z);blob(0.52,0x5b8c42,x,1,z,null,0.9);if(fl!=null)for(var i=0;i<5;i++)bloom((fl+i)%5,x-0.36+i*0.18,1.5+(i%2)*0.12,z+0.3+(i%3)*0.05,1.5,0.7,i,(i-2)*-0.18)}
+function pot(x,z,fl){solid(x,z,0.7,0.7);cyl(0.42,0.32,0.7,10,0xb5562f,x,0.35,z);blob(0.52,0x5b8c42,x,1,z,CUR?null:DEADG,0.9);if(!CUR){plant('Plant_1_Big',x,0.66,z,0.5);return}if(fl!=null)for(var i=0;i<5;i++)bloom((fl+i)%5,x-0.36+i*0.18,1.5+(i%2)*0.12,z+0.3+(i%3)*0.05,1.5,0.7,i,(i-2)*-0.18)}
 function bench(x,z,rot){(bench.all=bench.all||[]).push([x,z]);var bs=Math.abs(Math.sin(rot||0))>0.7;solid(x,z,bs?0.55:1.7,bs?1.7:0.55);var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot||0;g.scale.setScalar(0.72);scene.add(g);
   box(2.4,0.14,0.7,WOOD,0,0.62,0,g);box(2.4,0.7,0.12,WOOD,0,1.05,-0.32,g);box(0.14,0.62,0.6,0x3a4048,-1,0.31,0,g);box(0.14,0.62,0.6,0x3a4048,1,0.31,0,g)}
 function patio(x,z,umb){M(new THREE.BoxGeometry(5.4,0.1,3.4),tmat('pavers',WALK,3,2),x,0.06,z,null,true);
@@ -1681,6 +1687,7 @@ function waterMat(c,rep,op){var n=noiseNormal(128,2.4,5);n.repeat.set(rep,rep);W
 critters.push(function(t){if(reduce)return;for(var i=0;i<WATERN.length;i++)WATERN[i].offset.set(t*0.011+i*0.3,t*0.007)});
 // pond with reeds, lily pads, rocks and a bench
 var POND={x:45,z:19,r:5.4};
+[[0.4,0.55],[1.5,0.5],[2.7,0.6],[3.9,0.5],[5.2,0.55]].forEach(function(q,i){plant(i%2?'Plant_1_Big':'Fern_1',POND.x+Math.cos(q[0])*(POND.r+0.9),0.03,POND.z+Math.sin(q[0])*(POND.r+0.9),q[1]*(i%2?0.8:1.2))});
 (function(){var p=POND;
   var sh=cyl(p.r+0.7,p.r+0.7,0.08,28,0xcabf96,p.x,0.05,p.z,null,true);sh.scale.z=0.8;
   // a dark, weedy bed that shallows to sand at the rim, under clear water
@@ -1968,7 +1975,7 @@ scatter(7,-58,58,-28.5,-24);scatter(14,-58,58,27,40);scatter(3,-58,-51,-12,-7);s
   tree(-52,-9,1.05,'coco');tree(-40.4,24.4,0.95,'jacaranda');tree(-52.6,21.6,0.9,'gold');tree(-36.4,14.4,0.8,'jacaranda');
   bush(-48.6,19.2,0.9,1);bush(-39.4,9.4,0.8,3);bush(-49.6,12.2,0.75,0);bush(-40.2,18.4,0.8,4);
   M(new THREE.BoxGeometry(1.5,0.1,4),tmat('pavers',WALK,1,2.7),-41.8,0.06,19.5,null,true);M(new THREE.BoxGeometry(5.2,0.1,2),tmat('pavers',WALK,3.5,1.35),-43.6,0.06,22.3,null,true);bench(-44.2,22.8,Math.PI);bed(-45.4,20.3,2.4,1);bed(-39.3,21,2.4,3);
-  [[-21,-31.2,0.9],[-8,-31.6,1],[9,-31.4,0.95],[24,-31.8,0.9],[47,-31.3,1],[-36,-31.5,0.85]].forEach(function(q){tree(q[0],q[1],q[2],'grape')});
+  [[-29,-31.2,0.9],[-8,-31.6,1],[9,-31.4,0.95],[24,-31.8,0.9],[47,-31.3,1],[-36,-31.5,0.85]].forEach(function(q){tree(q[0],q[1],q[2],'grape')});
   // saw palmetto: a low clump of pleated fans on short stalks
   var fan=(function(){var n=11,P=[],U=[],i;function tri(a,b,c){[a,b,c,a,c,b].forEach(function(q){P.push(q[0],q[1],q[2]);U.push(q[3],q[4])})}
     for(i=0;i<n;i++){var a=-2+4*i/(n-1),sa=Math.sin(a),ca=Math.cos(a),L=0.82+0.18*Math.cos(a*0.8),w=0.085,u0=i*0.137,O=[0,0,0,u0,0.5],T=[sa*L,-0.16*L,ca*L,u0+0.3,0.5],ml=[sa*L*0.5-ca*w,0.05,ca*L*0.5+sa*w,u0+0.15,0.56],mr=[sa*L*0.5+ca*w,0.05,ca*L*0.5-sa*w,u0+0.15,0.44],md=[sa*L*0.5,-0.02,ca*L*0.5,u0+0.15,0.5];
@@ -2359,7 +2366,7 @@ function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)
   // townspeople notice the visitor: the head and shoulders turn to look, and the first time you come close they raise a hand
   var lk=o.lk||0;if(lk){B.head.rotation.y+=lk*0.55;B.neck.rotation.y+=lk*0.3;B.chest.rotation.y+=lk*0.15}
   var w=o.wv>0?Math.sin(Math.min(1,(1.9-o.wv)/0.35,o.wv/0.35)*Math.PI/2):0;B.foreR.rotation.z=(0.95+0.3*Math.sin(t*9))*w;if(w){B.armR.rotation.z+=1.75*w;B.armR.rotation.x*=1-w;B.foreR.rotation.x*=1-w}}
-var PL=makePerson(0x2f8f8a,0x2b3a55,0x1c1715,0xf0c9a0,1,{hair:1,shoe:0xeeeae0}),person=PL.g;
+var PL=makePerson(0x2f8f8a,0x3f6fa8,0x1c1715,0xf0c9a0,1,{hair:1,shoe:0xeeeae0}),person=PL.g;
 // Modelled people. Each code-built figure above is a stand-in: once its sculpted figure (body, clothes, hair and shoes
 // from the MakeHuman base mesh, see ASSETS.md) has loaded it takes over the same fifteen joints, so the walk, the
 // standing sway and everything else that moves a person carries on unchanged. If a file fails, the stand-in stays.
@@ -2508,14 +2515,14 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
     return}
   stopWalk();keys={};var S=G.seat,gy=groundY(st.x,st.z);
   // u 0..1 walks round to the door, 1..2 climbs in and sits
-  function sit(u){var D=G.door,F=G.from,a=Math.min(1,u),b=ease(u-1),by=ease((u-1)*2.2),bl=ease((u-1)*2.2-1.2),L1=Math.abs(D.z-F.z),L2=Math.abs(D.x-F.x),sd=a*(L1+L2),x=sd<L1?F.x:F.x+(D.x-F.x)*((sd-L1)/(L2||1)),z=sd<L1?F.z+(D.z-F.z)*(sd/(L1||1)):D.z,dth=G.side>0?Math.PI:0;   // down first, then across: the head stays under the roof line
+  function sit(u,out){var D=G.door,F=G.from,a=Math.min(1,u),b=ease(u-1),by=ease((u-1)*2.2),bl=ease((u-1)*2.2-1.2);if(out){bl=ease(u-1);by=bl*bl*bl}var L1=Math.abs(D.z-F.z),L2=Math.abs(D.x-F.x),sd=a*(L1+L2),x=sd<L1?F.x:F.x+(D.x-F.x)*((sd-L1)/(L2||1)),z=sd<L1?F.z+(D.z-F.z)*(sd/(L1||1)):D.z,dth=G.side>0?Math.PI:0;   // down first, then across: the head stays under the roof line
     person.position.set(x+(S.x-x)*bl,gy+S.dy*by,z+(S.z-z)*bl);person.rotation.y=u<1?(L1+L2>0.3?(sd<L1?Math.atan2(0,D.z-F.z):Math.atan2(D.x-F.x,0)):dth):dth+Math.atan2(Math.sin(S.th-dth),Math.cos(S.th-dth))*b;
     posePerson(PL,G.t*9,u<1&&u>0?1:0,t,dt);icon.visible=u<1.5}
   function cop(go){OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);posePerson(OFF,G.oph,go?1:0,t,dt)}
   // the officer opens your door: a door panel on the side you got in, hinged at its front edge (the car models have no separate doors)
-  function door(k){if(!G.dr){var C=CAB[G.g.userData.model]||{belt:1,head:0.2},bg=(MODELS[G.g.userData.model]||MODELS.sedan).body.paint;if(!bg.boundingBox)bg.computeBoundingBox();var hwB=bg.boundingBox.max.x-0.165,xs=-G.side*(hwB+0.03),pv=new THREE.Group();pv.position.set(xs,0,C.head-0.55);G.g.add(pv);
+  function door(k){if(!G.dr){var C=CAB[G.g.userData.model]||{belt:1,head:0.2},bg=(MODELS[G.g.userData.model]||MODELS.sedan).body.paint;if(!bg.boundingBox)bg.computeBoundingBox();var hwB=bg.boundingBox.max.x-0.165,bp=bg.attributes.position,bi,z0d=C.head-0.55,hm=0;for(bi=0;bi<bp.count;bi++){var by_=bp.getY(bi),bz_=bp.getZ(bi);if(by_>0.45&&by_<C.belt&&bz_>z0d&&bz_<z0d+1.05)hm=Math.max(hm,Math.abs(bp.getX(bi)))}if(hm>hwB)hwB=hm;var xs=-G.side*(hwB+0.03),pv=new THREE.Group();pv.position.set(xs,0,C.head-0.55);G.g.add(pv);
       var h=C.belt-0.38,pn=new THREE.Mesh(new THREE.BoxGeometry(0.05,h,1.05),paint(G.g.userData.col)),inr=new THREE.Mesh(new THREE.BoxGeometry(0.03,h-0.06,0.98),CABM);pn.position.set(0,0.38+h/2,0.525);inr.position.set(-Math.sign(xs)*0.035,0.38+h/2,0.525);pn.castShadow=true;pv.add(pn);pv.add(inr);G.dr=pv;G.drs=Math.sign(xs);
-      var dw=new THREE.Mesh(new THREE.BoxGeometry(0.06,h-0.02,1.03),CABM),st2=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.3,0.5),SEATD);dw.position.set(Math.sign(xs)*(hwB-0.01),0.38+h/2,C.head-0.025);st2.position.set(Math.sign(xs)*(hwB+0.018),0.62,C.head+0.1);G.g.add(dw);G.g.add(st2);G.dw=[dw,st2]}
+      var dw=new THREE.Mesh(new THREE.BoxGeometry(0.06,h-0.02,1.03),CABM),st2=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.3,0.5),SEATD);dw.position.set(Math.sign(xs)*(hwB-0.012),0.38+h/2,C.head-0.025);st2.position.set(Math.sign(xs)*(hwB+0.018),0.62,C.head+0.1);G.g.add(dw);G.g.add(st2);G.dw=[dw,st2]}
     G.dr.visible=k>0.01;G.dw.forEach(function(m){m.visible=k>0.01});G.dr.rotation.y=G.drs*1.15*ease(k)}
   function doorOff(){if(G.dr){G.g.remove(G.dr);G.dw.forEach(function(m){G.g.remove(m)});G.dr=null}}
   G.g.rotation.z=0;
@@ -2527,7 +2534,7 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
     if(go){var sp=(reduce?40:3.6)*dt;G.ox+=dx/l*sp;G.oz+=dz/l*sp;G.oph+=dt*8}
     OFF.g.rotation.y=go?Math.atan2(dx,dz):Math.atan2(S.x-G.ox,S.z-G.oz);cop(go);if(!go){G.ph=4;G.t=0}return}
   if(G.ph===4){sit(2);cop(0);door(G.t/0.8);if(G.t>1.0){G.ph=5;G.t=0;thunk()}return}                                // a look through the window
-  if(G.ph===5){sit(2-G.t/1.2);cop(0);door(1);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
+  if(G.ph===5){sit(2-G.t/1.2,1);cop(0);door(1);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
     if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);say('Officer',"Nice try. I'm taking you back to Town Hall.")}return}
   if(G.ph===6){G['in']=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
   if(G.ph===7){cop(0);
@@ -2544,7 +2551,7 @@ var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
 var ZMIN=0.5,ZMAX=3.2,zoom=1,zoomT=1,south=true;
 // Camera: you set the turn (drag sideways) and the tilt (drag up or down, from near street level to overhead);
 // zoom sets the distance. The camera never changes your tilt on its own (Paige, Dec 7: it has to feel fully in your control).
-var CAMR=12.5,WALKV=6,TILT0=0.66,TMIN=0.1,TMAX=1.3,tilt=TILT0,tiltT=TILT0,dragHold=0,lift=0;
+var CAMR=12.5,WALKV=6,TILT0=0.66,TMIN=0.02,TMAX=1.3,tilt=TILT0,tiltT=TILT0,dragHold=0,lift=0;
 // Camera collision: if a building sits between the camera and you, the camera rises and moves in (towards an
 // overhead view) just far enough to see over it, then settles back once the way is clear.
 var BLOCKS=null;
@@ -2560,7 +2567,7 @@ function segHits(ax,ay,az,bx,by,bz){
   return false}
 // t (0 = no change) brings the camera in and up over whatever is in the way, so it looks down past it at you.
 var back=0,backD=10;
-var tiltX=0,liftBlocked=false,leanK=1,leanKey='',leanRec=true;   // tiltX: extra tilt when even the full lift cannot see past a building; leanK: how far the view may lean into a room
+var flatK=1,tiltX=0,liftBlocked=false,leanK=1,leanKey='',leanRec=true;   // tiltX: extra tilt when even the full lift cannot see past a building; leanK: how far the view may lean into a room
 function camAt(t,ca,far,out){var tl=Math.min(TMAX,tilt+tiltX),d=CAMR*far*(1-0.4*t),hz=Math.cos(tl)*d*(1-0.35*t);out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1,1.4+Math.sin(tl)*d+7*t);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
 var CAMV={x:0,y:0,z:0};
 function liftNeeded(ca,far){liftBlocked=false;for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}liftBlocked=true;return 1}
@@ -2712,7 +2719,12 @@ canvas.addEventListener('pointermove',function(e){
   aim(e);var o=pick();
   if(live(o))setHover(o,e.clientX,e.clientY);else{setHover(null);canvas.style.cursor=(o||carPick())?'pointer':''}
 });
-canvas.addEventListener('wheel',function(e){e.preventDefault();var dy=e.deltaMode===1?e.deltaY*16:e.deltaY;setZoom(zoomT*Math.exp(dy*0.003))},{passive:false});
+canvas.addEventListener('wheel',function(e){e.preventDefault();var dy=e.deltaMode===1?e.deltaY*16:e.deltaY;// Trackpad (Paige, Dec 8): two fingers up and down tilt, pinch zooms (a pinch arrives as a wheel event with ctrlKey). A mouse wheel still zooms:
+  // it comes in whole notches (line mode, or steps of 50 or more with no sideways part). Shift + scroll tilts with either.
+  var notch=e.deltaMode===1||(Math.abs(e.deltaY)>=50&&e.deltaX===0&&e.deltaY===Math.round(e.deltaY));
+  if(e.shiftKey||(!e.ctrlKey&&!notch)){tiltT=Math.max(TMIN,Math.min(TMAX,tiltT+(dy||e.deltaX)*0.004));return}
+  if(e.ctrlKey)dy*=3;   // pinch deltas are small
+  setZoom(zoomT*Math.exp(dy*0.003))},{passive:false});
 
 // minimap
 var mini=$('mini'),mg=mini.getContext('2d'),MS=312,MSC=3.1; // canvas size, pixels per world unit
@@ -2926,10 +2938,13 @@ function frame(now){
   // Still hidden at full lift (a tall building between you and the camera): tip the camera further overhead until you show, and ease back only once a lower angle is clear.
   if(liftBlocked)tiltX=Math.min(0.9,tiltX+dt*1.4);else if(tiltX>0){var tk=tiltX;tiltX=Math.max(0,tk-0.14);liftNeeded(ca,far);tiltX=liftBlocked?tk:Math.max(0,tk-dt*0.35)}
   if(tiltX>0)need=liftNeeded(ca,far);
+  if(tiltT<0.3){need=0;tiltX=0}   // the visitor has pulled the view down flat on purpose (Paige, Dec 8): no automatic lifting over what is in the way; Reset view brings it back
   lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
-  var tlow=TMIN+Math.max(0,Math.min(1,(zoomT-1.15)/1.2))*0.45;if(tiltT<tlow)tiltT=tlow;   // the further out, the higher the lowest angle, so a wall never ends up between the camera and the visitor
   tilt+=(tiltT-tilt)*(reduce?1:Math.min(1,10*dt));
-  camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
+  camAt(lift,ca,far,CAMV);
+  if(tiltT<0.3){var ff=1;while(ff>0.25&&segHits(fol.x+(CAMV.x-fol.x)*ff,CAMV.y,fol.z+(CAMV.z-fol.z)*ff,st.x,1.55,st.z))ff-=0.08;flatK+=(ff-flatK)*Math.min(1,(ff<flatK?10:2)*dt)}else flatK+=(1-flatK)*Math.min(1,4*dt);   // a flat view moves in closer instead of lifting, so it never sits behind a wall
+  if(flatK<0.999){CAMV.x=fol.x+(CAMV.x-fol.x)*flatK;CAMV.z=fol.z+(CAMV.z-fol.z)*flatK}
+  camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
   v3.set(st.x,0.1,st.z).project(camera);var offS=v3.y<-0.8||v3.y>0.86||Math.abs(v3.x)>0.9;var lkey=(near?near.id:'')+'|'+zoomT.toFixed(2)+'|'+tiltT.toFixed(2)+'|'+south;if(lkey!==leanKey){leanKey=lkey;leanRec=true}   // the lean is retried only after the place, zoom, tilt or side changes, so it cannot rock back and forth
   if(offS){leanK=Math.max(0,leanK-dt*2.2);leanRec=false}else if(leanRec&&v3.y>-0.55&&v3.y<0.7&&Math.abs(v3.x)<0.75)leanK=Math.min(1,leanK+dt*0.5);
   var rin=near&&(near.inside||near.interior);if(rin)ROOML.position.set(near.x,3.2,near.z);ROOML.intensity+=((rin?nightK*1.25:0)-ROOML.intensity)*Math.min(1,dt*3);
@@ -2957,6 +2972,20 @@ function frame(now){
   placeCard();drawMini();if(STATS)statTick(now,rawDt);
   requestAnimationFrame(frame);
 }
+// ---------- the plant pack: seven CC0 models, each drawn as one instanced mesh per material ----------
+(function(){if(!PLANTS.length)return;bootStep(1);var done=false;function fin(){if(!done){done=true;bootStep()}}
+  function tex(n){var t=new THREE.TextureLoader().load('/assets/models/plants/'+n+'.webp');t.flipY=false;t.anisotropy=4;return t}
+  gltfReady().then(function(){return new Promise(function(ok,no){var L=new THREE.GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);L.load('/assets/models/plants/plants.glb',ok,null,no)})}).then(function(gl){
+    var MT={},DM={};function mats(nm){var k=/^Leaves_Twisted/.test(nm)?'bush_red':/^Leaves_Normal/.test(nm)?'bush_green':/^Flowers/.test(nm)?'flowers':'leaves';
+      if(!MT[k]){var t=tex(k);MT[k]=new THREE.MeshLambertMaterial({map:t,alphaTest:0.5,side:THREE.DoubleSide});DM[k]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:t,alphaTest:0.5})}return [MT[k],DM[k]]}
+    gl.scene.updateMatrixWorld(true);var by={};PLANTS.forEach(function(q){(by[q[0]]=by[q[0]]||[]).push(q)});
+    var m4=new THREE.Matrix4(),qt=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),ps=new THREE.Vector3(),sc=new THREE.Vector3();
+    Object.keys(by).forEach(function(kind){var node=gl.scene.getObjectByName(kind);if(!node)return;var list=by[kind];
+      node.traverse(function(o){if(!o.isMesh)return;var mm=mats(o.material.name),im=new THREE.InstancedMesh(o.geometry,mm[0],list.length);im.customDepthMaterial=mm[1];
+        list.forEach(function(q,i){qt.setFromAxisAngle(up,q[5]);ps.set(q[1],q[2],q[3]);sc.setScalar(q[4]);m4.compose(ps,qt,sc).multiply(o.matrixWorld);im.setMatrixAt(i,m4)});
+        im.castShadow=/Bush|Plant_1/.test(kind);im.receiveShadow=true;im.frustumCulled=false;scene.add(im)})});
+    renderer.shadowMap.needsUpdate=true;fin()}).catch(function(){fin()});setTimeout(fin,15000)})();
+
 // ---------- small surprises: the clock strikes the hour, a pelican joins you at a bench, the sandcastle, the lighthouse beam ----------
 var EGGPEL=EGGPEL||null,PELS={s:0,t:0,k:0,b:null},BEAM=null;
 function chime(){var h=new Date().getHours()%12||12;toast('Town Hall clock',h+" o'clock");
