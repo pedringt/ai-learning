@@ -26,7 +26,7 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-016 | looks wrong | Place card covers the visitor and jumps between positions | B | open | |
 | T-017 | broken | Phone header: controls hint overlaps the nav row at 375 px | B | on staging | 2d880e8. Not checked in a picture |
 | T-018 | looks wrong | Doubled place titles over signs, a truck and an interior | B | open | |
-| T-019 | looks wrong | Abrupt look change a few seconds after load (flat grey pavement to pavers) | B | open | |
+| T-019 | looks wrong | Abrupt look change a few seconds after load (flat grey pavement to pavers) | B | fixed locally | The loading screen now waits for the ground textures. Not confirmed by eye on a real first visit |
 | T-020 | broken | Opening "More controls" pushes the card down so a click misses | B | on staging | 2d880e8 |
 | T-021 | looks wrong | Car door opens but a closed door still shows; visitor slides through the car | P | on staging | 22f447b. Doorway not seen close up |
 | T-022 | looks wrong | Palm fronds near the camera block the view | P | on staging | 22f447b |
@@ -52,7 +52,7 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-042 | looks wrong | Phone: item card sits over the nav row and camera buttons; Directory buttons 60x21 px, links 17 px tall | deep QA | fixed locally | Item card sits low on phones; larger Directory tap targets. Not checked in a picture |
 | T-043 | friction | No-WebGL fallback: Escape does not close the Directory; the sheet covers the nav | deep QA | on staging (Escape) / open (cover) | Not re-run without WebGL |
 | T-044 | looks wrong | Zoomed out and tilted low on the south pavement, a building wall blocks the visitor | deep QA | open | Same family as T-013 |
-| T-045 | friction | A walk freezes while a sheet is open; clicking the canvas closes the sheet and starts a walk; Escape does not cancel a walk; arrow keys always swallowed | deep QA | open | |
+| T-045 | friction | A walk freezes while a sheet is open; clicking the canvas closes the sheet and starts a walk; Escape does not cancel a walk; arrow keys always swallowed | deep QA | fixed locally (part) | A click with a panel open only closes it; Escape stops a walk. Still open: a walk pauses while a panel is open; arrow keys are always taken by the page |
 | T-046 | polish | New-tab arrow wraps alone onto a second line in three card links | deep QA | on staging | |
 | T-047 | polish | Welcome dialog opens over an open Town Hall card; Skills links lack the arrow; "Mission complete" toast hard to read over the crosswalk; top-bar lettering overlaps signs in some views | deep QA | open | |
 | T-048 | note | "Exit town" target changes with the nearest place (at State it opens the State case page) | deep QA | open | Reported as a fact, not a defect; Paige's call |

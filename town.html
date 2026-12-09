@@ -671,7 +671,8 @@ function tmat(kind,color,rx,ry,extra){
 // Each surface keeps its code-drawn texture until its two small pictures arrive: a neutral detail map the town's own
 // colours tint, and a map of surface bumps. If a file fails to load, the drawn texture simply stays.
 var PAVE=[],STUCCOS=[],SURF={},reduceData=!!(navigator.connection&&navigator.connection.saveData);
-function surfLoad(name,cb){var got={},n=0;['d','n'].forEach(function(k){new THREE.TextureLoader().load('/assets/textures/'+name+'_'+k+'.webp',function(t){got[k]=t;if(++n===2){SURF[name]=got;cb(got)}})})}
+function surfLoad(name,cb){var got={},n=0;bootStep(1);   // the loading screen waits for ground textures too, so the pavement does not change look after the town appears
+  ['d','n'].forEach(function(k){new THREE.TextureLoader().load('/assets/textures/'+name+'_'+k+'.webp',function(t){got[k]=t;if(++n===2){SURF[name]=got;cb(got);bootStep()}},undefined,function(){if(n>=0){n=-9;bootStep()}})})}
 function surfTex(t,rx,ry){var c=t.clone();c.wrapS=c.wrapT=THREE.RepeatWrapping;c.repeat.set(rx,ry);c.anisotropy=4;c.needsUpdate=true;return c}
 function surfUse(m,S,rx,ry,ns){m.map=surfTex(S.d,rx,ry);m.normalMap=surfTex(S.n,rx,ry);m.normalScale=new THREE.Vector2(ns,ns);m.needsUpdate=true}
 function paveUse(e){surfUse(e[0],SURF.pavement,e[1]/3,e[2]/3,0.7)}   // the photo holds six slabs across where the drawn one held two
@@ -1168,7 +1169,7 @@ function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/thr
 // Each model has four parts: <id>_front (street wall), <id>_back (garden wall), <id>_sides, <id>_roof. On buildings you can
 // look inside, the two walls and the roof go into the groups that lift away. Buildings on the south side are turned round.
 // The loading screen's bar: the first part creeps while the page builds the town, the rest fills as each building's model arrives.
-var BOOT=null;
+var BOOT=BOOT||null;
 function bootStep(add){BOOT=BOOT||{n:0,d:0};if(add)BOOT.n++;else BOOT.d++;if(!add&&BOOT.d>=BOOT.n&&!LOADMS)LOADMS=performance.now();var b=document.getElementById('boot');if(!b||add)return;
   var e=b.querySelector('em');e.style.animation='none';e.style.transform='scaleX('+(0.6+0.4*BOOT.d/BOOT.n)+')';if(BOOT.d>=BOOT.n)bootDone()}
 function bootDone(){if(!LOADMS)LOADMS=performance.now();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
@@ -2606,7 +2607,7 @@ $('snd').addEventListener('click',function(){
 var keys={};
 var MAP={ArrowUp:'f',w:'f',W:'f',ArrowDown:'b',s:'b',S:'b',ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r'};
 window.addEventListener('keydown',function(e){
-  if(e.key==='Escape'){hideItem();if(sheetOpen)closeSheet();return}
+  if(e.key==='Escape'){var hadItem=itemCard.style.display&&itemCard.style.display!=='none';hideItem();if(sheetOpen)closeSheet();else if(!hadItem&&path.length&&!GAG){path.length=0;arriving=null;marker.visible=false}return}   // with nothing open, Escape stops a walk
   if(sheetOpen||$('intro').style.display!=='none'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='q'||e.key==='Q'||e.key==='e'||e.key==='E'){flipView();return}
   if(e.key==='r'||e.key==='R'){resetView();return}
@@ -2654,7 +2655,7 @@ canvas.addEventListener('pointerup',function(e){
   var wasDrag=dragging||ptrs.size>1;endPointer(e);
   if(wasDrag||!downAt||Math.abs(e.clientX-downAt[0])+Math.abs(e.clientY-downAt[1])>12){downAt=null;return}
   downAt=null;
-  if(sheetOpen)closeSheet();
+  if(sheetOpen){closeSheet();return}   // a click on the town with a panel open only closes the panel
   hideItem();aim(e);var o=pick();
   if(live(o)){showItem(o.userData.item,e.clientX,e.clientY);return}
   var ch=carPick();if(ch){var ho=o?ray.intersectObject(o,false)[0]:null;if(!ho||ch.distance<ho.distance){takeCar(ch.object.userData.car);return}}
