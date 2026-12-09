@@ -2,6 +2,9 @@
 
 How to test Context Switch Town (`/town`). The page is `town.html`; its script lives in `town-src/*.js` and is joined into
 `assets/town/town.js` by `make town-build` (run it after editing a source file: the JS tests fail if the built file is stale).
+`make qa-town` compares its pictures with `docs/qa/town-reference/` and lists the views that changed (information, not a failure);
+accept an intended change with `make qa-town ARGS="--only pictures --update-reference"`. The same check can be started by hand on
+GitHub as the **Town QA** Action once the workflow is on `main`.
 `/town?debug` shows a small testing menu: jump to a place, day or night, freeze motion, speed, flat view, finish or clear progress. The town is on `staging` only. A QA or review request is
 read-only: report findings, do not fix them, until Paige authorises fixes.
 

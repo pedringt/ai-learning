@@ -14,7 +14,7 @@ var SKY=dark?0x1b2733:0xf4a48e,SKYTOP=dark?0x0e1622:0x3f8f9c;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); // 1.5 is close to 2 by eye and nearly halves the pixels to shade
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 
-var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);var HAZE=[],FROZEN=false;   // far hills and mountains: unlit, tinted for night in applyNight
+var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);var HAZE=[],FROZEN=false,STILL=false;   // far hills and mountains: unlit, tinted for night in applyNight
 // The sky is a vertical gradient drawn on a small canvas; night mode redraws it.
 var skyC=document.createElement('canvas');skyC.width=2;skyC.height=128;var skyG=skyC.getContext('2d'),skyT=new THREE.CanvasTexture(skyC);scene.background=skyT;
 function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorStop(0,'#'+top.getHexString());g.addColorStop(0.62,'#'+top.clone().lerp(hor,0.6).getHexString());g.addColorStop(1,'#'+hor.getHexString());

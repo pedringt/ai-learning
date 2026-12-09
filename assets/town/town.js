@@ -273,7 +273,7 @@ var SKY=dark?0x1b2733:0xf4a48e,SKYTOP=dark?0x0e1622:0x3f8f9c;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); // 1.5 is close to 2 by eye and nearly halves the pixels to shade
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 
-var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);var HAZE=[],FROZEN=false;   // far hills and mountains: unlit, tinted for night in applyNight
+var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);var HAZE=[],FROZEN=false,STILL=false;   // far hills and mountains: unlit, tinted for night in applyNight
 // The sky is a vertical gradient drawn on a small canvas; night mode redraws it.
 var skyC=document.createElement('canvas');skyC.width=2;skyC.height=128;var skyG=skyC.getContext('2d'),skyT=new THREE.CanvasTexture(skyC);scene.background=skyT;
 function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorStop(0,'#'+top.getHexString());g.addColorStop(0.62,'#'+top.clone().lerp(hor,0.6).getHexString());g.addColorStop(1,'#'+hor.getHexString());
@@ -2500,7 +2500,8 @@ function setNear(p){
 }
 var v3=new THREE.Vector3();
 function placeCard(){
-  if(near)card.style.visibility=introOpen()?'hidden':'';   // the card waits until the welcome box is closed
+  // the card waits until the welcome box is closed, and until the arrival title has faded (Paige, Dec 9: title first, then card)
+  if(near)card.style.visibility=introOpen()||(titleFor===near&&titleEl.classList.contains('on'))?'hidden':'';
   if(!near||window.innerWidth<=640)return;
   var p=near,W=window.innerWidth,H=window.innerHeight,cw=card.offsetWidth,ch=card.offsetHeight,x,y;
   v3.set(p.x+p.w/2+0.8,p.top*0.5,p.z).project(camera);var xr=(v3.x+1)/2*W,yc=(1-v3.y)/2*H;
@@ -2559,7 +2560,7 @@ function step(dt){
   posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
   if(POSET!=null)posePerson(PL,POSET,1,0,1); // test hook only
   icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);var pk=Math.max(0.4,Math.min(1,camera.position.distanceTo(icon.position)/13));icon.scale.set(0.85*pk,1.12*pk,1);   // the pin shrinks as the camera closes in, so it never fills the screen
-  if(!reduce){var tn=performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
+  if(!reduce){var tn=STILL?100:performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
   soundTick(performance.now()/1000,moving);
   var best=null,bd=6.5;
   places.forEach(function(p){var d=Math.hypot(p.door[0]-st.x,p.door[1]-st.z);if(d<bd){bd=d;best=p}});
@@ -2751,7 +2752,9 @@ function statTick(now,raw){if(!statEl){statEl=document.createElement('pre');stat
   stN++;stT+=raw;if(raw>stWorst)stWorst=raw;if(stT<1)return;var r=renderer.info.render,m=renderer.info.memory;
   statEl.textContent=Math.round(stN/stT)+' fps (slowest frame '+Math.round(stWorst*1000)+' ms)\n'+r.calls+' draw calls, '+Math.round(r.triangles/1000)+'k triangles\n'+m.geometries+' geometries, '+m.textures+' textures\nquality step '+ql+', pixel ratio '+renderer.getPixelRatio().toFixed(2)+'\nready after '+(LOADMS?(LOADMS/1000).toFixed(1)+' s':'...');
   window.__town.stats={fps:Math.round(stN/stT),worstMs:Math.round(stWorst*1000),calls:r.calls,triangles:r.triangles,loadMs:LOADMS,ql:ql};stN=0;stT=0;stWorst=0}
-var POSET=null,FREECAM=null;window.__town={freeze:function(b){FROZEN=!!b},eggs:function(){return {benches:bench.all,pel:PELS.s,y:EGGPEL?EGGPEL.position.y:null,beam:BEAM.visible}},scene:scene,dayLight:DAYL,nightLight:NIGHTL,relight:function(){applyNight()},speed:function(k){SPEED=Math.max(1,Math.min(8,Math.round(k)))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
+var POSET=null,FREECAM=null;window.__town={freeze:function(b){FROZEN=!!b},
+  // still(true): for pictures that can be compared between runs. Time stops at a fixed moment and everything that wanders is hidden.
+  still:function(b){STILL=!!b;FROZEN=STILL;[PEOPLE,DRVS,GULLS,DEER,MOVERS].forEach(function(l){(l||[]).forEach(function(g){var o=g&&(g.isObject3D?g:g.g||g.group);if(o)o.visible=!STILL})})},eggs:function(){return {benches:bench.all,pel:PELS.s,y:EGGPEL?EGGPEL.position.y:null,beam:BEAM.visible}},scene:scene,dayLight:DAYL,nightLight:NIGHTL,relight:function(){applyNight()},speed:function(k){SPEED=Math.max(1,Math.min(8,Math.round(k)))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 // The same goes for a returning visitor whose saved spot is at any door.
 places.forEach(function(p){if(Math.hypot(st.x-p.door[0],st.z-p.door[1])<2.2){setView(viewFor(p));camAng=camAngT}});

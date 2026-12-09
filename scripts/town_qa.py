@@ -11,8 +11,15 @@ What it checks, on the local files (it starts its own static server; nothing is 
   6. clicking a parked car runs the officer sequence and ends back at Town Hall;
   7. one picture of each named camera view (window.__town.views), by day, plus the street by night.
 
-Pictures go to --out (default: a temporary folder, printed at the end). They are for looking at, and for comparing
-between builds; this script does not judge them.
+Pictures go to --out (default: a temporary folder, printed at the end). For the pictures the town is held still
+(window.__town.still: the clock stops and people, traffic and wildlife are hidden), so two runs of one build give
+the same pictures. Each is compared with the reference set in docs/qa/town-reference/ and the views that changed are
+listed. A changed view is information, not a failure: looks change on purpose. After an intended change, look at the
+pictures and run `make qa-town ARGS="--only pictures --update-reference"` to accept them. The comparison needs Pillow
+(`pip install pillow`); without it the pictures are still taken.
+
+It also prints how long the page took to become ready. That is this headless browser's time, with no graphics card:
+it is useful for spotting a build that got much slower, and says nothing about a visitor's wait.
 
 Needs Python Playwright with Chromium (`pip install playwright && playwright install chromium`). A headless browser
 renders slowly, so the script runs the town's clock faster through window.__town.speed(); timings here say nothing
@@ -22,6 +29,25 @@ import argparse, asyncio, functools, http.server, json, os, socket, sys, tempfil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUDGET_MB = 10.0
+REF = os.path.join(ROOT, 'docs', 'qa', 'town-reference')
+REF_SIZE = (550, 350)      # reference pictures are kept small: enough to see what changed, light in the repo
+CHANGED_PCT = 1.0          # a view counts as changed when more than this share of its pixels differ clearly
+
+
+def compare(path, name, update):
+    """Returns None (no Pillow), 'new' (no reference yet), or the percentage of pixels that differ clearly."""
+    try:
+        from PIL import Image, ImageChops
+    except ImportError:
+        return None
+    small = Image.open(path).convert('RGB').resize(REF_SIZE, Image.LANCZOS)
+    ref = os.path.join(REF, name + '.jpg')
+    if update:
+        os.makedirs(REF, exist_ok=True); small.save(ref, quality=88); return 0.0
+    if not os.path.exists(ref): return 'new'
+    small.save(path + '.tmp.jpg', quality=88); small = Image.open(path + '.tmp.jpg').convert('RGB'); os.remove(path + '.tmp.jpg')   # same JPEG step as the reference
+    d = ImageChops.difference(small, Image.open(ref).convert('RGB')).convert('L').point(lambda v: 255 if v > 30 else 0)
+    return 100.0 * d.histogram()[255] / (REF_SIZE[0] * REF_SIZE[1])
 
 
 def serve():
@@ -34,13 +60,14 @@ def serve():
     return srv, port
 
 
-async def run(out, only):
+async def run(out, only, update=False):
     from playwright.async_api import async_playwright
     srv, port = serve(); url = 'http://127.0.0.1:%d/town.html' % port
     results = []  # (name, passed, detail)
 
     def want(name): return not only or name in only
     def add(name, ok, detail=''): results.append((name, ok, detail)); print(('PASS  ' if ok else 'FAIL  ') + name + ('  ' + detail if detail else ''), flush=True)
+    def info(name, detail): print('INFO  ' + name + '  ' + detail, flush=True)
 
     async with async_playwright() as p:
         b = await p.chromium.launch(headless=True); pg = await b.new_page(viewport={'width': 1100, 'height': 700})
@@ -50,6 +77,8 @@ async def run(out, only):
 
         await pg.goto(url, timeout=300000, wait_until='domcontentloaded')
         await pg.wait_for_function('window.__town&&__town.people.length>8', timeout=300000)
+        await pg.wait_for_function("!document.getElementById('boot')", timeout=300000)
+        info('load', 'ready after %.1f s in this headless browser (no graphics card: not a visitor\'s wait)' % (await pg.evaluate('window.__town.loadMs') / 1000))
         await pg.wait_for_timeout(12000)
         await pg.evaluate("document.getElementById('intro').style.display='none'")
         T = 'window.__town'
@@ -101,14 +130,28 @@ async def run(out, only):
             add('car', bool(said and back), 'officer spoke: %s, back at Town Hall: %s' % (said, back))
         await pg.evaluate(T + '.speed(1)')
         if want('pictures') and out:
-            await pg.evaluate("document.querySelectorAll('#top,#tools,#hint,#mini,#missionsBtn,#card,#say,#toast').forEach(function(e){e.style.visibility='hidden'})")
+            # the page's own panels are kept out of the pictures (a style rule, because the page re-shows the place card every frame)
+            await pg.add_style_tag(content='#top,#tools,#hint,#mini,#missionsBtn,#card,#itemCard,#say,#toast,#placeTitle,#going,#debug{opacity:0!important}')
+            changed, fresh, same, pil = [], [], 0, True
+            await pg.evaluate(T + '.still(true)')
             for name in await pg.evaluate(T + '.views'):
                 night = name == 'night'
-                if night: await pg.evaluate(T + '.setNight(1)')
-                await pg.evaluate("%s.view('%s')" % (T, name)); await pg.wait_for_timeout(6000 if night else 3000)
-                await pg.screenshot(path=os.path.join(out, 'view-%s.png' % name), timeout=180000)
-                if night: await pg.evaluate(T + '.setNight(0)')
+                if night:  # the change to night is eased over time, so let the clock run for it
+                    await pg.evaluate(T + '.still(false)'); await pg.evaluate(T + '.setNight(1)'); await pg.wait_for_timeout(6000); await pg.evaluate(T + '.still(true)')
+                await pg.evaluate("%s.view('%s')" % (T, name)); await pg.wait_for_timeout(3000)
+                f = os.path.join(out, 'view-%s.png' % name)
+                await pg.screenshot(path=f, timeout=180000)
+                if night: await pg.evaluate(T + '.still(false)'); await pg.evaluate(T + '.setNight(0)'); await pg.wait_for_timeout(6000); await pg.evaluate(T + '.still(true)')
+                c = compare(f, name, update)
+                if c is None: pil = False
+                elif c == 'new': fresh.append(name)
+                elif c > CHANGED_PCT: changed.append('%s (%.1f%%)' % (name, c))
+                else: same += 1
+            await pg.evaluate(T + '.still(false)')
             add('pictures', True, out)
+            if not pil: info('compare', 'skipped: Pillow is not installed (pip install pillow)')
+            elif update: info('compare', 'reference pictures written to docs/qa/town-reference/')
+            else: info('compare', '%d views match the reference' % same + ('; changed: ' + ', '.join(changed) if changed else '') + ('; no reference yet: ' + ', '.join(fresh) if fresh else ''))
             late = [e for e in errs]
             if want('errors') and late and all(r[0] != 'errors' or r[1] for r in results): add('errors (during the run)', False, '; '.join(late[:3]))
         if want('weight'):  # measured last, so the people and surface textures that arrive late are counted
@@ -124,13 +167,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', help='folder for the pictures (default: a new temporary folder)')
     ap.add_argument('--only', nargs='*', help='run only these checks: errors weight walks signal bus car pictures')
+    ap.add_argument('--update-reference', action='store_true', help='save this run\'s pictures as the reference set (after looking at them)')
     a = ap.parse_args()
     out = a.out or tempfile.mkdtemp(prefix='town-qa-'); os.makedirs(out, exist_ok=True)
     try:
         import playwright  # noqa: F401
     except ImportError:
         print('Python Playwright is not installed: pip install playwright && playwright install chromium'); sys.exit(2)
-    results = asyncio.run(run(out, set(a.only or [])))
+    results = asyncio.run(run(out, set(a.only or []), a.update_reference))
     failed = [r for r in results if not r[1]]
     print('\n%d checks, %d failed. Pictures: %s' % (len(results), len(failed), out))
     sys.exit(1 if failed else 0)

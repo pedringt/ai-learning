@@ -228,7 +228,8 @@ function setNear(p){
 }
 var v3=new THREE.Vector3();
 function placeCard(){
-  if(near)card.style.visibility=introOpen()?'hidden':'';   // the card waits until the welcome box is closed
+  // the card waits until the welcome box is closed, and until the arrival title has faded (Paige, Dec 9: title first, then card)
+  if(near)card.style.visibility=introOpen()||(titleFor===near&&titleEl.classList.contains('on'))?'hidden':'';
   if(!near||window.innerWidth<=640)return;
   var p=near,W=window.innerWidth,H=window.innerHeight,cw=card.offsetWidth,ch=card.offsetHeight,x,y;
   v3.set(p.x+p.w/2+0.8,p.top*0.5,p.z).project(camera);var xr=(v3.x+1)/2*W,yc=(1-v3.y)/2*H;
@@ -287,7 +288,7 @@ function step(dt){
   posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
   if(POSET!=null)posePerson(PL,POSET,1,0,1); // test hook only
   icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);var pk=Math.max(0.4,Math.min(1,camera.position.distanceTo(icon.position)/13));icon.scale.set(0.85*pk,1.12*pk,1);   // the pin shrinks as the camera closes in, so it never fills the screen
-  if(!reduce){var tn=performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
+  if(!reduce){var tn=STILL?100:performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
   soundTick(performance.now()/1000,moving);
   var best=null,bd=6.5;
   places.forEach(function(p){var d=Math.hypot(p.door[0]-st.x,p.door[1]-st.z);if(d<bd){bd=d;best=p}});

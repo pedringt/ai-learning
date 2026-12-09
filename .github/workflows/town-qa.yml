@@ -1,0 +1,47 @@
+# The full town check (make qa-town) in a headless browser: page errors, a walk to every place, the crossing signal,
+# the bus, the parked-car sequence, page weight, and a picture of each named view compared with the reference set.
+# Started by hand only (Paige, Dec 9): it takes a while and is not needed on every push. The quick town tests
+# (size budget, built script up to date) run on every push in tests.yml.
+# It tests the files in the branch it is started on; nothing is deployed and no model is called.
+
+name: Town QA
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  town:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60   # a runner has no graphics card, so the town draws slowly; the run on a laptop takes about 10 minutes
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install the headless browser
+        run: |
+          pip install playwright pillow
+          python -m playwright install --with-deps chromium
+
+      - name: Built script is up to date
+        run: node tools/town/build.js --check
+
+      - name: Town check
+        run: python3 scripts/town_qa.py --out town-qa-pictures
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: town-qa-pictures
+          path: town-qa-pictures
+          retention-days: 14
