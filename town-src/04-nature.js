@@ -433,7 +433,7 @@ SOLID.forEach(function(c){colliders.push(c)});NAV=null;
   scene.updateMatrixWorld(true);
   var PLAINM={leaf:(function(m){m.onBeforeCompile=leafCompile;return seeThru(m)})(new THREE.MeshLambertMaterial({vertexColors:true,map:LEAFT})),flat:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),smooth:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
   var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES,WIRES,MOVERS)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
-  SIGNPIV.forEach(function(c){CONT.add(c)});
+  SIGNPIV.forEach(function(c){CONT.add(c)});TREEG.forEach(function(t){CONT.add(t.g)});
   places.forEach(function(p){['roofG','cut','cutN'].forEach(function(k){if(p[k])CONT.add(p[k])})});
   var list=[];scene.traverse(function(o){list.push(o)});
   list.forEach(function(o){

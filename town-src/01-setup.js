@@ -44,10 +44,10 @@ var mats={},smats={},cvs={},CUR=null;
 // plain: a solid colour nothing changes later, so mergeStatic may fold it into vertex colours.
 // Whatever stands between the camera and the visitor (a hedge, a fence, a post, a tree) dissolves in a small circle round them,
 // so the visitor is never hidden (Paige, Dec 8). Ground-level surfaces are left alone. Palms have their own, wider rule.
-function seeThru(m){var prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;
+function seeThru(m){var prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.uniforms.uFy=PALMU.uFy;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vStC;varying float vStY;').replace('#include <project_vertex>','#include <project_vertex>\nvStC=gl_Position;\n#ifdef USE_INSTANCING\nvStY=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).y;\n#else\nvStY=(modelMatrix*vec4(transformed,1.0)).y;\n#endif');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vStC;varying float vStY;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));if(sr<0.2)discard;}')};return m}
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform float uFy;uniform vec3 uPl;varying vec4 vStC;varying float vStY;')
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>uFy+0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));if(sr<0.2)discard;}')};return m}
 function mat(c){return mats[c]||(mats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'flat')))}
 function smat(c){return smats[c]||(smats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'smooth')))}
 function plain(m,k){m.userData.plain=k;return m}

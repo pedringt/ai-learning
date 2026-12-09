@@ -278,6 +278,8 @@ function step(dt){
     var c=CL[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
     if(Math.abs(ox)<hw&&Math.abs(oz)<hd){var px=hw-Math.abs(ox),pz=hd-Math.abs(oz);
       var sl=path.length?st.v*dt:(Math.max(c.w,c.d)<1.7?st.v*dt*0.7:0); // slide round the obstacle on a click-walk; with the keys only round small things (a bin, a post), never along a fence or wall
+      // a driving car in the way (a click on one lands on the road under it): stop beside it; pushing on against it made her shake
+      if(i>=colliders.length&&path.length){sl=0;stopWalk()}
       var sz=(mvz||oz)>=0?1:-1,sx=(mvx||ox)>=0?1:-1;
       // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
       if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
@@ -417,7 +419,7 @@ function frame(now){
   if(tiltT<0.3){var ff=1;while(ff>0.25&&segHits(fol.x+(CAMV.x-fol.x)*ff,CAMV.y,fol.z+(CAMV.z-fol.z)*ff,st.x,1.55,st.z))ff-=0.08;flatK+=(ff-flatK)*Math.min(1,(ff<flatK?10:2)*dt)}else flatK+=(1-flatK)*Math.min(1,4*dt);   // a flat view moves in closer instead of lifting, so it never sits behind a wall
   if(flatK<0.999){CAMV.x=fol.x+(CAMV.x-fol.x)*flatK;CAMV.z=fol.z+(CAMV.z-fol.z)*flatK}
   camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
-  palmHide(CAMV.x,CAMV.y,CAMV.z,st.x,st.z,!!FREECAM);
+  palmHide(CAMV.x,CAMV.y,CAMV.z,st.x,st.z,!!FREECAM);PALMU.uFy.value=groundY(st.x,st.z);   // what you are standing on (the pier's deck) is never cut away
   v3.set(st.x,0.1,st.z).project(camera);var offS=v3.y<-0.8||v3.y>0.86||Math.abs(v3.x)>0.9;var lkey=(near?near.id:'')+'|'+zoomT.toFixed(2)+'|'+tiltT.toFixed(2)+'|'+south;if(lkey!==leanKey){leanKey=lkey;leanRec=true}   // the lean is retried only after the place, zoom, tilt or side changes, so it cannot rock back and forth
   if(offS){leanK=Math.max(0,leanK-dt*2.2);leanRec=false}else if(leanRec&&v3.y>-0.55&&v3.y<0.7&&Math.abs(v3.x)<0.75)leanK=Math.min(1,leanK+dt*0.5);
   var rin=near&&(near.inside||near.interior);if(rin)ROOML.position.set(near.x,3.2,near.z);ROOML.intensity+=((rin?nightK*1.25:0)-ROOML.intensity)*Math.min(1,dt*3);

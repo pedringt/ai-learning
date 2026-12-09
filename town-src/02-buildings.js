@@ -222,7 +222,7 @@ places.forEach(function(p){
 // ---------- palms ----------
 // Coconut and royal palms. Each is one mesh: a ringed trunk and a crown of arching fronds, the fronds being folded strips
 // that carry a drawn leaflet pattern. A few shapes are built once and drawn many times; the crowns sway a little.
-var PALMS=[],PALMN={coco:0,royal:0},PALMU={uT:{value:0},uCut:{value:0},uPl:{value:new THREE.Vector3(0,0,1)}};
+var PALMS=[],PALMN={coco:0,royal:0},PALMU={uT:{value:0},uCut:{value:0},uFy:{value:0},uPl:{value:new THREE.Vector3(0,0,1)}};
 function palm(x,z,k,kind){PALMS.push([x,z,k,kind,rnd()*6.28,PALMN[kind]++%(kind==='coco'?3:2)])}
 function palmTexture(){var c=document.createElement('canvas');c.width=512;c.height=256;var g=c.getContext('2d'),i;g.lineCap='round';
   for(i=0;i<74;i++){var x=12+i*6.5,t=i/73,L=(58*Math.pow(Math.sin(Math.PI*Math.min(1,0.1+t*0.9)),0.5)*(1-0.5*t*t)+5);
@@ -266,7 +266,11 @@ function palmHide(cx,cy,cz,vx,vz,off){
         // low on the trunk only the trunk is in the way; near the top the whole crown is
         if(h<top+1){var r=(h>top-3.5?3.4:1.1)+(G.hid[i]?0.6:0);want=d<r}}
       if(want!==!!G.hid[i]){G.hid[i]=want;G.im.setMatrixAt(i,want?PALM0:G.M[i]);ch=true}}
-    if(ch){G.im.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true}}}
+    if(ch){G.im.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true}}
+  for(var q=0;q<TREEG.length;q++){var T=TREEG[q],tt=((T.x-cx)*sx+(T.z-cz)*sz)/L2,w2=false;
+    if(!off&&tt>0.04&&tt<0.97){var ex=cx+sx*tt-T.x,ez=cz+sz*tt-T.z,dd=Math.sqrt(ex*ex+ez*ez),hh=cy*(1-tt)+1.2*tt,kk=T.k,lo=T.low?1.0*kk:2.0*kk,hi=T.low?3.4*kk:6.2*kk;
+      if(hh<hi){w2=dd<(hh>lo?(T.low?3.1:2.9)*kk:0.9)+(T.g.visible?0:0.6)}}
+    if(w2===T.g.visible){T.g.visible=!w2;renderer.shadowMap.needsUpdate=true}}}
 function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE.MeshLambertMaterial({map:tex,alphaTest:0.4,side:THREE.DoubleSide,vertexColors:true});
   function sway(sh){sh.uniforms.uT=PALMU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float sway;uniform float uT;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.21;\n#else\nfloat ph=0.0;\n#endif\ntransformed.x+=sin(uT*1.1+ph+position.y*0.25)*0.14*sway;transformed.z+=cos(uT*0.85+ph*1.3)*0.1*sway;transformed.y+=sin(uT*1.6+ph+position.x*0.8)*0.07*sway*sway;')}
@@ -280,21 +284,22 @@ function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE
       im.castShadow=nearTown;im.customDepthMaterial=dm;im.frustumCulled=false;scene.add(im);
       if(nearTown){var Ms=[];list.forEach(function(p,i){var m4=new THREE.Matrix4();im.getMatrixAt(i,m4);Ms.push(m4)});PALMI.push({im:im,list:list,M:Ms,hid:[]})}})});
   critters.push(function(t){PALMU.uT.value=reduce?0:t})}
+var TREEG=[];   // each leafy tree is its own group, so one that blocks the view can be hidden whole (Paige, Dec 9)
 function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
   if(sp===0||sp==='pine'||sp==='spruce'||sp==='poplar')sp='royal';
   if(sp===1){var r=rnd();sp=r<0.5?'coco':r<0.7?'royal':'grape'}
   if(sp==='birch')sp='coco';
   if(sp==='coco'||sp==='royal'){palm(x,z,k,sp);colliders.push({x:x,z:z,w:0.6,d:0.6});return}
-  var i,c=leaf(),c2=leaf();k*=0.82; // sea grape by default; poinciana flames orange-red, the trumpet tree blooms pink
+  var TG=new THREE.Group();(CUR||scene).add(TG);var i,c=leaf(),c2=leaf();k*=0.82;TREEG.push({g:TG,x:x,z:z,k:k,low:sp==='grape'}); // sea grape by default; poinciana flames orange-red, the trumpet tree blooms pink
   {if(sp==='maple'||sp==='poinciana'){c=rnd()>0.5?0xe8642a:0xd9432c;c2=0xf08a2e}if(sp==='cherry'||sp==='trumpet'){c=0xf2a6c2;c2=0xf7c4d6}if(sp==='jacaranda'){c=0x9a7fd6;c2=0xb9a4e8}if(sp==='gold'){c=0xf2c230;c2=0xf7d960}
     if(sp==='grape'){ // sea grape: low and spreading, several leaning stems under a broad, flat crown
-      var s1=cyl(0.16*k,0.26*k,1.9*k,7,BARK,x+0.35*k,0.85*k,z);s1.rotation.z=-0.45;var s2=cyl(0.14*k,0.22*k,1.8*k,7,BARK,x-0.4*k,0.8*k,z+0.15*k);s2.rotation.z=0.5;var s3=cyl(0.12*k,0.2*k,1.6*k,6,BARK,x,0.75*k,z-0.35*k);s3.rotation.x=-0.45;
-      blob(1.7*k,c,x,2.1*k,z,null,0.55,1.15);blob(1.3*k,c2,x+1.6*k,1.85*k,z+0.3*k,null,0.55,1.1);blob(1.25*k,c2,x-1.55*k,1.9*k,z-0.2*k,null,0.55,1.1);
-      blob(1.2*k,c,x+0.2*k,1.8*k,z+1.5*k,null,0.55,1.1);blob(1.1*k,c2,x-0.2*k,1.95*k,z-1.45*k,null,0.55,1.1);colliders.push({x:x,z:z,w:0.8,d:0.8});return}
-    cyl(0.3*k,0.5*k,2.3*k,8,BARK,x,1.15*k,z);
-    var b1=cyl(0.13*k,0.2*k,1.6*k,6,BARK,x+0.6*k,2.5*k,z);b1.rotation.z=-0.8;var b2=cyl(0.12*k,0.18*k,1.5*k,6,BARK,x-0.55*k,2.4*k,z+0.2*k);b2.rotation.z=0.85;
-    blob(1.9*k,c,x,3.9*k,z,null,0.85);blob(1.35*k,c2,x+1.4*k,3.3*k,z+0.4*k,null,0.85);blob(1.3*k,c2,x-1.35*k,3.4*k,z-0.2*k,null,0.85);
-    blob(1.2*k,c,x+0.2*k,3.5*k,z+1.3*k,null,0.8);blob(1.15*k,c2,x-0.1*k,4.9*k,z,null,0.8)}
+      var s1=cyl(0.16*k,0.26*k,1.9*k,7,BARK,x+0.35*k,0.85*k,z,TG);s1.rotation.z=-0.45;var s2=cyl(0.14*k,0.22*k,1.8*k,7,BARK,x-0.4*k,0.8*k,z+0.15*k,TG);s2.rotation.z=0.5;var s3=cyl(0.12*k,0.2*k,1.6*k,6,BARK,x,0.75*k,z-0.35*k,TG);s3.rotation.x=-0.45;
+      blob(1.7*k,c,x,2.1*k,z,TG,0.55,1.15);blob(1.3*k,c2,x+1.6*k,1.85*k,z+0.3*k,TG,0.55,1.1);blob(1.25*k,c2,x-1.55*k,1.9*k,z-0.2*k,TG,0.55,1.1);
+      blob(1.2*k,c,x+0.2*k,1.8*k,z+1.5*k,TG,0.55,1.1);blob(1.1*k,c2,x-0.2*k,1.95*k,z-1.45*k,TG,0.55,1.1);colliders.push({x:x,z:z,w:0.8,d:0.8});return}
+    cyl(0.3*k,0.5*k,2.3*k,8,BARK,x,1.15*k,z,TG);
+    var b1=cyl(0.13*k,0.2*k,1.6*k,6,BARK,x+0.6*k,2.5*k,z,TG);b1.rotation.z=-0.8;var b2=cyl(0.12*k,0.18*k,1.5*k,6,BARK,x-0.55*k,2.4*k,z+0.2*k,TG);b2.rotation.z=0.85;
+    blob(1.9*k,c,x,3.9*k,z,TG,0.85);blob(1.35*k,c2,x+1.4*k,3.3*k,z+0.4*k,TG,0.85);blob(1.3*k,c2,x-1.35*k,3.4*k,z-0.2*k,TG,0.85);
+    blob(1.2*k,c,x+0.2*k,3.5*k,z+1.3*k,TG,0.8);blob(1.15*k,c2,x-0.1*k,4.9*k,z,TG,0.8)}
   colliders.push({x:x,z:z,w:0.8,d:0.8});
 }
 [[-38,-10,1.1,1],[-36,25,1.1,1],[-14.5,25,1.2,0],[3,-10.5,1,1],[6,25,1.1,0],[18,23,1,1],[30,-9.5,1,0],[35,26,1,0],[50,-22,1.3,0],[-42,-24,1.2,0],[-22,-25,1,1],[0,-27,1.1,0],[53,24,1.2,1],[-53,25,1.1,0],[14,-28,1.2,1],[46,-26,1,0],[-12,-24,1.1,0],[-53,8,1,1],[53,-8,1,1],[38,11,1.2,1],[-36,9,0.9,'birch']]

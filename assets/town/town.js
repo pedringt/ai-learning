@@ -303,10 +303,10 @@ var mats={},smats={},cvs={},CUR=null;
 // plain: a solid colour nothing changes later, so mergeStatic may fold it into vertex colours.
 // Whatever stands between the camera and the visitor (a hedge, a fence, a post, a tree) dissolves in a small circle round them,
 // so the visitor is never hidden (Paige, Dec 8). Ground-level surfaces are left alone. Palms have their own, wider rule.
-function seeThru(m){var prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;
+function seeThru(m){var prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.uniforms.uFy=PALMU.uFy;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vStC;varying float vStY;').replace('#include <project_vertex>','#include <project_vertex>\nvStC=gl_Position;\n#ifdef USE_INSTANCING\nvStY=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).y;\n#else\nvStY=(modelMatrix*vec4(transformed,1.0)).y;\n#endif');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vStC;varying float vStY;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));if(sr<0.2)discard;}')};return m}
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform float uFy;uniform vec3 uPl;varying vec4 vStC;varying float vStY;')
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>uFy+0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));if(sr<0.2)discard;}')};return m}
 function mat(c){return mats[c]||(mats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'flat')))}
 function smat(c){return smats[c]||(smats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'smooth')))}
 function plain(m,k){m.userData.plain=k;return m}
@@ -1032,7 +1032,7 @@ places.forEach(function(p){
 // ---------- palms ----------
 // Coconut and royal palms. Each is one mesh: a ringed trunk and a crown of arching fronds, the fronds being folded strips
 // that carry a drawn leaflet pattern. A few shapes are built once and drawn many times; the crowns sway a little.
-var PALMS=[],PALMN={coco:0,royal:0},PALMU={uT:{value:0},uCut:{value:0},uPl:{value:new THREE.Vector3(0,0,1)}};
+var PALMS=[],PALMN={coco:0,royal:0},PALMU={uT:{value:0},uCut:{value:0},uFy:{value:0},uPl:{value:new THREE.Vector3(0,0,1)}};
 function palm(x,z,k,kind){PALMS.push([x,z,k,kind,rnd()*6.28,PALMN[kind]++%(kind==='coco'?3:2)])}
 function palmTexture(){var c=document.createElement('canvas');c.width=512;c.height=256;var g=c.getContext('2d'),i;g.lineCap='round';
   for(i=0;i<74;i++){var x=12+i*6.5,t=i/73,L=(58*Math.pow(Math.sin(Math.PI*Math.min(1,0.1+t*0.9)),0.5)*(1-0.5*t*t)+5);
@@ -1076,7 +1076,11 @@ function palmHide(cx,cy,cz,vx,vz,off){
         // low on the trunk only the trunk is in the way; near the top the whole crown is
         if(h<top+1){var r=(h>top-3.5?3.4:1.1)+(G.hid[i]?0.6:0);want=d<r}}
       if(want!==!!G.hid[i]){G.hid[i]=want;G.im.setMatrixAt(i,want?PALM0:G.M[i]);ch=true}}
-    if(ch){G.im.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true}}}
+    if(ch){G.im.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true}}
+  for(var q=0;q<TREEG.length;q++){var T=TREEG[q],tt=((T.x-cx)*sx+(T.z-cz)*sz)/L2,w2=false;
+    if(!off&&tt>0.04&&tt<0.97){var ex=cx+sx*tt-T.x,ez=cz+sz*tt-T.z,dd=Math.sqrt(ex*ex+ez*ez),hh=cy*(1-tt)+1.2*tt,kk=T.k,lo=T.low?1.0*kk:2.0*kk,hi=T.low?3.4*kk:6.2*kk;
+      if(hh<hi){w2=dd<(hh>lo?(T.low?3.1:2.9)*kk:0.9)+(T.g.visible?0:0.6)}}
+    if(w2===T.g.visible){T.g.visible=!w2;renderer.shadowMap.needsUpdate=true}}}
 function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE.MeshLambertMaterial({map:tex,alphaTest:0.4,side:THREE.DoubleSide,vertexColors:true});
   function sway(sh){sh.uniforms.uT=PALMU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float sway;uniform float uT;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.21;\n#else\nfloat ph=0.0;\n#endif\ntransformed.x+=sin(uT*1.1+ph+position.y*0.25)*0.14*sway;transformed.z+=cos(uT*0.85+ph*1.3)*0.1*sway;transformed.y+=sin(uT*1.6+ph+position.x*0.8)*0.07*sway*sway;')}
@@ -1090,21 +1094,22 @@ function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE
       im.castShadow=nearTown;im.customDepthMaterial=dm;im.frustumCulled=false;scene.add(im);
       if(nearTown){var Ms=[];list.forEach(function(p,i){var m4=new THREE.Matrix4();im.getMatrixAt(i,m4);Ms.push(m4)});PALMI.push({im:im,list:list,M:Ms,hid:[]})}})});
   critters.push(function(t){PALMU.uT.value=reduce?0:t})}
+var TREEG=[];   // each leafy tree is its own group, so one that blocks the view can be hidden whole (Paige, Dec 9)
 function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
   if(sp===0||sp==='pine'||sp==='spruce'||sp==='poplar')sp='royal';
   if(sp===1){var r=rnd();sp=r<0.5?'coco':r<0.7?'royal':'grape'}
   if(sp==='birch')sp='coco';
   if(sp==='coco'||sp==='royal'){palm(x,z,k,sp);colliders.push({x:x,z:z,w:0.6,d:0.6});return}
-  var i,c=leaf(),c2=leaf();k*=0.82; // sea grape by default; poinciana flames orange-red, the trumpet tree blooms pink
+  var TG=new THREE.Group();(CUR||scene).add(TG);var i,c=leaf(),c2=leaf();k*=0.82;TREEG.push({g:TG,x:x,z:z,k:k,low:sp==='grape'}); // sea grape by default; poinciana flames orange-red, the trumpet tree blooms pink
   {if(sp==='maple'||sp==='poinciana'){c=rnd()>0.5?0xe8642a:0xd9432c;c2=0xf08a2e}if(sp==='cherry'||sp==='trumpet'){c=0xf2a6c2;c2=0xf7c4d6}if(sp==='jacaranda'){c=0x9a7fd6;c2=0xb9a4e8}if(sp==='gold'){c=0xf2c230;c2=0xf7d960}
     if(sp==='grape'){ // sea grape: low and spreading, several leaning stems under a broad, flat crown
-      var s1=cyl(0.16*k,0.26*k,1.9*k,7,BARK,x+0.35*k,0.85*k,z);s1.rotation.z=-0.45;var s2=cyl(0.14*k,0.22*k,1.8*k,7,BARK,x-0.4*k,0.8*k,z+0.15*k);s2.rotation.z=0.5;var s3=cyl(0.12*k,0.2*k,1.6*k,6,BARK,x,0.75*k,z-0.35*k);s3.rotation.x=-0.45;
-      blob(1.7*k,c,x,2.1*k,z,null,0.55,1.15);blob(1.3*k,c2,x+1.6*k,1.85*k,z+0.3*k,null,0.55,1.1);blob(1.25*k,c2,x-1.55*k,1.9*k,z-0.2*k,null,0.55,1.1);
-      blob(1.2*k,c,x+0.2*k,1.8*k,z+1.5*k,null,0.55,1.1);blob(1.1*k,c2,x-0.2*k,1.95*k,z-1.45*k,null,0.55,1.1);colliders.push({x:x,z:z,w:0.8,d:0.8});return}
-    cyl(0.3*k,0.5*k,2.3*k,8,BARK,x,1.15*k,z);
-    var b1=cyl(0.13*k,0.2*k,1.6*k,6,BARK,x+0.6*k,2.5*k,z);b1.rotation.z=-0.8;var b2=cyl(0.12*k,0.18*k,1.5*k,6,BARK,x-0.55*k,2.4*k,z+0.2*k);b2.rotation.z=0.85;
-    blob(1.9*k,c,x,3.9*k,z,null,0.85);blob(1.35*k,c2,x+1.4*k,3.3*k,z+0.4*k,null,0.85);blob(1.3*k,c2,x-1.35*k,3.4*k,z-0.2*k,null,0.85);
-    blob(1.2*k,c,x+0.2*k,3.5*k,z+1.3*k,null,0.8);blob(1.15*k,c2,x-0.1*k,4.9*k,z,null,0.8)}
+      var s1=cyl(0.16*k,0.26*k,1.9*k,7,BARK,x+0.35*k,0.85*k,z,TG);s1.rotation.z=-0.45;var s2=cyl(0.14*k,0.22*k,1.8*k,7,BARK,x-0.4*k,0.8*k,z+0.15*k,TG);s2.rotation.z=0.5;var s3=cyl(0.12*k,0.2*k,1.6*k,6,BARK,x,0.75*k,z-0.35*k,TG);s3.rotation.x=-0.45;
+      blob(1.7*k,c,x,2.1*k,z,TG,0.55,1.15);blob(1.3*k,c2,x+1.6*k,1.85*k,z+0.3*k,TG,0.55,1.1);blob(1.25*k,c2,x-1.55*k,1.9*k,z-0.2*k,TG,0.55,1.1);
+      blob(1.2*k,c,x+0.2*k,1.8*k,z+1.5*k,TG,0.55,1.1);blob(1.1*k,c2,x-0.2*k,1.95*k,z-1.45*k,TG,0.55,1.1);colliders.push({x:x,z:z,w:0.8,d:0.8});return}
+    cyl(0.3*k,0.5*k,2.3*k,8,BARK,x,1.15*k,z,TG);
+    var b1=cyl(0.13*k,0.2*k,1.6*k,6,BARK,x+0.6*k,2.5*k,z,TG);b1.rotation.z=-0.8;var b2=cyl(0.12*k,0.18*k,1.5*k,6,BARK,x-0.55*k,2.4*k,z+0.2*k,TG);b2.rotation.z=0.85;
+    blob(1.9*k,c,x,3.9*k,z,TG,0.85);blob(1.35*k,c2,x+1.4*k,3.3*k,z+0.4*k,TG,0.85);blob(1.3*k,c2,x-1.35*k,3.4*k,z-0.2*k,TG,0.85);
+    blob(1.2*k,c,x+0.2*k,3.5*k,z+1.3*k,TG,0.8);blob(1.15*k,c2,x-0.1*k,4.9*k,z,TG,0.8)}
   colliders.push({x:x,z:z,w:0.8,d:0.8});
 }
 [[-38,-10,1.1,1],[-36,25,1.1,1],[-14.5,25,1.2,0],[3,-10.5,1,1],[6,25,1.1,0],[18,23,1,1],[30,-9.5,1,0],[35,26,1,0],[50,-22,1.3,0],[-42,-24,1.2,0],[-22,-25,1,1],[0,-27,1.1,0],[53,24,1.2,1],[-53,25,1.1,0],[14,-28,1.2,1],[46,-26,1,0],[-12,-24,1.1,0],[-53,8,1,1],[53,-8,1,1],[38,11,1.2,1],[-36,9,0.9,'birch']]
@@ -1845,7 +1850,7 @@ SOLID.forEach(function(c){colliders.push(c)});NAV=null;
   scene.updateMatrixWorld(true);
   var PLAINM={leaf:(function(m){m.onBeforeCompile=leafCompile;return seeThru(m)})(new THREE.MeshLambertMaterial({vertexColors:true,map:LEAFT})),flat:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),smooth:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
   var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES,WIRES,MOVERS)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
-  SIGNPIV.forEach(function(c){CONT.add(c)});
+  SIGNPIV.forEach(function(c){CONT.add(c)});TREEG.forEach(function(t){CONT.add(t.g)});
   places.forEach(function(p){['roofG','cut','cutN'].forEach(function(k){if(p[k])CONT.add(p[k])})});
   var list=[];scene.traverse(function(o){list.push(o)});
   list.forEach(function(o){
@@ -2106,7 +2111,9 @@ function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)
   B.neck.rotation.y=0.1*s*a;B.head.rotation.y=0.16*idle*Math.sin(t*0.31+o.seed*2);B.head.rotation.x=0.04*idle*Math.sin(t*0.23+o.seed);
   // townspeople notice the visitor: the head and shoulders turn to look, and the first time you come close they raise a hand
   var lk=o.lk||0;if(lk){B.head.rotation.y+=lk*0.55;B.neck.rotation.y+=lk*0.3;B.chest.rotation.y+=lk*0.15}
-  var w=o.wv>0?Math.sin(Math.min(1,(1.9-o.wv)/0.35,o.wv/0.35)*Math.PI/2):0;B.foreR.rotation.z=(0.95+0.3*Math.sin(t*9))*w;if(w){B.armR.rotation.z+=1.75*w;B.armR.rotation.x*=1-w;B.foreR.rotation.x*=1-w}}
+  var w=o.wv>0?Math.sin(Math.min(1,(1.9-o.wv)/0.35,o.wv/0.35)*Math.PI/2):0;B.foreR.rotation.z=(0.95+0.3*Math.sin(t*9))*w;if(w){B.armR.rotation.z+=1.75*w;B.armR.rotation.x*=1-w;B.foreR.rotation.x*=1-w}
+  // seated (the visitor in a car): thighs forward, knees bent, hands forward, so the legs fold inside the car and do not go down through the floor
+  var si=o.sit||0;if(si){['L','R'].forEach(function(q){var T=B['thigh'+q],S2=B['shin'+q],F=B['foot'+q],A=B['arm'+q],E=B['fore'+q];T.rotation.x+=(-1.45-T.rotation.x)*si;S2.rotation.x+=(0.6-S2.rotation.x)*si;F.rotation.x+=(0.35-F.rotation.x)*si;A.rotation.x+=(-0.85-A.rotation.x)*si;E.rotation.x+=(-0.45-E.rotation.x)*si})}}
 var PL=makePerson(0x2f8f8a,0x3f6fa8,0x1c1715,0xf0c9a0,1,{hair:1,shoe:0xeeeae0}),person=PL.g;
 // Modelled people. Each code-built figure above is a stand-in: once its sculpted figure (body, clothes, hair and shoes
 // from the MakeHuman base mesh, see ASSETS.md) has loaded it takes over the same fifteen joints, so the walk, the
@@ -2220,7 +2227,7 @@ if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){
   setTimeout(function(){DRVS.forEach(function(g,i){g.userData.driver=DRIVERS[i];driver(g)})},1200)})},400);
 (function(){var C=DRVS.map(function(g,i){return g.userData.sim={g:g,x:g.position.x,wait:i?0:4,r:g.userData.bus?0.5:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
-    var ahead=c.x-st.x,stop=((st.z>-4.1&&st.z<-0.7)&&ahead>0&&ahead<8)||!!c.g.userData.hold;
+    var ahead=c.x-st.x,stop=((st.z>-4.1&&st.z<-0.7)&&ahead>0&&ahead<8)||!!c.g.userData.hold||(Math.abs(ahead)<(c.g.userData.len||4.6)/2+1.1&&Math.abs(c.g.position.z-st.z)<2.1);   // also when she is right beside it, so a car never shoves her along
     if(stop){c.held=(c.held||0)+dt;if(c.held>(c.honk||0.5)){c.honk=c.held+2.6+Math.random()*2;honk(c.r>0.37?300:c.r<0.33?430:370)}}else{c.held=0;c.honk=0}
     if(c.g.userData.dwell>0)stop=true;SIG.forEach(function(S){var d=c.x-S.x;if(S.red&&d>4&&d<10)stop=true});   // waiting at the bus stop, or at a red light: no horn
     C.forEach(function(o){var d=c.x-o.x;if(o!==c&&d>0&&d<(o.g.userData.bus||c.g.userData.bus?13.5:11))stop=true});
@@ -2260,7 +2267,7 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
   // u 0..1 walks round to the door, 1..2 climbs in and sits
   function sit(u,out){var D=G.door,F=G.from,a=Math.min(1,u),b=ease(u-1),by=ease((u-1)*2.2),bl=ease((u-1)*2.2-1.2);if(out){bl=ease(u-1);by=bl*bl*bl}var L1=Math.abs(D.z-F.z),L2=Math.abs(D.x-F.x),sd=a*(L1+L2),x=sd<L1?F.x:F.x+(D.x-F.x)*((sd-L1)/(L2||1)),z=sd<L1?F.z+(D.z-F.z)*(sd/(L1||1)):D.z,dth=G.side>0?Math.PI:0;   // down first, then across: the head stays under the roof line
     person.position.set(x+(S.x-x)*bl,gy+S.dy*by,z+(S.z-z)*bl);person.rotation.y=u<1?(L1+L2>0.3?(sd<L1?Math.atan2(0,D.z-F.z):Math.atan2(D.x-F.x,0)):dth):dth+Math.atan2(Math.sin(S.th-dth),Math.cos(S.th-dth))*b;
-    posePerson(PL,G.t*9,u<1&&u>0?1:0,t,dt);icon.visible=u<1.5}
+    PL.sit=by;posePerson(PL,G.t*9,u<1&&u>0?1:0,t,dt);icon.visible=u<1.5}
   function cop(go){OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);posePerson(OFF,G.oph,go?1:0,t,dt)}
   // the officer opens your door: a door panel on the side you got in, hinged at its front edge (the car models have no separate doors)
   function door(k){if(!G.dr){var C=CAB[G.g.userData.model]||{belt:1,head:0.2},bg=(MODELS[G.g.userData.model]||MODELS.sedan).body.paint;if(!bg.boundingBox)bg.computeBoundingBox();var hwB=bg.boundingBox.max.x-0.165,bp=bg.attributes.position,bi,z0d=C.head-0.55,hm=0;for(bi=0;bi<bp.count;bi++){var by_=bp.getY(bi),bz_=bp.getZ(bi);if(by_>0.45&&by_<C.belt&&bz_>z0d&&bz_<z0d+1.05)hm=Math.max(hm,Math.abs(bp.getX(bi)))}if(hm>hwB)hwB=hm;var xs=-G.side*(hwB+0.03),pv=new THREE.Group();pv.position.set(xs,0,C.head-0.55);G.g.add(pv);
@@ -2279,7 +2286,7 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
   if(G.ph===4){sit(2);cop(0);door(G.t/0.8);if(G.t>1.0){G.ph=5;G.t=0;thunk()}return}                                // a look through the window
   if(G.ph===5){sit(2-G.t/1.2,1);cop(0);door(1);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
     if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);say('Officer',"Nice try. I'm taking you back to Town Hall.")}return}
-  if(G.ph===6){G['in']=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
+  if(G.ph===6){G['in']=0;PL.sit=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
   if(G.ph===7){cop(0);
     if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;doorOff();G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className=''}return}
   if(G.t>0.8)GAG=null});
@@ -2568,6 +2575,8 @@ function step(dt){
     var c=CL[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
     if(Math.abs(ox)<hw&&Math.abs(oz)<hd){var px=hw-Math.abs(ox),pz=hd-Math.abs(oz);
       var sl=path.length?st.v*dt:(Math.max(c.w,c.d)<1.7?st.v*dt*0.7:0); // slide round the obstacle on a click-walk; with the keys only round small things (a bin, a post), never along a fence or wall
+      // a driving car in the way (a click on one lands on the road under it): stop beside it; pushing on against it made her shake
+      if(i>=colliders.length&&path.length){sl=0;stopWalk()}
       var sz=(mvz||oz)>=0?1:-1,sx=(mvx||ox)>=0?1:-1;
       // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
       if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
@@ -2707,7 +2716,7 @@ function frame(now){
   if(tiltT<0.3){var ff=1;while(ff>0.25&&segHits(fol.x+(CAMV.x-fol.x)*ff,CAMV.y,fol.z+(CAMV.z-fol.z)*ff,st.x,1.55,st.z))ff-=0.08;flatK+=(ff-flatK)*Math.min(1,(ff<flatK?10:2)*dt)}else flatK+=(1-flatK)*Math.min(1,4*dt);   // a flat view moves in closer instead of lifting, so it never sits behind a wall
   if(flatK<0.999){CAMV.x=fol.x+(CAMV.x-fol.x)*flatK;CAMV.z=fol.z+(CAMV.z-fol.z)*flatK}
   camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
-  palmHide(CAMV.x,CAMV.y,CAMV.z,st.x,st.z,!!FREECAM);
+  palmHide(CAMV.x,CAMV.y,CAMV.z,st.x,st.z,!!FREECAM);PALMU.uFy.value=groundY(st.x,st.z);   // what you are standing on (the pier's deck) is never cut away
   v3.set(st.x,0.1,st.z).project(camera);var offS=v3.y<-0.8||v3.y>0.86||Math.abs(v3.x)>0.9;var lkey=(near?near.id:'')+'|'+zoomT.toFixed(2)+'|'+tiltT.toFixed(2)+'|'+south;if(lkey!==leanKey){leanKey=lkey;leanRec=true}   // the lean is retried only after the place, zoom, tilt or side changes, so it cannot rock back and forth
   if(offS){leanK=Math.max(0,leanK-dt*2.2);leanRec=false}else if(leanRec&&v3.y>-0.55&&v3.y<0.7&&Math.abs(v3.x)<0.75)leanK=Math.min(1,leanK+dt*0.5);
   var rin=near&&(near.inside||near.interior);if(rin)ROOML.position.set(near.x,3.2,near.z);ROOML.intensity+=((rin?nightK*1.25:0)-ROOML.intensity)*Math.min(1,dt*3);

@@ -99,7 +99,9 @@ function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)
   B.neck.rotation.y=0.1*s*a;B.head.rotation.y=0.16*idle*Math.sin(t*0.31+o.seed*2);B.head.rotation.x=0.04*idle*Math.sin(t*0.23+o.seed);
   // townspeople notice the visitor: the head and shoulders turn to look, and the first time you come close they raise a hand
   var lk=o.lk||0;if(lk){B.head.rotation.y+=lk*0.55;B.neck.rotation.y+=lk*0.3;B.chest.rotation.y+=lk*0.15}
-  var w=o.wv>0?Math.sin(Math.min(1,(1.9-o.wv)/0.35,o.wv/0.35)*Math.PI/2):0;B.foreR.rotation.z=(0.95+0.3*Math.sin(t*9))*w;if(w){B.armR.rotation.z+=1.75*w;B.armR.rotation.x*=1-w;B.foreR.rotation.x*=1-w}}
+  var w=o.wv>0?Math.sin(Math.min(1,(1.9-o.wv)/0.35,o.wv/0.35)*Math.PI/2):0;B.foreR.rotation.z=(0.95+0.3*Math.sin(t*9))*w;if(w){B.armR.rotation.z+=1.75*w;B.armR.rotation.x*=1-w;B.foreR.rotation.x*=1-w}
+  // seated (the visitor in a car): thighs forward, knees bent, hands forward, so the legs fold inside the car and do not go down through the floor
+  var si=o.sit||0;if(si){['L','R'].forEach(function(q){var T=B['thigh'+q],S2=B['shin'+q],F=B['foot'+q],A=B['arm'+q],E=B['fore'+q];T.rotation.x+=(-1.45-T.rotation.x)*si;S2.rotation.x+=(0.6-S2.rotation.x)*si;F.rotation.x+=(0.35-F.rotation.x)*si;A.rotation.x+=(-0.85-A.rotation.x)*si;E.rotation.x+=(-0.45-E.rotation.x)*si})}}
 var PL=makePerson(0x2f8f8a,0x3f6fa8,0x1c1715,0xf0c9a0,1,{hair:1,shoe:0xeeeae0}),person=PL.g;
 // Modelled people. Each code-built figure above is a stand-in: once its sculpted figure (body, clothes, hair and shoes
 // from the MakeHuman base mesh, see ASSETS.md) has loaded it takes over the same fifteen joints, so the walk, the
@@ -213,7 +215,7 @@ if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){
   setTimeout(function(){DRVS.forEach(function(g,i){g.userData.driver=DRIVERS[i];driver(g)})},1200)})},400);
 (function(){var C=DRVS.map(function(g,i){return g.userData.sim={g:g,x:g.position.x,wait:i?0:4,r:g.userData.bus?0.5:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
-    var ahead=c.x-st.x,stop=((st.z>-4.1&&st.z<-0.7)&&ahead>0&&ahead<8)||!!c.g.userData.hold;
+    var ahead=c.x-st.x,stop=((st.z>-4.1&&st.z<-0.7)&&ahead>0&&ahead<8)||!!c.g.userData.hold||(Math.abs(ahead)<(c.g.userData.len||4.6)/2+1.1&&Math.abs(c.g.position.z-st.z)<2.1);   // also when she is right beside it, so a car never shoves her along
     if(stop){c.held=(c.held||0)+dt;if(c.held>(c.honk||0.5)){c.honk=c.held+2.6+Math.random()*2;honk(c.r>0.37?300:c.r<0.33?430:370)}}else{c.held=0;c.honk=0}
     if(c.g.userData.dwell>0)stop=true;SIG.forEach(function(S){var d=c.x-S.x;if(S.red&&d>4&&d<10)stop=true});   // waiting at the bus stop, or at a red light: no horn
     C.forEach(function(o){var d=c.x-o.x;if(o!==c&&d>0&&d<(o.g.userData.bus||c.g.userData.bus?13.5:11))stop=true});
@@ -253,7 +255,7 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
   // u 0..1 walks round to the door, 1..2 climbs in and sits
   function sit(u,out){var D=G.door,F=G.from,a=Math.min(1,u),b=ease(u-1),by=ease((u-1)*2.2),bl=ease((u-1)*2.2-1.2);if(out){bl=ease(u-1);by=bl*bl*bl}var L1=Math.abs(D.z-F.z),L2=Math.abs(D.x-F.x),sd=a*(L1+L2),x=sd<L1?F.x:F.x+(D.x-F.x)*((sd-L1)/(L2||1)),z=sd<L1?F.z+(D.z-F.z)*(sd/(L1||1)):D.z,dth=G.side>0?Math.PI:0;   // down first, then across: the head stays under the roof line
     person.position.set(x+(S.x-x)*bl,gy+S.dy*by,z+(S.z-z)*bl);person.rotation.y=u<1?(L1+L2>0.3?(sd<L1?Math.atan2(0,D.z-F.z):Math.atan2(D.x-F.x,0)):dth):dth+Math.atan2(Math.sin(S.th-dth),Math.cos(S.th-dth))*b;
-    posePerson(PL,G.t*9,u<1&&u>0?1:0,t,dt);icon.visible=u<1.5}
+    PL.sit=by;posePerson(PL,G.t*9,u<1&&u>0?1:0,t,dt);icon.visible=u<1.5}
   function cop(go){OFF.g.position.set(G.ox,groundY(G.ox,G.oz),G.oz);posePerson(OFF,G.oph,go?1:0,t,dt)}
   // the officer opens your door: a door panel on the side you got in, hinged at its front edge (the car models have no separate doors)
   function door(k){if(!G.dr){var C=CAB[G.g.userData.model]||{belt:1,head:0.2},bg=(MODELS[G.g.userData.model]||MODELS.sedan).body.paint;if(!bg.boundingBox)bg.computeBoundingBox();var hwB=bg.boundingBox.max.x-0.165,bp=bg.attributes.position,bi,z0d=C.head-0.55,hm=0;for(bi=0;bi<bp.count;bi++){var by_=bp.getY(bi),bz_=bp.getZ(bi);if(by_>0.45&&by_<C.belt&&bz_>z0d&&bz_<z0d+1.05)hm=Math.max(hm,Math.abs(bp.getX(bi)))}if(hm>hwB)hwB=hm;var xs=-G.side*(hwB+0.03),pv=new THREE.Group();pv.position.set(xs,0,C.head-0.55);G.g.add(pv);
@@ -272,7 +274,7 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
   if(G.ph===4){sit(2);cop(0);door(G.t/0.8);if(G.t>1.0){G.ph=5;G.t=0;thunk()}return}                                // a look through the window
   if(G.ph===5){sit(2-G.t/1.2,1);cop(0);door(1);G.g.rotation.z=Math.sin(Math.min(1,G.t/1.2)*Math.PI)*0.025*G.side; // out you come
     if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);say('Officer',"Nice try. I'm taking you back to Town Hall.")}return}
-  if(G.ph===6){G['in']=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
+  if(G.ph===6){G['in']=0;PL.sit=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
   if(G.ph===7){cop(0);
     if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;doorOff();G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className=''}return}
   if(G.t>0.8)GAG=null});
