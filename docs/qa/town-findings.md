@@ -36,7 +36,7 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-026 | polish | Friendlier faces | P | on hold | Paige, Dec 8: not sure it is worth it |
 | T-027 | polish | Thin edge of the bus-stop sign shows a squashed "BUS" | internal | open | |
 | T-028 | friction | Pictures from two runs of the same build differ by 7 to 98% of pixels per view, so automatic picture comparison is not possible | qa-town | open | Needs a freeze hook (stop people, cars, water) |
-| T-029 | friction | In a headless browser the page spends about 27 s in one unbroken main-thread task building the town before the first frame | qa-town | open | Software rendering, so not a real-device number; measure with `?stats` on a device. Measured on a real GPU (Dec 8, busy machine, so ratios not absolutes): the town build is 0.9 to 2.4 s; on a first-ever visit the first frame is one 7 to 15 s freeze while about 50 shader programs compile, about 0.6 s on repeat visits. A prototype that reveals the scene a few pieces per frame brought the first frame to 3.3 to 5.5 s. How loading should look is Paige's call |
+| T-029 | friction | In a headless browser the page spends about 27 s in one unbroken main-thread task building the town before the first frame | qa-town | fixed locally | Loading screen now stays up until the town is complete (Paige: "loading until done is good"). Measured on a cold start: screen lifts at about 7.3 s with no freeze after; repeat visit 2.0 s. First visit is still over the 4 s target. Untested: phone, Safari, Firefox, slow network |
 | T-030 | broken | "Hands-on" achievement reads (0/1) and cannot be completed | deep QA | on staging | The bus code reused a variable name; introduced in 729a49e, never on staging |
 | T-031 | broken | Parked hatchback outside the Case Study Office: the car sequence starts, then silently stops | deep QA | on staging | A litter bin blocked the walk to its door; bin moved. Not re-run on this car |
 | T-032 | broken | Reduced motion: clicking a parked car walks the visitor over, then nothing happens | deep QA | on staging | Now shows the line only, with no walk or sequence. Not re-run under reduced motion |
@@ -44,18 +44,21 @@ Sources: deep QA is the subagent review of the local build on 2026-12-08 (headle
 | T-034 | looks wrong | Town Hall, flipped view: the roof hides the visitor | deep QA | fixed locally | Checked in a picture: flipped view now looks down past the hall |
 | T-035 | looks wrong | Post Office arrival: the visitor is below the bottom edge of the screen | deep QA | fixed locally | Checked in a picture |
 | T-036 | looks wrong | State at full zoom-in and high tilt: the visitor is far off screen | deep QA | fixed locally | Visitor stays at the bottom edge at full zoom and tilt |
-| T-037 | friction | Library, default view: the card covers six books; a signal pole stands in the foreground | deep QA | open | The card lists every title, so they are still reachable |
+| T-037 | friction | Library, default view: the card covers six books; a signal pole stands in the foreground | deep QA | fixed locally | Card sits in the bottom corner at the Library (Paige: move the card). Checked in a picture |
 | T-038 | friction | Card item lists cut the last row mid-line with nothing to show they scroll | deep QA | on staging | Fade at the bottom edge of the list. Not checked in a picture |
-| T-039 | looks wrong | Fountain Park arrival faces the street; the fountain is out of frame until flipped | deep QA | open | Which side to face is Paige's call |
+| T-039 | looks wrong | Fountain Park arrival faces the street; the fountain is out of frame until flipped | deep QA | fixed locally | Arrival faces the fountain (Paige). Checked in a picture |
 | T-040 | looks wrong | Career Path plaques unreadable at night; off the bottom of the screen when flipped | deep QA | on staging (night) / open (flipped) | Plaque faces now glow a little. Not checked in a picture |
-| T-041 | looks wrong | Car sequence: the visitor is not visible in the cab while seated | deep QA | open | Seen on an earlier build |
+| T-041 | looks wrong | Car sequence: the visitor is not visible in the cab while seated | deep QA | fixed locally | Windows of the car you sit in go clear (Paige: show me in the seat). Not checked in a picture |
 | T-042 | looks wrong | Phone: item card sits over the nav row and camera buttons; Directory buttons 60x21 px, links 17 px tall | deep QA | fixed locally | Item card sits low on phones; larger Directory tap targets. Not checked in a picture |
 | T-043 | friction | No-WebGL fallback: Escape does not close the Directory; the sheet covers the nav | deep QA | on staging (Escape) / open (cover) | Not re-run without WebGL |
 | T-044 | looks wrong | Zoomed out and tilted low on the south pavement, a building wall blocks the visitor | deep QA | open | Same family as T-013 |
 | T-045 | friction | A walk freezes while a sheet is open; clicking the canvas closes the sheet and starts a walk; Escape does not cancel a walk; arrow keys always swallowed | deep QA | fixed locally (part) | A click with a panel open only closes it; Escape stops a walk. Still open: a walk pauses while a panel is open; arrow keys are always taken by the page |
 | T-046 | polish | New-tab arrow wraps alone onto a second line in three card links | deep QA | on staging | |
 | T-047 | polish | Welcome dialog opens over an open Town Hall card; Skills links lack the arrow; "Mission complete" toast hard to read over the crosswalk; top-bar lettering overlaps signs in some views | deep QA | open | |
-| T-048 | note | "Exit town" target changes with the nearest place (at State it opens the State case page) | deep QA | open | Reported as a fact, not a defect; Paige's call |
+| T-048 | note | "Exit town" target changes with the nearest place (at State it opens the State case page) | deep QA | fixed locally | Always the main site (Paige) |
+| T-049 | looks wrong | A sign close to the camera fills the screen (Career Path sign from the road) | P | fixed locally | Signs within 9 m of the camera are not drawn |
+| T-050 | looks wrong | A palm trunk in front of the visitor shows a hole punched through it | P | fixed locally | The whole trunk in line with the visitor clears. Not checked in a picture |
+| T-051 | friction | Arrival camera swinging to a fixed side feels odd | P | fixed locally | Paige: do not turn me. Camera keeps its side except at Town Hall, Career Path and the park. Not tested |
 
 ## Not yet verified
 

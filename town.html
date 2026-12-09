@@ -178,7 +178,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #boot span{display:block;margin:18px 0 12px;font-size:13px;font-weight:900;letter-spacing:.28em;text-transform:uppercase;color:#ffb38f}
 #boot i{display:block;width:min(300px,70vw);height:10px;margin:0 auto;background:rgba(8,12,18,.8);border:2px solid rgba(255,255,255,.88);border-radius:6px;overflow:hidden}
 #boot em{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#ffd08a);transform-origin:0 50%;transform:scaleX(.04);animation:bootcreep 5s cubic-bezier(.1,.6,.3,1) forwards;transition:transform .3s}
-@keyframes bootcreep{to{transform:scaleX(.6)}}
+@keyframes bootcreep{to{transform:scaleX(.25)}}
 @media (prefers-reduced-motion:reduce){#boot em{animation:none;transform:scaleX(.3);transition:none}#boot{transition:none}}
 #card.mini{padding:10px 104px 10px 14px}#card.mini p,#card.mini .acts,#card.mini .note,#card.mini .items{display:none}#card.mini h2{font-size:16px;margin:0}
 #card .cbtn{position:absolute;top:7px;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:var(--card);border:1px solid var(--line);color:var(--ink)}
@@ -223,7 +223,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (max-width:640px){#itemCard{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}.dwalk{min-height:40px;padding:9px 14px!important}#sheet a{padding-top:7px;padding-bottom:7px;display:inline-block}}   /* phone: the item card sits low like the place card; larger tap targets in the Directory */   /* below the wrapped nav row on phones */
 </style>
 <div id="boot" role="status"><div><b>Context Switch</b><span>Loading the town</span><i><em></em></i></div></div>
-<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},20000)</script>
+<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},45000)</script>
 <div id="card" role="region" aria-live="polite" aria-label="Current building"></div>
 <div id="tip" class="chip" role="tooltip"></div>
 <div id="itemCard" role="dialog" aria-label="Selected item"></div>
@@ -386,6 +386,7 @@ function arrow(text,url){return newTab(url)?text+'\u00a0↗':text}
 var sheet=$('sheet'),sheetBody=$('sheetBody'),card=$('card'),tip=$('tip'),itemCard=$('itemCard'),classic=$('classic'),hintEl=$('hint');
 if(TOUCH)hintEl.textContent='Tap anywhere to walk there. Tap a building to visit it. Drag to turn and tilt, pinch to zoom.';
 $('more').addEventListener('click',function(){var o=$('tools').classList.toggle('open');this.setAttribute('aria-expanded',o)});
+if(window.innerWidth>640){$('tools').classList.add('open');$('more').setAttribute('aria-expanded','true')}   // zoom, night and sound show from the start on desktop (Paige, Dec 8); phones keep them folded for room
 // prompts show for a few seconds whenever their wording changes, then leave
 var hintT=0,hintWas='',hintN=0;function hintShow(){if(introOpen())return;var isH=hintEl.textContent===HINT,k=hintEl.textContent+(isH&&near?'@':'');if(k===hintWas)return;hintWas=k;
   if(!k||(isH&&++hintN>2)){hintEl.classList.remove('on');return}   // the how-to-move prompt shows when the welcome closes and once more in the open (Paige, Dec 8)
@@ -1031,7 +1032,7 @@ var SERIF='Georgia,"Times New Roman",serif',SANS='system-ui,-apple-system,"Segoe
 var DECOF='"Futura","Century Gothic","Avenir Next","Trebuchet MS",'+SANS;
 var SIGN={
   hall:{shape:'arch',bg:'#f3ead6',fg:'#3a2e22',line:'#c9a24a',caps:1,sp:7,font:'700 60px '+DECOF},
-  state:{shape:'marquee',bg:'#0f1d2a',fg:'#7ff0dc',line:'#ff7ab8',caps:1,neon:1,sp:8,font:'700 76px '+DECOF},
+  state:{shape:'deco',bg:'#14304a',fg:'#f3ead6',line:'#7fd8cc',caps:1,sp:10,font:'700 70px '+DECOF},
   taste:{shape:'cinema',bg:'#2a1a2c',fg:'#2a1a2c',line:'#ffe08a',caps:1,sp:8,font:'900 80px '+DECOF},
   health:{shape:'pill',bg:'#0f2a20',fg:'#7dffb0',line:'#e9fff2',caps:1,neon:1,sp:5,font:'700 58px '+DECOF},
   library:{shape:'deco',bg:'#efe6d2',fg:'#3a2e22',line:'#c9a24a',caps:1,sp:9,font:'700 62px '+DECOF},
@@ -1041,8 +1042,9 @@ var SIGN={
   arcade:{shape:'ticket',bg:'#1c1630',fg:'#ff7ac3',line:'#ffe08a',caps:1,neon:1,sp:6,font:'700 68px '+DECOF},
   park:{shape:'wood',bg:'#7a5636',fg:'#fdf6e3',font:'italic 700 62px '+SERIF}
 };
+var SIGNALT=null;
 function signTex(p){
-  var st=SIGN[p.id],text=st.caps?p.name.toUpperCase():p.name,sh=st.shape;
+  var st=SIGNALT||SIGN[p.id],text=st.caps?p.name.toUpperCase():p.name,sh=st.shape;
   var c=document.createElement('canvas'),g=c.getContext('2d');g.font=st.font;
   var sp=st.sp||0,tw=Math.ceil(g.measureText(text).width+sp*(text.length-1)),badge=p.fun?0:84,padX=sh==='oval'?120:sh==='ribbon'?100:sh==='pill'?80:sh==='deco'?84:64;
   var w=tw+badge+padX*2,hh=sh==='arch'?196:sh==='oval'?170:150,m=7;c.width=w;c.height=hh;
@@ -1095,7 +1097,7 @@ function archSign(p){[-1,1].forEach(function(q){cyl(0.16,0.2,5.4,10,0x5a5348,p.x
   box(12.8,0.18,0.18,0x5a5348,p.x,4.9,p.z-4.7);signBoard(p,p.x,5.9,p.z-4.7,1.55,12,0.5)}
 function groundSign(p,x,z,hgt,maxW,postC){var s=signBoard(p,x,1.45+hgt*0.5,z,hgt,maxW,0.4);
   [-1,1].forEach(function(q){box(0.18,2.1+hgt*0.4,0.18,postC,q*(s.W/2-0.3),(2.1+hgt*0.4)/2,-0.2,s.pv);ball(0.16,postC,q*(s.W/2-0.3),2.2+hgt*0.4,-0.2,s.pv)})}
-function monument(p,x,z,maxW){var s=signBoard(p,x,1.35,z,1.5,maxW,0.35);box(s.W+0.8,0.6,1,STONE,0,0.3,-0.2,s.pv);box(s.W+0.4,0.25,0.8,WHITE,0,0.72,-0.2,s.pv)}
+function monument(p,x,z,maxW,alt){SIGNALT=alt||null;var s=signBoard(p,x,1.35,z,1.5,maxW,0.35);SIGNALT=null;box(s.W+0.8,0.6,1,STONE,0,0.3,-0.2,s.pv);box(s.W+0.4,0.25,0.8,WHITE,0,0.72,-0.2,s.pv)}
 
 
 // ---------- State, rebuilt in the Miami art deco style (art direction brief, step 2) ----------
@@ -1126,7 +1128,7 @@ var DECO={ // per building: wall and accent colours, neon, the sign's [height ab
   post:{stucco:0xff9d8c,accent:0x2f5fa8,sign:[5.0,0.62,3.9],top:8.4,block:7.2,H:4.4,k:0.68,F:0.62},
   arcade:{stucco:0xb596ff,accent:0x4a3f8a,interior:0x5a4d94,neonA:0xff5fb0,neonB:0x5fe0ff,sign:[4.84,0.56,4.2],top:7.3,block:5.9,H:4.4},
   hall:{stucco:0xfff0c4,accent:0x8a4b3a,sign:[8.0,1.0,3.1,-0.2],top:14.8,block:13.5,H:7},
-  library:{stucco:0xffc3a8,accent:0x2f6f73,sign:[7.12,0.72,5.0],top:9.6,block:8.5,H:6.6,k:0.68,F:0.42},
+  library:{stucco:0xffc3a8,accent:0x2f6f73,sign:[7.3,1.0,6.6],top:9.6,block:8.5,H:6.6,k:0.68,F:0.42},
   cases:{stucco:0xc8a6ff,accent:0x5e4f7a,sign:[7.12,0.7,4.3],top:9.7,block:8.5,H:6.6,k:0.68,F:0.42}
 };
 var DSH=null;
@@ -1168,10 +1170,15 @@ var GLTFREADY=null;
 function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/three-r128-GLTFLoader.js').then(function(){return loadScript('/assets/vendor/meshopt_decoder-r128.js')}).then(function(){return MeshoptDecoder.ready}))}
 // Each model has four parts: <id>_front (street wall), <id>_back (garden wall), <id>_sides, <id>_roof. On buildings you can
 // look inside, the two walls and the roof go into the groups that lift away. Buildings on the south side are turned round.
-// The loading screen's bar: the first part creeps while the page builds the town, the rest fills as each building's model arrives.
+// The loading screen's bar: the first quarter creeps while the page builds the town, and the rest fills as the ground textures, each
+// building's model and the people arrive (d of n). Then comes the first drawn frame (s), where the graphics chip compiles the town's
+// shaders: the browser can do nothing else during that pause, so the bar waits near the end. The screen lifts when all of it is
+// done, so the town appears complete and nothing changes look afterwards (T-029).
 var BOOT=BOOT||null;
-function bootStep(add){BOOT=BOOT||{n:0,d:0};if(add)BOOT.n++;else BOOT.d++;if(!add&&BOOT.d>=BOOT.n&&!LOADMS)LOADMS=performance.now();var b=document.getElementById('boot');if(!b||add)return;
-  var e=b.querySelector('em');e.style.animation='none';e.style.transform='scaleX('+(0.6+0.4*BOOT.d/BOOT.n)+')';if(BOOT.d>=BOOT.n)bootDone()}
+function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()})}
+function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;e.style.animation='none';e.style.transform='scaleX('+(0.25+0.65*(BOOT.n?BOOT.d/BOOT.n:1))+')'}
+function bootStep(add){bootState();if(add){BOOT.n++;return}BOOT.d++;bootBar();bootCheck()}
+function bootCheck(){if(BOOT.end||BOOT.d<BOOT.n||!BOOT.s)return;BOOT.end=1;requestAnimationFrame(function(){requestAnimationFrame(bootDone)})}   // two frames on, so the last arrivals have been drawn once
 function bootDone(){if(!LOADMS)LOADMS=performance.now();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
 function decoModel(p){bootStep(1);var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.blockTop=c.block;p.top=c.top;
   if(open){p.cut=new THREE.Group();p.cutN=new THREE.Group();p.roofG=new THREE.Group();[p.cut,p.cutN,p.roofG].forEach(function(g){scene.add(g)})}
@@ -1255,7 +1262,7 @@ function decoPlace(p,s,fz,bz){var c=DECO[p.id];p.accent=c.accent;
       [-1,1].forEach(function(q){M(new THREE.TorusGeometry(0.28,0.04,6,14),smat(0x22262b),cx+q*0.4,0.3,cz+0.38)})})}
   if(p.id==='health'){var G=0x2fae6a;cyl(0.05,0.06,2.6,8,0x8a8f96,p.x+4.7,1.3,-7.2);box(0.9,0.9,0.2,WHITE,p.x+4.7,2.9,-7.2);
     box(0.18,0.62,0.04,glow(G),p.x+4.7,2.9,-7.08,null,true);box(0.62,0.18,0.04,glow(G),p.x+4.7,2.9,-7.08,null,true)}
-  if(p.id==='library'){bed(p.x-7.4,fz+1,3,0);bed(p.x+7.4,fz+1,3,2);monument(p,p.x-8.4,fz+4.6,4.4)}
+  if(p.id==='library'){bed(p.x-7.4,fz+1,3,0);bed(p.x+7.4,fz+1,3,2);monument(p,p.x-8.4,fz+4.6,4.4,{shape:'pill',bg:'#2f6f73',fg:'#fdf6e3',line:'#f0d9a0',font:'italic 700 66px '+SERIF})}   // the low sign by the path: teal with serif lettering, unlike the roof sign
   if(p.id==='cases'){bench(p.x-4.6,p.z+p.d/2+2.4,Math.PI);bush(p.x+5.6,p.z+p.d/2+2.4,1.1,2);groundSign(p,p.x+1.5,p.z+p.d/2+5,1.2,7,WHITE)}
   if(p.id==='hall'){
     cyl(0.09,0.12,7,8,0x8a8f96,p.x+4,3.5,bz+4.5);box(1.9,1.1,0.06,0xd2562f,p.x+5,6.3,bz+4.5);ball(0.16,0xe0b84a,p.x+4,7.05,bz+4.5);
@@ -1352,7 +1359,7 @@ function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE
     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.21;\n#else\nfloat ph=0.0;\n#endif\ntransformed.x+=sin(uT*1.1+ph+position.y*0.25)*0.14*sway;transformed.z+=cos(uT*0.85+ph*1.3)*0.1*sway;transformed.y+=sin(uT*1.6+ph+position.x*0.8)*0.07*sway*sway;')}
   // palms standing between the camera and the visitor thin out to a see-through screen, so a crown never fills the view
   mt.onBeforeCompile=function(sh){sway(sh);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vClip;').replace('#include <fog_vertex>','#include <fog_vertex>\nvClip=gl_Position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vClip;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.84,uCut,cd);k=max(k,smoothstep(0.3,0.5,length((vClip.xy/vClip.w-uPl.xy)*vec2(uPl.z,1.0))));k*=smoothstep(uCut*0.5,uCut*0.8,cd);vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.84,uCut,cd);k=max(k,smoothstep(0.1,0.24,abs((vClip.x/vClip.w-uPl.x)*uPl.z)));k*=smoothstep(uCut*0.5,uCut*0.8,cd);vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
   var d=new THREE.Object3D();[['coco',0],['coco',1],['coco',2],['royal',0],['royal',1]].forEach(function(q){
     var geo=palmGeo(q[0],q[1]);[true,false].forEach(function(nearTown){ // only palms in and around town cast shadows
       var list=PALMS.filter(function(p){return p[3]===q[0]&&p[5]===q[1]&&(Math.abs(p[0])<62&&p[1]>-40&&p[1]<42)===nearTown});if(!list.length)return;
@@ -1509,7 +1516,7 @@ function driver(g){var D=g.userData.driver,C=g.userData.cab;if(!D||!C||g.userDat
     renderer.localClippingEnabled=true;g.add(m);g.userData.drvM=m})['catch'](function(){g.userData.drv=0})}
 function useModel(g,c,name){var SEDAN=MODELS[name],lit=g.userData.lit,keep=g.userData.beam;
   for(var i=g.children.length-1;i>=0;i--)if(g.children[i]!==keep&&g.children[i]!==g.userData.und&&!g.children[i].userData.car)g.remove(g.children[i]);
-  Object.keys(SEDAN.body).forEach(function(k){var m=new THREE.Mesh(SEDAN.body[k],sedanMat(k,c,lit));m.castShadow=k!=='headlight'&&k!=='taillight'&&k!=='glass';m.receiveShadow=true;g.add(m);if(k==='taillight'&&lit)g.userData.tail=m});
+  Object.keys(SEDAN.body).forEach(function(k){var m=new THREE.Mesh(SEDAN.body[k],sedanMat(k,c,lit));m.castShadow=k!=='headlight'&&k!=='taillight'&&k!=='glass';m.receiveShadow=true;g.add(m);if(k==='taillight'&&lit)g.userData.tail=m;if(k==='glass')g.userData.glass=m});
   if(SEDAN.body.paint){var ln=new THREE.Mesh(SEDAN.body.paint,LINING);ln.castShadow=false;g.add(ln)}
   var wheels=[];SEDAN.wheels.forEach(function(w){var wg=new THREE.Group();wg.position.set(w[0],w[1],w[2]);if(w[0]<0)wg.rotation.y=Math.PI;g.add(wg);
     var spin=new THREE.Group();wg.add(spin);Object.keys(SEDAN.wheel).forEach(function(k){var m=new THREE.Mesh(SEDAN.wheel[k],sedanMat(k,c,lit));m.castShadow=k==='tire';spin.add(m)});wheels.push(spin)});
@@ -2012,7 +2019,7 @@ var MOVERS=[],SIG=[];
   // pay stations for the parking lane, and newspaper boxes, at the back edge of the south sidewalk
   var PS=label('P',64,64,'#2f5fa8','#ffffff','700 48px '+SANS);
   [-30,9,46].forEach(function(x){var z=5.78;box(0.34,1.25,0.26,0x3a4048,x,0.82,z);box(0.26,0.2,0.02,0x9fd4ea,x,1.2,z-0.14);box(0.14,0.06,0.02,0xe0b84a,x,0.98,z-0.14);
-    cyl(0.03,0.03,2.5,6,0x8a8f96,x+0.5,1.45,z);var pb=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.03),[PS.clone(),PS,PS,PS,PS,PS].map(function(m,i){return i>3?PS:new THREE.MeshLambertMaterial({color:0x2f5fa8})}));pb.position.set(x+0.5,2.5,z);scene.add(pb);solid(x+0.1,z,0.7,0.3)});
+    cyl(0.03,0.03,2.3,6,0x8a8f96,x+0.5,1.15,z+0.04);var pb=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.03),[PS.clone(),PS,PS,PS,PS,PS].map(function(m,i){return i>3?PS:new THREE.MeshLambertMaterial({color:0x2f5fa8})}));pb.position.set(x+0.5,2.5,z);scene.add(pb);solid(x+0.1,z,0.7,0.3)});
   [[-12.6,0xd2562f],[-11.95,0x2f5fa8],[33.2,0xe0b84a]].forEach(function(n){var x=n[0],z=5.74;box(0.5,0.62,0.42,n[1],x,0.86,z);box(0.4,0.3,0.02,0xdfe6ea,x,0.92,z-0.215);box(0.06,0.56,0.06,0x2c3138,x-0.18,0.28,z);box(0.06,0.56,0.06,0x2c3138,x+0.18,0.28,z);solid(x,z,0.5,0.4)});
   // The town bus: drives the street with the other traffic and waits at the stop by the garden.
   var g=new THREE.Group();g.position.set(110,0,-2.6);g.rotation.y=Math.PI/2;scene.add(g);MOVERS.push(g);g.userData.len=9;g.userData.bus=1;
@@ -2432,8 +2439,11 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
   P.dress=[['m1','m1a'],['f2','f2a'],['f3','f3a'],['m3','m3a'],['f4','f4a'],['m2','m2a'],['f2','f2b'],['m2','m2b']][i];P.k=(n[8]&&n[8].k)||1;
 });
 // fetch the modelled people once the town is up, the visitor first; skipped for visitors who asked their browser to save data
+// The loading screen waits for them (they would otherwise each cost a pause after the town appears), but for no more than 12 seconds.
+var PEOPLEIN=0;function peopleIn(){if(!PEOPLEIN){PEOPLEIN=1;bootStep()}}
+if(!(navigator.connection&&navigator.connection.saveData)){bootStep(1);setTimeout(peopleIn,12000)}
 if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){dressPerson(PL,'f1','visitor',1).then(function(){
-  PEOPLE.forEach(function(o,i){if(o.dress)setTimeout(function(){dressPerson(o,o.dress[0],o.dress[1],o.k)},i*120)});
+  Promise.all(PEOPLE.filter(function(o){return o.dress}).map(function(o,i){return new Promise(function(ok){setTimeout(function(){dressPerson(o,o.dress[0],o.dress[1],o.k).then(ok,ok)},bootState().s?i*120:0)})})).then(peopleIn);
   setTimeout(function(){DRVS.forEach(function(g,i){g.userData.driver=DRIVERS[i];driver(g)})},1200)})},400);
 (function(){var C=DRVS.map(function(g,i){return g.userData.sim={g:g,x:g.position.x,wait:i?0:4,r:g.userData.bus?0.5:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
@@ -2462,7 +2472,10 @@ function thunk(){if(soundOn&&AC)tone(150,60,0.13,0.09,'sine')}
 function seatOf(g){var C=CAB[g.userData.model]||{roof:1.3,head:0.3},v=new THREE.Vector3(-0.38,0,C.head).applyMatrix4(g.matrixWorld);return {x:v.x,z:v.z,dy:-(1.74*(PL.k||1)+0.06-(C.roof-0.2)),th:g.rotation.y+Math.PI}}
 function ease(k){k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
 // the steps, each long enough to read: walk to the door, get in, sit a moment, whistle, the officer walks over, you are helped out, a word, then back to Town Hall
-critters.push(function(t,dt){var G=GAG;if(!G)return;G.t+=dt;var cx=G.g.position.x,cz=G.g.position.z,d=Math.hypot(st.x-cx,st.z-cz);
+var CLEARGL=new THREE.MeshStandardMaterial({color:0x9fc4d0,transparent:true,opacity:0.22,roughness:0.05,metalness:0.1,depthWrite:false}),CLEARED=null;   // the windows of the car you are sitting in go clear, so you can be seen in the seat
+critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.material=CLEARED.userData.m0;CLEARED=null}if(!G)return}
+  else if(!CLEARED&&G.g.userData.glass){CLEARED=G.g.userData.glass;CLEARED.userData.m0=CLEARED.material;CLEARED.material=CLEARGL}
+  G.t+=dt;var cx=G.g.position.x,cz=G.g.position.z,d=Math.hypot(st.x-cx,st.z-cz);
   if(G.ph===0){
     // close enough to any part of the car counts (a long pickup blocks the way to its door from either end)
     if(d<4.3){G.ph=1;G.t=0;stopWalk();G.seat=seatOf(G.g);G.th0=st.th;G['in']=1;
@@ -2555,7 +2568,7 @@ function applyNight(){var k=nightK;hemi.intensity=DAYL.hi+(NIGHTL.hi-DAYL.hi)*k;
 // the camera is on the garden side, so the street wall lifts too and you are seen through the open room.
 function applyCut(){places.forEach(function(p){if(!p.cut)return;var on=p===near,far=on&&(south?p.s<0:p.s>0);p.roofG.visible=!on;p.cut.visible=!(on&&(south||far));p.cutN.visible=!(on&&(!south||far))})}
 // the places on the south side whose fronts (or plaques) face the street are seen from the street side
-function viewFor(p){return p.id==='hall'||p.id==='cases'||p.id==='post'||p.id==='exp'?-1:1}
+function viewFor(p){return p.id==='hall'||p.id==='cases'||p.id==='post'||p.id==='exp'||p.id==='park'?-1:1}   // the park too, so you arrive facing the fountain (Paige, Dec 8)
 function setView(dir){camAngT=dir>0?0:Math.PI;syncSide(true)}
 function flipView(){setView(south?-1:1)}
 function resetView(){setView(near?viewFor(near):south?1:-1);tiltT=TILT0;zoomT=1;leaned=false}
@@ -2718,19 +2731,20 @@ function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+
 function setNear(p){
   near=p;setHover(null);hideItem();if(p)showTitle(p);else titleFor=null;
   applyCut();
-  if(p){fillCard(p);classic.href=p.classic;classic.title='Leave the town for the '+p.name+' page';classic.textContent='Exit town';
+  if(p){fillCard(p);classic.href=SITE;classic.title='Leave the town for the main site';classic.textContent='Exit town';   // always the main site (Paige, Dec 8)
     hintEl.textContent=p.itemWord?(TOUCH?('Tap a '+p.itemWord+' to see its title, or pick one from the list.'):('Hover a '+p.itemWord+' to see its title. Click one to open it.')):HINT}
   else{card.style.display='none';classic.href=SITE;classic.title='Leave the town for the main site';classic.textContent='Exit town';hintEl.textContent=HINT}
 }
 var v3=new THREE.Vector3();
 function placeCard(){
+  if(near)card.style.visibility=introOpen()?'hidden':'';   // the card waits until the welcome box is closed
   if(!near||window.innerWidth<=640)return;
   var p=near,W=window.innerWidth,H=window.innerHeight,cw=card.offsetWidth,ch=card.offsetHeight,x,y;
   v3.set(p.x+p.w/2+0.8,p.top*0.5,p.z).project(camera);var xr=(v3.x+1)/2*W,yc=(1-v3.y)/2*H;
   v3.set(p.x-p.w/2-0.8,p.top*0.5,p.z).project(camera);var xl=(v3.x+1)/2*W;
   var xa=Math.max(xr,xl),xb=Math.min(xr,xl);if(xa+14+cw<=W-8)x=xa+14;else if(xb-14-cw>=8)x=xb-14-cw;else x=W-cw-8;
   y=yc-ch/2;
-  if(p.id==='exp'){x=W-cw-16;y=H-ch-24}   // clear of the three plaques
+  if(p.id==='exp'||p.id==='library'){x=W-cw-16;y=H-ch-24}   // clear of the three plaques, and of the library's shelves
   x=Math.max(8,Math.min(x,W-cw-8));y=Math.max(64,Math.min(y,H-ch-16));
   // keep the card off the round buttons down the right edge: sit below them, or beside them when there is no room below
   var tr=$('tools').getBoundingClientRect();if(tr.width&&x+cw>tr.left-8&&y<tr.bottom+8)x=tr.left-cw-10;   // always beside them, so opening the menu never moves the card
@@ -2741,7 +2755,7 @@ function step(dt){
   if(!sheetOpen){
     if(path.length){
       var t=path[0],dx=t.x-st.x,dz=t.z-st.z,dist=Math.sqrt(dx*dx+dz*dz);
-      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);setView(viewFor(arriving));tiltT=TILT0;zoomT=1;leaned=false;arriving=null}}}
+      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);if(!arriving.cut)setView(viewFor(arriving));tiltT=TILT0;zoomT=1;leaned=false;arriving=null   // Paige, Dec 8: the camera keeps the side you were on. It turns only at places with no open room to look into (Town Hall, Career Path, the park), where the far side would hide you or the place}}}
       else{mvx=dx/dist;mvz=dz/dist}
     }else{
       var kf=(keys.f?1:0)-(keys.b?1:0),kr=(keys.r?1:0)-(keys.l?1:0);if(!kf&&!kr)keyAng=null;else if(keyAng===null)keyAng=camAngT;   // the heading is fixed when the key goes down: the camera's lean must not bend the walk
@@ -2898,6 +2912,7 @@ function frame(now){
   if(Math.abs(nightK-night)>0.002){nightK+=(night-nightK)*Math.min(1,dt*2.5);if(Math.abs(nightK-night)<0.01)nightK=night;applyNight()}
   frameN++;renderer.shadowMap.needsUpdate=(frameN%2===0);
   if(!navigator.webdriver&&now-t0>5000&&rawDt<0.25&&!document.hidden){qAcc+=rawDt;qCnt++;if(qAcc>2.5){if(qAcc/qCnt>0.03&&ql<3){ql++;if(ql===1)renderer.setPixelRatio(1);else if(ql===2&&POST){POST=null;$('grade').style.display=''}else{ql=3;sun.castShadow=false}}qAcc=0;qCnt=0}}
+  SIGNPIV.forEach(function(pv){var sx=pv.position.x-camera.position.x,sz=pv.position.z-camera.position.z,sy=4.5-camera.position.y;pv.visible=sx*sx+sy*sy+sz*sz>81});   // a sign within 9 m of the camera would fill the view
   POLES.forEach(function(pg){var px=pg.position.x-camera.position.x,pz=pg.position.z-camera.position.z,dx=st.x-camera.position.x,dz=st.z-camera.position.z,L=dx*dx+dz*dz,t=(px*dx+pz*dz)/L;
     pg.visible=!(t>0&&t<1.02&&Math.abs(px*dz-pz*dx)/Math.sqrt(L)<1.4)});
   // the overhead wires lift out of the way while you look into a room across them
@@ -2905,7 +2920,12 @@ function frame(now){
   WIRES.forEach(function(w){w.visible=!((wcut||wnear)&&w.userData.x1>wx-18&&w.userData.x0<wx+18)});
   if(SKYDOME)SKYDOME.position.copy(camera.position);
   placeSun();
+  // Nothing is drawn until the textures, buildings and people are in (or 6 seconds have passed). The graphics chip compiles each
+  // shader the first time it draws with it, and compiles them side by side when they all turn up in one frame: one pause under the
+  // loading screen is shorter than a pause for the town and then another for each model that arrives later.
+  var B=bootState();if(!B.s&&B.d<B.n&&now-B.t0<6000){requestAnimationFrame(frame);return}
   if(POST)POST.render();else renderer.render(scene,camera);
+  if(!B.s){B.s=1;bootCheck()}
   placeCard();drawMini();if(STATS)statTick(now,rawDt);
   requestAnimationFrame(frame);
 }
