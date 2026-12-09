@@ -47,7 +47,7 @@ var mats={},smats={},cvs={},CUR=null;
 function seeThru(m){var prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vStC;varying float vStY;').replace('#include <project_vertex>','#include <project_vertex>\nvStC=gl_Position;\n#ifdef USE_INSTANCING\nvStY=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).y;\n#else\nvStY=(modelMatrix*vec4(transformed,1.0)).y;\n#endif');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vStC;varying float vStY;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));float sk=smoothstep(0.14,0.26,sr);vec2 sq=floor(gl_FragCoord.xy);if(fract(sin(dot(sq,vec2(12.9898,78.233)))*43758.5453)>sk)discard;}')};return m}
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));if(sr<0.2)discard;}')};return m}
 function mat(c){return mats[c]||(mats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'flat')))}
 function smat(c){return smats[c]||(smats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'smooth')))}
 function plain(m,k){m.userData.plain=k;return m}

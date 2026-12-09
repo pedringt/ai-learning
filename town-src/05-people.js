@@ -169,7 +169,7 @@ function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=
   if(from[T]<0&&T!==S)return null;var cells=[];for(var n2=T;n2>=0;n2=from[n2]){cells.push([n2%W,n2/W|0]);if(n2===S)break}cells.reverse();
   var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
 function walkTo(x,z,place){
-  x=Math.max(-58,Math.min(58,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(40,z));
+  x=Math.max(-55,Math.min(55,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(27,z));
   path=[];arriving=place||null;faceT=null;stuck=0;
   var N=navGrid(),a=navOpen(N,navCell(N,st.x,st.z)),b0=navCell(N,x,z),b=navOpen(N,b0),moved=b!==b0,r=navRoute(N,a,b);
   if(moved){x=N.x0+b[0]*N.C;z=N.z0+b[1]*N.C}

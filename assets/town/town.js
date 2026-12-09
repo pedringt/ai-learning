@@ -306,7 +306,7 @@ var mats={},smats={},cvs={},CUR=null;
 function seeThru(m){var prev=m.onBeforeCompile;m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vStC;varying float vStY;').replace('#include <project_vertex>','#include <project_vertex>\nvStC=gl_Position;\n#ifdef USE_INSTANCING\nvStY=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).y;\n#else\nvStY=(modelMatrix*vec4(transformed,1.0)).y;\n#endif');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vStC;varying float vStY;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));float sk=smoothstep(0.14,0.26,sr);vec2 sq=floor(gl_FragCoord.xy);if(fract(sin(dot(sq,vec2(12.9898,78.233)))*43758.5453)>sk)discard;}')};return m}
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vStY>0.45&&vStC.w<uCut){float sr=length((vStC.xy/vStC.w-uPl.xy)*vec2(uPl.z,1.0));if(sr<0.2)discard;}')};return m}
 function mat(c){return mats[c]||(mats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'flat')))}
 function smat(c){return smats[c]||(smats[c]=seeThru(plain(new THREE.MeshLambertMaterial({color:c}),'smooth')))}
 function plain(m,k){m.userData.plain=k;return m}
@@ -2176,7 +2176,7 @@ function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=
   if(from[T]<0&&T!==S)return null;var cells=[];for(var n2=T;n2>=0;n2=from[n2]){cells.push([n2%W,n2/W|0]);if(n2===S)break}cells.reverse();
   var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
 function walkTo(x,z,place){
-  x=Math.max(-58,Math.min(58,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(40,z));
+  x=Math.max(-55,Math.min(55,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(27,z));
   path=[];arriving=place||null;faceT=null;stuck=0;
   var N=navGrid(),a=navOpen(N,navCell(N,st.x,st.z)),b0=navCell(N,x,z),b=navOpen(N,b0),moved=b!==b0,r=navRoute(N,a,b);
   if(moved){x=N.x0+b[0]*N.C;z=N.z0+b[1]*N.C}
@@ -2315,7 +2315,7 @@ var CAMV={x:0,y:0,z:0};
 function liftNeeded(ca,far){liftBlocked=false;for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}liftBlocked=true;return 1}
 var wide=0,wideGo=0,signK=0;   // a first-time visitor sees the street before the door (Paige, Dec 8)
 var ROOML=new THREE.PointLight(0xffe6c0,0,15,1.6);scene.add(ROOML);
-var keyAng=null,leaned=false,fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
+var EDGE={x0:-55,x1:55,z1:27},edgeSaid=-1e9,goV=0,keyAng=null,leaned=false,fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
 var DAYL={hi:hemi.intensity,si:sun.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),sc:sun.color.clone(),sky:new THREE.Color(SKY),top:new THREE.Color(SKYTOP),ge:GLASSM.emissive.clone(),gc:GLASSM.color.clone()};
 var NIGHTL={hi:0.62,si:0.42,hc:new THREE.Color(0x9c92e6),hg:new THREE.Color(0x33294f),sc:new THREE.Color(0xb0a6ff),sky:new THREE.Color(0x1a1540),top:new THREE.Color(0x0a0622),ge:new THREE.Color(0xd9a040),gc:new THREE.Color(0xffe2a0)};
 // Night: the road looks wet. Its surface turns glossy (see applyNight) and each lit front, neon sign and street lamp leaves a
@@ -2548,7 +2548,7 @@ function step(dt){
     if(path.length){
       var t=path[0],dx=t.x-st.x,dz=t.z-st.z,dist=Math.sqrt(dx*dx+dz*dz);
       // Paige, Dec 8: the camera keeps the side you were on. It turns only at places with no open room to look into (Town Hall, Career Path, the park), where the far side would hide you or the place
-      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);if(!arriving.cut)setView(viewFor(arriving));tiltT=TILT0;zoomT=1;leaned=false;arriving=null}}}
+      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);arriving=null}}}   // Paige, Dec 9: the view you set is kept through walks and arrivals; only Reset view and Flip change it
       else{mvx=dx/dist;mvz=dz/dist}
     }else{
       var kf=(keys.f?1:0)-(keys.b?1:0),kr=(keys.r?1:0)-(keys.l?1:0);if(!kf&&!kr)keyAng=null;else if(keyAng===null)keyAng=camAngT;   // the heading is fixed when the key goes down: the camera's lean must not bend the walk
@@ -2559,37 +2559,41 @@ function step(dt){
   var moving=(mvx!==0||mvz!==0);
   st.v+=((moving?WALKV:0)-st.v)*Math.min(1,10*dt);
   if(moving)st.th+=angDiff(Math.atan2(mvx,mvz),st.th)*Math.min(1,12*dt);
-  // While you walk, the camera eases round behind you (not while you are turning it by hand, and not for reduced motion).
+  // Paige, Dec 9: the camera does not lean or turn by itself while you walk. Only a drag, Flip or Reset view turns it.
   if(dragHold>0)dragHold-=dt;
-  // While you walk the camera stays on its side of the street and only leans a little towards where you are heading
-  // (it used to swing right round behind you, which was a lot of spinning for a stroll).
-  else if(moving&&!reduce&&st.v>3){var cb=south?0:Math.PI,want=cb+0.4*Math.sin(angDiff(st.th+Math.PI,cb));camAngT+=angDiff(want,camAngT)*Math.min(1,0.6*dt);camAngT=Math.atan2(Math.sin(camAngT),Math.cos(camAngT));leaned=true;syncSide()}
-  else if(leaned&&!moving){var cb2=south?0:Math.PI,df=angDiff(cb2,camAngT);camAngT+=df*Math.min(1,1.6*dt);if(Math.abs(df)<0.01){camAngT=cb2;leaned=false}}   // the lean eases back once you stop
   if(!moving&&faceT!==null)st.th+=angDiff(faceT,st.th)*Math.min(1,8*dt);
   var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false;
   var CL=colliders.concat(DRVS.map(function(g){return {x:g.position.x,z:g.position.z,w:g.userData.len||4.6,d:2.0}})); // moving cars are solid too
   for(var i=0;i<CL.length;i++){
     var c=CL[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
     if(Math.abs(ox)<hw&&Math.abs(oz)<hd){var px=hw-Math.abs(ox),pz=hd-Math.abs(oz);
-      var sl=path.length?st.v*dt:0; // slide round the obstacle while auto-walking
-      if(px<pz){nx=c.x+(ox<0?-hw:hw);nz+=((mvz||oz)>=0?1:-1)*sl}else{nz=c.z+(oz<0?-hd:hd);nx+=((mvx||ox)>=0?1:-1)*sl}bumped=true}
+      var sl=path.length?st.v*dt:(Math.max(c.w,c.d)<1.7?st.v*dt*0.7:0); // slide round the obstacle on a click-walk; with the keys only round small things (a bin, a post), never along a fence or wall
+      var sz=(mvz||oz)>=0?1:-1,sx=(mvx||ox)>=0?1:-1;
+      // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
+      if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
+        if(px<pz){if(!free(c.x,c.z+sz*(hd+0.1),0.55)){sz=-sz;if(!free(c.x,c.z+sz*(hd+0.1),0.55))sl=0}}else{if(!free(c.x+sx*(hw+0.1),c.z,0.55)){sx=-sx;if(!free(c.x+sx*(hw+0.1),c.z,0.55))sl=0}}}
+      if(px<pz){nx=c.x+(ox<0?-hw:hw);nz+=sz*sl}else{nz=c.z+(oz<0?-hd:hd);nx+=sx*sl}bumped=true}
   }
   if(bumped&&path.length){stuck+=dt;if(stuck>4){stopWalk();stuck=0}}else if(!bumped)stuck=0;
-  st.x=Math.max(-58,Math.min(58,nx));st.z=Math.max(-40,Math.min(40,nz));
+  var px0=st.x,pz0=st.z;
+  st.x=Math.max(EDGE.x0,Math.min(EDGE.x1,nx));st.z=Math.max(-40,Math.min(EDGE.z1,nz));
+  if(moving&&!path.length&&(st.x!==nx||(st.z!==nz&&nz>0))&&performance.now()-edgeSaid>9000){edgeSaid=performance.now();toast('','That’s the edge of town.')}
   // out on the pier: past the beach line, kept between the rails and on the end platform
   if(nz<-40&&onPier(st.x,-40.5)&&onPier(nx,nz)){st.z=Math.max(PIER.z1-1.7,nz);var hw=st.z<PIER.z1+1.7?1.7:0.8;st.x=Math.max(PIER.x-hw,Math.min(PIER.x+hw,nx))}
   if(!(GAG&&GAG['in'])){person.position.set(st.x,person.position.y+(groundY(st.x,st.z)-person.position.y)*Math.min(1,dt*12),st.z);person.rotation.y=st.th;}
-  if(moving)walkT+=dt*(3.2+st.v*1.25);
-  posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
+  // she only runs when she is actually getting somewhere: pushed against a wall or the edge of town she stands (no running on the spot)
+  var adv=dt>0?Math.hypot(st.x-px0,st.z-pz0)/dt:st.v;goV+=((moving?Math.min(st.v,adv):0)-goV)*Math.min(1,(adv<goV?6:14)*dt);var going=moving&&goV>0.9;
+  if(going)walkT+=dt*(3.2+goV*1.25);
+  posePerson(PL,walkT,going?Math.min(1.25,0.5+goV/8):0,performance.now()/1000,reduce?1:dt);
   if(POSET!=null)posePerson(PL,POSET,1,0,1); // test hook only
   icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);var pk=Math.max(0.4,Math.min(1,camera.position.distanceTo(icon.position)/13));icon.scale.set(0.85*pk,1.12*pk,1);   // the pin shrinks as the camera closes in, so it never fills the screen
   if(!reduce){var tn=STILL?100:performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
-  soundTick(performance.now()/1000,moving);
+  soundTick(performance.now()/1000,going);
   var best=null,bd=6.5;
   places.forEach(function(p){var d=Math.hypot(p.door[0]-st.x,p.door[1]-st.z);if(d<bd){bd=d;best=p}});
   if(arriving&&best&&best!==arriving)best=null;   // on the way to a named stop, the stops you pass stay quiet
   if(best!==near)setNear(best);
-  var gw=arriving&&near!==arriving?arriving.name:'';if(gw!==goingFor){goingFor=gw;if(gw)goingEl.querySelector('strong').textContent='Walking to '+gw+'…';goingEl.classList.toggle('on',!!gw)}
+  var gw=arriving&&near!==arriving?arriving.name:'';if(gw!==goingFor){goingFor=gw;goingEl.querySelector('strong').textContent=gw?'Walking to '+gw+'…':'';goingEl.classList.toggle('on',!!gw)}   // cleared on arrival, so a screen reader is not told you are still walking
 }
 var last=performance.now();
 // ---------- post-processing ----------
@@ -2688,7 +2692,8 @@ function frame(now){
   if(bT)backD=near.d;if(back>0.001){var fm=(backD+9)/(Math.max(0.3,Math.cos(tilt))*CAMR);if(fm>far)far+=(fm-far)*back}
   var fx=st.x,fz=st.z;if(near&&near.inside){var fk=Math.max(0,1-Math.hypot(st.x-near.door[0],st.z-near.door[1])/5)*0.55*leanK;fx+=(near.x-st.x)*fk;fz+=(near.z-st.z)*fk}   // at a door the view leans into the open room
   if(near&&near.id==='exp'&&south){fx+=(near.x-st.x)*0.5*signK;fz+=(near.z+3-st.z)*signK}   // flipped at Career Path the plaques are between the camera and the visitor: look at them, so they are not off the bottom of the screen (T-040)
-  if(camSnap){fol.x=fx;fol.z=fz;camAng=camAngT;camSnap=false}else{fol.x+=(fx-fol.x)*kk;fol.z+=(fz-fol.z)*kk;camAng+=angDiff(camAngT,camAng)*(1-Math.exp(-4*dt))}
+  // Slack zone (Paige, Dec 9): a short step does not slide the whole street. The view follows only once you are more than SLACK from its centre, and then eases after you.
+  if(camSnap){fol.x=fx;fol.z=fz;camAng=camAngT;camSnap=false}else{var sdx=fx-fol.x,sdz=fz-fol.z,sd=Math.sqrt(sdx*sdx+sdz*sdz),SLACK=reduce?0:1.5*Math.min(1.6,Math.max(0.7,zoom));if(sd>SLACK){var sk=(1-SLACK/sd)*(1-Math.exp(-7*dt));fol.x+=sdx*sk;fol.z+=sdz*sk}camAng+=angDiff(camAngT,camAng)*(1-Math.exp(-4*dt))}
   if(sweep>0)sweep=Math.max(0,sweep-dt/2.8);var ca=camAng+sweep*sweep*(3-2*sweep)*1.1;
   // Chase camera: lower and closer than the old overhead view, looking a little ahead of you.
   var need=liftNeeded(ca,far);
