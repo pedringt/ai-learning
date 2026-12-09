@@ -1,4 +1,4 @@
-.PHONY: qa-bootstrap qa-fast qa-release qa-js qa-python qa-real-model
+.PHONY: qa-bootstrap qa-fast qa-release qa-js qa-python qa-real-model qa-town town-build
 
 # The project venv if it exists, else python3 (a stock Mac has no `python`). Override with PYTHON=...
 PYTHON ?= $(if $(wildcard state-project-complete/.venv/bin/python),$(CURDIR)/state-project-complete/.venv/bin/python,python3)
@@ -18,6 +18,7 @@ qa-js:
 	if [ -z "$$files" ]; then echo "No state-*-tests.js files found"; exit 1; fi; \
 	for f in $$files; do echo "==> $$f"; node "$$f"; done
 	node --test tools/portfolio-editor/test/*.test.js
+	node --test tools/town/test/*.test.js
 
 # Tests that need a real model key (#624). qa-python unsets the keys, so they run only here: about 50 Haiku calls,
 # well under $0.20. OPENAI_API_KEY is unset because State runs on Anthropic, so the OpenAI comparisons stay skipped.
@@ -56,3 +57,14 @@ qa-release: qa-fast
 	else \
 		echo "No model-sensitive State change detected; skipping paid real-model eval."; \
 	fi
+
+# The town page (town.html) in a headless browser: page errors, page weight, a walk to every place, the crossing signal,
+# the bus, the parked-car sequence, and a picture of each named view. Takes a few minutes; not part of qa-fast.
+# Needs Python Playwright (pip install playwright && playwright install chromium). No model calls.
+qa-town:
+	python3 scripts/town_qa.py $(ARGS)
+
+# The town's script: town-src/*.js joined into assets/town/town.js, the one file town.html loads. Run after editing a
+# source file; the JS tests fail if the built file is out of date.
+town-build:
+	node tools/town/build.js

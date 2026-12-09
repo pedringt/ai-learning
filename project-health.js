@@ -1026,7 +1026,11 @@
     // Connections and coverage gaps are setup context, so they stay behind the Systems & connections disclosure.
     const ai=platform?.aiTelemetry;
     const connections=[];
-    connections.push({label:'Code + deployments',value:d?'Connected':githubConnected(p)?'Unavailable':'Not connected'});
+    if(p.host==='cloudflare'){
+      const act=data.activity;
+      connections.push({label:'Code (GitHub)',value:d?'Connected':githubConnected(p)?'Unavailable':'Not connected'});
+      connections.push({label:'Deploys (Cloudflare)',value:act?.available?'Connected':act?.configured?'Unavailable':pending.has('Activity')?'Checking…':'Not connected'});
+    }else connections.push({label:'Code + deployments',value:d?'Connected':githubConnected(p)?'Unavailable':'Not connected'});
     connections.push({label:'Backend health',value:r?.configured?'Connected':(p.id==='state'?'Unavailable':'Not used')});
     connections.push({label:'Site analytics',value:analyticsConnectionValue(platform,pending.has('Analytics'))});
     connections.push({label:'Database health',value:n?.available?'Connected':(p.id==='state'?'Not connected':'Not used')});

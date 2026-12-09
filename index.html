@@ -353,6 +353,18 @@
 
 </style>
 
+<style id="view-switch">
+/* Classic | Town switch beside the dark mode button; mirrors the switch inside /town. */
+.topbar .view-switch{display:inline-flex;align-items:center;flex:0 0 auto;height:36px;margin:0 0 0 14px;padding:3px;border:1px solid var(--border);border-radius:999px;font-size:13px;font-weight:650;line-height:1}
+.topbar .view-switch>*{display:inline-flex;align-items:center;height:100%;padding:0 12px;border-radius:999px;text-decoration:none;white-space:nowrap}
+.topbar .view-switch [aria-current]{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.topbar .view-switch a{color:var(--muted);transition:color 160ms ease,background-color 160ms ease}
+.topbar .view-switch a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.topbar .view-switch a:focus-visible{outline:2px solid var(--rd-violet,#6b5cff);outline-offset:2px}
+@media(max-width:860px){.topbar .view-switch{margin-left:8px}}
+@media(max-width:560px){.topbar .view-switch{height:32px;margin-left:0;font-size:12px}.topbar .view-switch>*{padding:0 8px}}
+@media print{.topbar .view-switch{display:none}}
+</style>
 <style id="issue176-final-polish">
 #ai-cs-mock [data-page="portfolio"] .applied-secondary-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important;grid-auto-rows:auto!important}
 #ai-cs-mock [data-page="portfolio"] .applied-secondary-grid>.applied-secondary{align-self:stretch!important;height:100%!important;min-height:0!important;padding:13px 14px!important;gap:0!important;justify-content:flex-start!important}
@@ -662,7 +674,7 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
 <div class="app-root" id="ai-cs-mock">
 
 <main class="shell" id="main-content">
-<div class="topbar"><div class="topinner"><button aria-label="Go to home" class="brand-button" data-brand-home="" type="button"><span class="brand">Context <span>Switch</span></span></button><nav aria-label="Primary pages" class="nav"><button class="active" data-view="home" aria-current="page">Home</button><button data-view="portfolio">Applied Work</button><button data-view="learn">Library</button></nav><div class="top-actions"><select aria-label="Choose page" id="mobileNav"><option value="home">Home</option><option value="portfolio">Applied Work</option><option value="learn">Library</option></select></div></div></div>
+<div class="topbar"><div class="topinner"><button aria-label="Go to home" class="brand-button" data-brand-home="" type="button"><span class="brand">Context <span>Switch</span></span></button><nav aria-label="Primary pages" class="nav"><button class="active" data-view="home" aria-current="page">Home</button><button data-view="portfolio">Applied Work</button><button data-view="learn">Library</button></nav><div class="top-actions"><select aria-label="Choose page" id="mobileNav"><option value="home">Home</option><option value="portfolio">Applied Work</option><option value="learn">Library</option></select><div class="view-switch" role="group" aria-label="Choose a view"><span aria-current="true">Classic</span><a href="/town" title="See this portfolio as a small 3D town">Town</a></div></div></div></div>
 <section class="view active" data-page="home" id="home">
 <div class="hero rd-hero"><div class="rd-hero-copy"><h1 tabindex="-1" data-edit="home-1">Making AI useful takes <span>human judgment.</span></h1><p class="lead" data-edit="home-2">I build and test AI products, drawing on more than eight years of experience in software delivery. I look at where AI can help, which decisions should stay with people, and whether the benefit is worth the cost and effort.</p><div class="rd-actions"><a class="rd-button" href="#portfolio">See the work →</a><a class="rd-button rd-button-secondary" href="#experience">Explore my experience ↓</a></div></div>
 <aside class="rd-stage" aria-label="Featured product: State">

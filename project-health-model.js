@@ -51,6 +51,49 @@
         quality:'https://github.com/pedringt/tastemake/actions/workflows/test.yml'
       }
     },
+    // Added Nov 28; updated Nov 30 after two days of launches, and Dec 4 after the Dec 1–4 releases. Hosted on
+    // Cloudflare, not Vercel (host), so Project Health has no deploy, analytics or quality connection for it yet.
+    // Facts are as of Dec 4, 2026, from the please-rewind repo docs, the live site and Paige; Paige approved this wording.
+    {
+      id:'please-rewind',name:'Please Rewind',stageLabel:'Live',noRuntimeAi:true,noQualitySource:true,noRunWorkflow:true,host:'cloudflare',
+      // Paige, Nov 28: the repo stays private, so no GitHub links are shown (repoPublic:false). githubAccess is the
+      // switch for reading code activity: false means Project Health never calls GitHub for this project.
+      // Dec 7: switched on after Paige added the repo to the "Project Health GitHub Actions" token (checked on prod).
+      repoPublic:false,githubAccess:true,
+      description:'Daily movie-puzzle browser game. Answers are checked against stored film data, with no AI at runtime.',
+      repo:'pedringt/please-rewind',branch:'main',
+      focus:'Keep every daily puzzle fair and accurate, with AI-drafted content entering the game only after Paige approves it.',
+      evidence:['Puzzle fairness review','Valid answers rejected','Puzzle completion','Next-day return'],
+      nextDecision:'Post publicly once the December runway is scheduled; decide on a full case study after 2 to 4 weeks of player data and Review Desk cycles.',
+      nextReview:'After the first weeks of anonymous player data.',
+      owner:'Product',
+      qualityLabel:'Game Quality',
+      // context: shown only for this project so far. What is live, what is still in progress, and who did what.
+      context:{
+        live:[
+          'The Missing Tapes daily puzzle and the endless After Hours mode, at pleaserewindgame.com.',
+          'An optional one-gap practice tape on the first visit, a “How to play” page, and share text styled as a rental slip.',
+          'Hosted on Cloudflare Workers: a small puzzle service hands out only today’s and earlier puzzles, so future answers never reach the browser.',
+          'Deterministic answer checking against film data built from Wikidata plus a hand-checked list. No AI service is called during play.',
+          'Every puzzle is approved on a Review Desk (local, and online behind sign-in), with blind review, concerns before approval, and warnings for unfair clues: award categories, exact-year clues, too few well-known answers, obscure connectors, and a weekly difficulty pattern, and a warning when one person can bridge every link. The desk also shows per-puzzle player stats, read-only from PostHog.',
+          'Release checks before every deploy, live checks after, a daily rollover monitor, and an automated browser suite (Chrome, Firefox, Safari’s engine, iPhone and Pixel sizes) on every push.',
+          'Anonymous analytics (PostHog and Cloudflare Web Analytics) with an in-game opt-out. Stats go through the game’s own route first, so PostHog never receives a player’s IP address. A launch-week dashboard covers players, sources, completion, rejected answers, shares, next-day return and an optional puzzle rating.',
+          'An optional email sign-up (Buttondown) after a finished day or After Hours run.',
+          'Privacy and terms pages naming Paige as operator, a published consent message for when ads are turned on, and Amazon Associates links.',
+          'Production deploys only from main, each with Paige’s OK.'
+        ],
+        inProgress:[
+          'December puzzle runway under review (puzzles are scheduled through Dec 12).',
+          'Daily standing (“better than N% of today’s finishers”): built, switched off until after the public launch.',
+          'A draft-only time-loop “plot link” pilot.'
+        ],
+        builtBy:'Paige set the product direction, made the fairness and editorial calls, playtested, and approves every puzzle and release. Claude Code sessions wrote the code, drafted puzzles and did the research. ChatGPT, Gemini and Claude (claude.ai) gave outside review rounds; Paige decided which findings to act on.',
+        evidenceGap:'First friends-and-family plays only; no public launch yet, so no reportable player numbers.'
+      },
+      links:{
+        live:'https://pleaserewindgame.com'
+      }
+    },
     {
       id:'narc',name:'NARC',stageLabel:'In progress',noRuntimeAi:true,description:'Workplace-surveillance satire game with branching consequences.',repo:'pedringt/narc',branch:'main',
       focus:'Make the first playthrough feel like a coherent workplace simulation rather than a stack of mechanics.',
@@ -77,48 +120,6 @@
         live:'https://authority-lab.vercel.app',
         vercel:'https://vercel.com/cairn10/authority-lab',
         quality:'https://github.com/pedringt/authority-lab/actions/workflows/test.yml'
-      }
-    },
-    // Added Nov 28; updated Nov 30 after two days of launches. Hosted on Cloudflare, not Vercel (host), so Project
-    // Health has no deploy, analytics or quality connection for it yet. Facts are as of Nov 30, 2026, from the
-    // please-rewind repo docs and Paige; Paige approved this wording.
-    {
-      id:'please-rewind',name:'Please Rewind',stageLabel:'Live',noRuntimeAi:true,noQualitySource:true,noRunWorkflow:true,host:'cloudflare',
-      // Paige, Nov 28: the repo stays private, so no GitHub links are shown (repoPublic:false). githubAccess is the
-      // switch for reading code activity: false means Project Health never calls GitHub for this project. Set it to
-      // true once the production dashboard's GitHub token has read-only access to the repo.
-      repoPublic:false,githubAccess:false,
-      description:'Daily movie-puzzle browser game. Answers are checked against stored film data, with no AI at runtime.',
-      repo:'pedringt/please-rewind',branch:'main',
-      focus:'Keep every daily puzzle fair and accurate, with AI-drafted content entering the game only after Paige approves it.',
-      evidence:['Puzzle fairness review','Valid answers rejected','Puzzle completion','Next-day return'],
-      nextDecision:'Post publicly once the December runway is scheduled; decide on a full case study after 2 to 4 weeks of player data and Review Desk cycles.',
-      nextReview:'After the first weeks of anonymous player data.',
-      owner:'Product',
-      qualityLabel:'Game Quality',
-      // context: shown only for this project so far. What is live, what is still in progress, and who did what.
-      context:{
-        live:[
-          'The Missing Tapes daily puzzle and the endless After Hours mode, at pleaserewindgame.com.',
-          'Hosted on Cloudflare Workers: a small puzzle service hands out only today’s and earlier puzzles, so future answers never reach the browser.',
-          'Deterministic answer checking against film data built from Wikidata plus a hand-checked list. No AI service is called during play.',
-          'Every puzzle is approved on a Review Desk (local, and online behind sign-in), with blind review, concerns before approval, and warnings for unfair clues: award categories, exact-year clues, too few well-known answers, obscure connectors, and a weekly difficulty pattern.',
-          'Release checks before every deploy, live checks after, a daily rollover monitor, and an automated browser suite (Chrome, Firefox, Safari’s engine, iPhone and Pixel sizes) on every push.',
-          'Anonymous analytics (PostHog and Cloudflare Web Analytics) with an in-game opt-out, and a launch-week dashboard for players, sources, completion, rejected answers, shares and next-day return.',
-          'Privacy and terms pages naming Paige as operator, a published consent message for when ads are turned on, and Amazon Associates links.',
-          'Production deploys only from main, each with Paige’s OK.'
-        ],
-        inProgress:[
-          'December puzzle runway under review (puzzles are scheduled through Dec 5).',
-          'Daily standing (“better than N% of today’s finishers”): built, switched off until after the public launch.',
-          'A 3- vs 4-step hint playtest on the lab site.',
-          'A draft-only time-loop “plot link” pilot.'
-        ],
-        builtBy:'Paige set the product direction, made the fairness and editorial calls, playtested, and approves every puzzle and release. Claude Code sessions wrote the code, drafted puzzles and did the research. ChatGPT, Gemini and Claude (claude.ai) gave outside review rounds; Paige decided which findings to act on.',
-        evidenceGap:'First friends-and-family plays only; no public launch yet, so no reportable player numbers.'
-      },
-      links:{
-        live:'https://pleaserewindgame.com'
       }
     }
   ];
@@ -380,10 +381,28 @@
   function githubConnected(project){return project?.githubAccess!==false;}
   // Paige confirmed Nov 28: a project with this little monitoring is not called "Healthy".
   const LIMITED_MONITORING_LABEL='Live \u00b7 limited monitoring';
+  // Dec 4: the text names what is actually connected (GitHub, Cloudflare deploys, analytics), so it stays true as each
+  // token is added. The label itself ("Live · limited monitoring") is unchanged.
   function limitedMonitoringText(data){
-    return githubConnected(data?.project)
-      ?{detail:'No problems Project Health can see. Only code changes on GitHub are connected; deploys, runtime and quality are not.',row:'Nothing needs action that Project Health can see, but here it can only read code changes on GitHub.',card:'Only GitHub changes are connected'}
-      :{detail:'Project Health shows this project\u2019s live site only. Code activity, deploys, runtime and quality are not connected.',row:'Code activity isn\u2019t connected, so Project Health has nothing to judge this project on yet.',card:'Code activity not connected'};
+    const github=githubConnected(data?.project);
+    const deploys=!!data?.activity?.available&&data.activity.host==='cloudflare';
+    const analytics=!!data?.platform?.analytics?.available;
+    if(!deploys&&!analytics){
+      return github
+        ?{detail:'No problems Project Health can see. Only code changes on GitHub are connected; deploys, runtime and quality are not.',row:'Nothing needs action that Project Health can see, but here it can only read code changes on GitHub.',card:'Only GitHub changes are connected'}
+        :{detail:'Project Health shows this project\u2019s live site only. Code activity, deploys, runtime and quality are not connected.',row:'Code activity isn\u2019t connected, so Project Health has nothing to judge this project on yet.',card:'Code activity not connected'};
+    }
+    const on=[],off=[];
+    (github?on:off).push('code changes on GitHub');
+    (deploys?on:off).push('Cloudflare deploys');
+    (analytics?on:off).push('whether visits are arriving');
+    off.push('runtime errors','quality');
+    const list=items=>items.length<2?items.join(''):items.slice(0,-1).join(', ')+' and '+items[items.length-1];
+    return {
+      detail:'No problems Project Health can see. Connected: '+list(on)+'. Not connected: '+list(off)+'.',
+      row:'Nothing needs action that Project Health can see, but here it can only read '+list(on)+'.',
+      card:'Only '+list(on)+' connected'
+    };
   }
   function qualityNotMeasuredDetail(data){return hostNotConnected(data)?limitedMonitoringText(data).detail:QUALITY_NOT_MEASURED_DETAIL;}
   // Paige, Oct 27: plain "Healthy" needs the project's product quality to be measured. A project lists the quality areas
@@ -492,7 +511,7 @@
     if(data?.activity?.available&&data.activity?.runtime){
       const runtime=data.activity.runtime;
       if(runtime.coverage==='not_monitored'){
-        gaps.push({label:'Server error monitoring',detail:'Not monitored. Vercel only streams live runtime logs, so past server errors cannot be read on this plan. Log Drains (Vercel Pro) would add history.'});
+        gaps.push({label:'Server error monitoring',detail:data.activity.host==='cloudflare'?'Not monitored. Project Health reads Cloudflare deploys only, not Worker logs or errors.':'Not monitored. Vercel only streams live runtime logs, so past server errors cannot be read on this plan. Log Drains (Vercel Pro) would add history.'});
       }else if(runtime.available===false){
         const status=Number(runtime.status||0);
         const detail=[401,403].includes(status)
@@ -1193,6 +1212,10 @@
     const p=data?.project||{},d=data?.delivery,q=data?.quality,externalQ=data?.externalQuality,activity=data?.activity;
     const items=[];
     if(d?.updatedAt)items.push({when:d.updatedAt,type:'Release',category:'releases',title:'Production release',detail:commitTitle(d.message)+' · '+shortSha(d.sha)});
+    if(activity?.available&&activity.host==='cloudflare'&&activity.deployments?.latest_at&&!d?.updatedAt){
+      const dep=activity.deployments;
+      items.push({when:new Date(dep.latest_at).toISOString(),type:'Release',category:'releases',title:'Production deploy (Cloudflare)',detail:Number(dep.total)>0?Number(dep.total)+' deploy'+(Number(dep.total)===1?'':'s')+' in the last '+(Number(activity.lookback_days)||7)+' days':'No deploys in the last '+(Number(activity.lookback_days)||7)+' days'});
+    }
     if(activity?.available){
       const dep=activity.deployments||{};
       const failures=(dep.recent_failures||[]).filter(item=>item.created_at).slice().sort((a,b)=>(dateMs(a.created_at)||0)-(dateMs(b.created_at)||0));
@@ -1791,6 +1814,7 @@
     if(a?.available)return'Connected';
     if(a?.configured===false&&a.reason==='Counted in Umami')return'In Umami (not read)';
     if(a?.configured&&[401,403].includes(Number(a.status)))return'Access denied';
+    if(a?.provider==='posthog'&&a?.configured)return'Temporarily unavailable';
     if(a?.configured&&Number(a.status)===404)return'Dataset unavailable';
     if(a?.configured&&analyticsNotEnabled(a))return'Not enabled';
     if(a?.configured)return'Temporarily unavailable';
@@ -1799,6 +1823,9 @@
   function analyticsGapDetail(analytics){
     const a=analytics||{};
     if(a.configured===false)return a.detail||'Not connected yet. This limits trend and adoption context.';
+    if(a.provider==='posthog')return [401,403].includes(Number(a.status))
+      ?'PostHog rejected Project Health\u2019s key. Check that the personal API key is set, has query read access and is scoped to this project.'
+      :'PostHog is connected, but the latest query failed. Try again before treating this as missing usage.';
     if([401,403].includes(Number(a.status)))return'Vercel rejected the dashboard token for this project. Update the token scope or permissions.';
     if(Number(a.status)===404)return'Vercel could not return this project’s Web Analytics dataset. Verify project access and analytics availability.';
     if(analyticsNotEnabled(a))return'Web Analytics not enabled. Vercel Web Analytics is not turned on for this project, so no page views are recorded.';
@@ -1816,12 +1843,14 @@
     const a=analytics||{};
     if(!a.available)return null;
     const receiving=analyticsReceiving(a),days=Number(a.recent_days)||7;
-    if(receiving===false)return {kind:'warn',status:'Connected · no page views yet',detail:'No page views recorded in the last '+(Number(a.period_days)||30)+' days.'};
-    const recency=a.recent===true?'Page views recorded in the last '+days+' days.'
-      :a.recent===false?'No page views in the last '+days+' days.'
+    // Dec 4: PostHog (Please Rewind) counts site opens, not page views, so it says so.
+    const posthog=a.provider==='posthog',unit=posthog?'site opens':'page views';
+    if(receiving===false)return {kind:'warn',status:'Connected · no '+unit+' yet',detail:'No '+unit+' recorded in the last '+(Number(a.period_days)||30)+' days.'};
+    const recency=a.recent===true?(posthog?'Site opens':'Page views')+' recorded in the last '+days+' days.'
+      :a.recent===false?'No '+unit+' in the last '+days+' days.'
       :'Recent activity could not be checked.';
-    if(receiving===true)return {kind:'good',status:'Connected · receiving page views',detail:recency};
-    return {kind:'good',status:'Connected',detail:'Vercel Web Analytics is connected.'};
+    if(receiving===true)return {kind:'good',status:'Connected · receiving '+unit,detail:recency};
+    return {kind:'good',status:'Connected',detail:posthog?'PostHog is connected.':'Vercel Web Analytics is connected.'};
   }
   function analyticsLabel(platform){
     const signal=analyticsSignal(platform?.analytics);
@@ -2386,5 +2415,5 @@
     };
   }
 
-  return {evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
+  return {limitedMonitoringText,evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
 });

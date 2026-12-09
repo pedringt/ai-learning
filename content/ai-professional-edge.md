@@ -4,7 +4,7 @@
 
 Durable principles live in Durable AI Knowledge. Day-to-day efficiency habits live in the Efficient AI Use for Product Work cheat sheet. This page stays closer to current patterns, tools, vocabulary, and techniques that may change.
 
-<!-- edge-review: 2026-11-11 -->
+<!-- edge-review: 2026-12-07 -->
 
 ---
 
@@ -60,6 +60,10 @@ A model checking another model's answer is not necessarily independent verificat
 
 A final success or failure score can hide the real bug. Trace a long run back to the first wrong response or tool action, then separate that root cause from later steps that inherited it.
 
+At that step, separate three possible causes before changing anything: the model lacked situational context it needed, it misread what the user wanted, or it had what it needed and still reasoned badly. Each calls for a different fix. Rerun the failed task with only the missing context added, keeping the request, model, tools, and starting data the same. Because model output varies, repeat the comparison where practical and look for a consistent improvement rather than one good run. A consistent improvement is evidence that context delivery is the place to investigate, not proof on its own. If results do not improve, rerun with the goal stated more clearly. Consider a different model or a rewritten prompt only after both. For example, an AI preparing a customer report recommends an upgrade because nothing it was given says the account is being closed. If adding that one fact consistently changes the recommendation across repeated runs, missing knowledge becomes the more likely cause, and the next question is why that fact never reached the task.
+
+A benchmark of personal-assistant agents working on a computer in use found a similar pattern. With the request, starting state, tools, and grader held constant, adding a reminder and the relevant situation facts raised average success across seven models from 37.5% to 67.9%, and also stating what the user meant raised it to 82.2%. Further reading: [Shell or Screen? Benchmarking Personal Assistant Agents on a Computer in Use](https://arxiv.org/abs/2612.04217) (arXiv preprint, December 2026). [Diagnose a poor result before rewriting the prompt](ai-power-user-playbook.html#diagnose-first) in the Power-User Playbook gives a prompt for classifying a single bad output.
+
 **Product habit:** Fix the step where the failure starts, not the last place it becomes visible.
 
 ### Design tool responses for the agent's next decision
@@ -83,6 +87,14 @@ Persistent agents hold a role, keep context, use approved tools, and continue wo
 Continuity means actionable context, not just conversation history: current responsibilities, open tasks, approved and pending decisions, handoffs, and facts that need revalidation. Remembered information also goes stale. Keep tentative options separate from approved decisions, mark which facts need revalidation and when, and preserve useful history when newer information supersedes older information. Expiration should trigger revalidation, not an invented replacement. Further reading: [What is agent memory?](https://read.technically.dev/p/what-is-agent-memory) (Technically, November 2026), which separates deleting a memory from recording when a fact stopped being true.
 
 **Ask:** What does this worker remember and for how long, when does its authority expire, and who can revoke it? For a remembered fact, what makes it stop being current, and how will the system learn that?
+
+### Check what permitted actions can do in combination
+
+Permissions are usually approved one action at a time: this agent may read customer records, and it may send email. The risk can sit in the combination, which is sometimes called compositional risk. An agent allowed to read confidential records and to send external email can disclose those records without ever taking an action it was not permitted to take. Order matters too: issuing a large refund may be fine after a manager approves it and unacceptable before.
+
+Review permissions across complete workflows, not as a list of individual grants. Map what each action can read, where each action can send or change something, and which sequences should be blocked or require an earlier step such as approval or identity verification. Then test the risky combinations directly. Some agent policy tools now evaluate rules against the sequence of calls in a session rather than one call at a time. [AWS Greenlight for Agents](https://docs.aws.amazon.com/greenlight/latest/userguide/what-is-greenlight.html) (in preview) is one example; its documentation describes denying a refund over $500 until a manager-approval call has happened.
+
+**Ask:** What could an agent accomplish by combining its permitted actions in an unexpected way?
 
 ### Design proactive behavior around relevance, not activity
 
@@ -162,6 +174,14 @@ Map sensitive fields, source trust, third-party processing, retention, and logs.
 Measure whether teams actually complete work better, whether review queues grow, and whether training, support, or role ambiguity prevent sustained use.
 
 Much of the distance between a successful demo and a dependable business solution is client-facing work rather than model work: finding the workflow exceptions the prototype never saw, fitting the solution into the business processes it has to live inside, coordinating product, engineering, operations, and customer teams, and settling who owns adoption, support, and the business outcome. Model performance is one part of a successful implementation, not the whole of it.
+
+Speeding up existing tasks captures part of the value. Changing how the work is organized around AI can capture more. Three patterns are worth considering:
+
+- **Broader outcome ownership:** Let one person or a small team own more of a workflow, so fewer handoffs between departments lose context or slow the work.
+- **Expertise redeployment:** Move experienced people toward the remaining bottlenecks, complex exceptions, reviewing AI output, and keeping the knowledge AI workflows depend on accurate.
+- **Domain-built tools within central guardrails:** Let domain experts build internal tools on shared infrastructure, while security, governance, and maintenance stay centrally managed.
+
+Judge these changes by business outcomes, employee capability, quality, and the operational burden they add, not by headcount reductions or individual productivity alone. Further reading: [Working with AI](https://www.anthropic.com/research/working-with-ai) (Anthropic Economics, November 2026), based on 66 interviews at 58 US companies that are Anthropic customers. It found that the highest-value uses tended to involve changes to processes and roles, while about half of output gains still came from speeding up or expanding existing work. Its findings are qualitative, and the sample is not representative.
 
 **Ask:** Does this improve the whole workflow after the initial demonstration?
 

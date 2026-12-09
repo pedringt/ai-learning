@@ -30,11 +30,15 @@ const PROJECTS={
     vercelProjectId:'prj_DEsIbVajmdgFqxtVFeZLQsa6QJ69',
     aiTelemetry:{kind:'none'}
   },
-  // Cloudflare-hosted, no runtime AI. Its own analytics (PostHog, Cloudflare Web Analytics) are not read here.
+  // Cloudflare-hosted, no runtime AI. Dec 4: its PostHog project is read with a read-only personal API key
+  // (PROJECT_HEALTH_POSTHOG_KEY_PLEASE_REWIND, scoped to that one project) for the same connection signal as the
+  // Vercel projects: whether site opens are arriving, never how many. Cloudflare Web Analytics is not read.
   'please-rewind':{
     host:'cloudflare',
     aiTelemetry:{kind:'none'},
-    analyticsNote:'The game has its own anonymous analytics (PostHog and Cloudflare Web Analytics); Project Health does not read them yet.'
+    analyticsProvider:'posthog',
+    posthog:{keyEnv:'PROJECT_HEALTH_POSTHOG_KEY_PLEASE_REWIND',queryUrl:'https://us.posthog.com/api/projects/@current/query/',event:'site_opened'},
+    analyticsNote:'The game\u2019s anonymous analytics are in PostHog. Project Health reads them once its read-only PostHog key is set.'
   }
 };
 
@@ -131,6 +135,38 @@ async function vercelAnalytics(project){
     return {configured:true,available:false,status:currentResult.status,error,...(/not enabled/i.test(error)?{not_enabled:true}:{})};
   }
   return analyticsSignal(currentResult.payload,recentResult);
+}
+
+// Dec 4: one HogQL query returns two counts; only the two booleans leave this function (same rule as Vercel above).
+async function posthogAnalytics(project){
+  const config=project.posthog;
+  const key=process.env[config.keyEnv];
+  if(!key) return {configured:false,provider:'posthog',reason:config.keyEnv+' not configured',detail:project.analyticsNote};
+  const query="SELECT countIf(timestamp > now() - INTERVAL "+ANALYTICS_PERIOD_DAYS+" DAY), countIf(timestamp > now() - INTERVAL "+ANALYTICS_RECENT_DAYS+" DAY) FROM events WHERE event = '"+config.event+"' AND timestamp > now() - INTERVAL "+ANALYTICS_PERIOD_DAYS+" DAY";
+  const result=await timedJson(config.queryUrl,{
+    method:'POST',
+    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify({query:{kind:'HogQLQuery',query}}),
+    timeoutMs:6000
+  });
+  if(!result.ok){
+    return {configured:true,available:false,provider:'posthog',status:result.status,error:result.error||'PostHog query unavailable'};
+  }
+  const row=Array.isArray(result.payload?.results)?result.payload.results[0]:null;
+  const period=Array.isArray(row)&&row[0]!=null?numericCount(row[0]):null,recent=Array.isArray(row)&&row[1]!=null?numericCount(row[1]):null;
+  return {
+    configured:true,
+    available:true,
+    provider:'posthog',
+    period_days:ANALYTICS_PERIOD_DAYS,
+    receiving:period==null?null:period>0,
+    recent_days:ANALYTICS_RECENT_DAYS,
+    recent:recent==null?null:recent>0
+  };
+}
+
+function siteAnalytics(project){
+  return project.analyticsProvider==='posthog'?posthogAnalytics(project):vercelAnalytics(project);
 }
 
 async function aiTelemetry(project){
@@ -251,7 +287,7 @@ module.exports=async function handler(req,res){
   let payload;
   if(signal==='production-render') payload={render:await renderSignal(project,'production')};
   else if(signal==='staging-render') payload={render:await renderSignal(project,'staging')};
-  else if(signal==='analytics') payload={analytics:await vercelAnalytics(project)};
+  else if(signal==='analytics') payload={analytics:await siteAnalytics(project)};
   else if(signal==='neon') payload={neon:await neonHealth(project)};
   else if(signal==='ai-telemetry') payload={aiTelemetry:await aiTelemetry(project)};
   else {
@@ -266,9 +302,9 @@ module.exports=async function handler(req,res){
     ...payload,
     privacy:{
       content_included:false,
-      analytics_scope:'Web Analytics connection status only (no page-view or visitor counts) and metadata-only AI operations telemetry'
+      analytics_scope:'Web Analytics and PostHog connection status only (no page-view or visitor counts) and metadata-only AI operations telemetry'
     }
   });
 };
 
-module.exports._test={safeRenderHealth,numericCount,analyticsSignal,vercelAnalytics,PROJECTS,neonHealth};
+module.exports._test={safeRenderHealth,numericCount,analyticsSignal,vercelAnalytics,posthogAnalytics,siteAnalytics,PROJECTS,neonHealth};

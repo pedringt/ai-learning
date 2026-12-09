@@ -64,6 +64,10 @@ cd state-project-complete && STATE_TEST_POSTGRES_URL='<uri printed above>' .venv
 
 Stop it afterwards with `/tmp/pgvenv/lib/python3.*/site-packages/pgserver/pginstall/bin/pg_ctl -D /tmp/pgdata stop -m fast`. With the URL set, the remaining skips are the real-model tests.
 
+## Town QA
+
+Context Switch Town (`/town`) has its own checklist, automated pass (`make qa-town`) and findings table: see [docs/qa/TOWN.md](docs/qa/TOWN.md). It makes no model calls.
+
 ## Deployed staging QA
 
 Only after Paige has explicitly authorized the relevant change to reach `staging`:

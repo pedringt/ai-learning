@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Switch Town</title>
+<link href="favicon.svg" rel="icon"/>
+<meta name="robots" content="noindex">
+<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around." name="description"/>
+<meta content="website" property="og:type"/>
+<meta content="https://www.contextswitch.tech/town" property="og:url"/>
+<meta content="Context Switch Town" property="og:title"/>
+<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around." property="og:description"/>
+<meta content="https://www.contextswitch.tech/assets/social/index.png?v=3" property="og:image"/>
+<meta content="2400" property="og:image:width"/>
+<meta content="1260" property="og:image:height"/>
+<meta content="Context Switch Town" property="og:image:alt"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<script defer src="/site-analytics.js"></script>
+<style>
+/* Plan: full-screen low-poly town. Content lives on objects and small cards beside buildings; one sheet remains for the plain Directory. */
+:root{--bg:#f6f1e7;--ink:#22303a;--muted:#5d6b75;--card:#fffdf8;--line:#d9d0bf;--accent:#d2562f;--accent-ink:#fff;--shadow:0 6px 24px rgba(30,40,50,.2)}
+@media (prefers-color-scheme:dark){:root{--bg:#141a20;--ink:#eef0ee;--muted:#a5b0b8;--card:#1e262e;--line:#34404a;--accent:#f0764f;--accent-ink:#1a1208;--shadow:0 6px 24px rgba(0,0,0,.5)}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;box-shadow:var(--shadow)}
+.kind{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.pill{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:7px 14px;border-radius:999px;text-decoration:none;font-weight:700;border:0}
+.pill.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#grade{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 120% 95% at 50% 46%,rgba(0,0,0,0) 55%,rgba(8,14,24,.34) 100%),linear-gradient(180deg,rgba(255,226,180,.07),rgba(0,0,0,0) 40%,rgba(10,20,40,.08))}
+</style>
+<canvas id="scene" aria-label="3D town. Use the Directory button for a plain list of every place and link."></canvas>
+<div id="grade" aria-hidden="true"></div>
+
+<style>
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:4}
+#top>*{pointer-events:auto}
+#brand{font-weight:700;display:flex;gap:8px;align-items:center}
+#brand small{font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+#views{display:flex;padding:4px;gap:4px}
+#views span,#views a{padding:5px 12px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px}
+#views span{background:var(--accent);color:var(--accent-ink)}
+#right{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#dirBtn,#skillBtn{font-weight:600;font-size:14px}
+#tools{position:fixed;right:12px;top:66px;display:flex;flex-direction:column;gap:8px;z-index:4}
+#tools button{width:42px;height:42px;padding:0;font-size:19px;line-height:1;border-radius:50%}
+#tools button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+@media (max-width:640px){#tools{top:112px}#top{flex-wrap:wrap}}
+@media (max-width:640px){#brand small{display:none}}
+</style>
+<div id="top">
+  <div id="brand" class="chip">Context Switch</div>
+  <div id="right">
+    <button id="skillBtn" class="chip" type="button">Skills</button>
+    <button id="dirBtn" class="chip" type="button">Directory</button>
+    <div id="views" class="chip" role="group" aria-label="Choose a view">
+      <span aria-current="true">Town</span>
+      <a id="classic" href="/">Exit town</a>
+    </div>
+  </div>
+</div>
+
+<div id="tools">
+  <button id="rot" class="chip" type="button" aria-label="Flip the view to the other side of the street" aria-pressed="false" title="Flip view (Q)">⟳</button>
+  <button id="rst" class="chip" type="button" aria-label="Reset the view" title="Reset view (R)">⌖</button>
+  <button id="more" class="chip" type="button" aria-label="More controls" aria-expanded="false" title="More controls">≡</button>
+  <button id="nite" class="chip more" type="button" aria-label="Switch to night" title="Day / night">☾</button>
+  <button id="snd" class="chip more" type="button" aria-label="Sound" aria-pressed="false" title="Sound" style="opacity:.6">♪</button>
+  <button id="zin" class="chip more" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+  <button id="zout" class="chip more" type="button" aria-label="Zoom out" title="Zoom out (-)">−</button>
+</div>
+
+<style>
+#mini{position:fixed;left:16px;bottom:16px;width:156px;height:156px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#20262c;box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer;z-index:3}
+#placeTitle{position:fixed;left:50%;top:20%;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:3;color:#fff;opacity:0;transition:opacity .5s;text-shadow:0 2px 10px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.6);white-space:nowrap}
+#placeTitle.on{opacity:1}
+#missionsBtn{position:fixed;left:16px;bottom:184px;z-index:3;font-weight:700;display:none}
+#missionsBtn b{color:var(--accent)}
+#fade{position:fixed;inset:0;z-index:2;background:#10141c;opacity:0;pointer-events:none;transition:opacity .45s}#fade.on{opacity:1}
+#toast{position:fixed;right:16px;bottom:16px;z-index:9;max-width:300px;background:#1f262d;color:#fff;border-radius:14px;padding:12px 16px;box-shadow:0 8px 26px rgba(0,0,0,.35);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;pointer-events:none}
+#toast.on{opacity:1;transform:none}
+#toast small{display:block;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#f0a27f}
+#toast strong{display:block;font-size:16px}
+#sheet .mis{list-style:none;padding:0;margin:8px 0 0}
+#sheet .mis li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+#sheet .mis .tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+#sheet .mis li.done .tick{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#sheet .mis .mt{flex:1;min-width:0}#sheet .mis .mt span{display:block;font-size:13px;color:var(--muted)}
+#sheet .mis li.done .mt strong{text-decoration:line-through;text-decoration-color:var(--muted)}
+#sheet .mreset{margin-top:22px;background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;font-size:13px}
+@media (max-width:760px){#missionsBtn{bottom:140px}#toast{left:12px;right:12px;bottom:140px;max-width:none}}
+#placeTitle small{display:block;font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;opacity:.9}
+#placeTitle b{display:block;font-size:42px;font-weight:800;letter-spacing:.02em;line-height:1.1}
+#placeTitle i{display:block;width:64px;height:3px;margin:8px auto 0;background:#d2562f;border-radius:2px}
+#hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font-size:13px;color:var(--muted);text-align:center;max-width:calc(100% - 420px);z-index:3}
+@media (max-width:760px){#mini{width:112px;height:112px}#placeTitle b{font-size:30px}#placeTitle{top:24%}}
+/* Heads-up display, game style: no panels. Lettering and icons sit straight on the picture with a dark outline; the round
+   map is the one framed object, with the missions count as a bar on its edge; settings fold away behind one menu button;
+   prompts show for a few seconds and leave. Cards and the Directory keep the page style. An original design: see the brief. */
+#top .chip,#tools .chip,#missionsBtn,#hint,#toast{--glow:#ff8a5c;--cool:#62e6d6;background:none;border:0;box-shadow:none;border-radius:0;color:#fff;
+  -webkit-text-stroke:3.5px rgba(8,12,18,.82);paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.55);
+  letter-spacing:.06em;text-transform:uppercase;font-weight:900;font-size:15px}
+#top{top:10px;left:14px;right:14px}
+#top::before{content:'';position:fixed;left:0;right:0;top:0;height:96px;background:linear-gradient(rgba(12,14,24,.5),rgba(12,14,24,.22) 55%,rgba(12,14,24,0));pointer-events:none;z-index:-1}
+#brand{font-size:22px!important;font-style:italic;letter-spacing:.02em!important;padding:6px 4px;color:#fff}
+#brand::after{content:"";display:block}
+#right{gap:2px;align-items:center}
+#top button.chip{padding:10px 10px;cursor:pointer;transition:color .12s,transform .12s}
+#top button.chip:hover,#views a:hover{color:var(--cool);transform:translateY(-1px)}
+#views{padding:0 0 0 8px;gap:0;display:flex;align-items:center}
+#views span,#views a{font-size:15px;font-weight:900;padding:10px 8px;color:#fff;border-radius:0;background:none}
+#views span{color:var(--glow);box-shadow:inset 0 -4px 0 -1px var(--glow)}
+#views a{opacity:1;text-decoration:none;transition:color .12s,transform .12s}
+#tools{gap:2px;top:58px;right:10px;align-items:center}
+#tools button.chip{width:46px;height:44px;border-radius:0;font-size:24px;text-transform:none;letter-spacing:0;cursor:pointer;transition:color .12s,transform .12s}
+#tools button.chip:hover{color:var(--cool);transform:scale(1.12)}
+#tools button[aria-pressed=true],#tools button[aria-expanded=true]{color:var(--glow);background:none}
+#tools:not(.open) .more{display:none}
+#tools #rot{font-size:30px;font-variant-emoji:text}
+#missionsBtn{left:16px;bottom:178px;width:156px;padding:6px 0 10px;text-align:left;font-size:14px;cursor:pointer}
+#missionsBtn b{color:#ffb38f;margin-left:6px}
+#missionsBtn::before{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(8,12,18,.78);border-radius:3px}
+#missionsBtn::after{content:"";position:absolute;left:1px;bottom:1px;height:4px;border-radius:2px;width:calc(var(--done,0)*(100% - 2px));background:linear-gradient(90deg,var(--glow),#ffd08a);transition:width .5s}
+#missionsBtn:hover{color:var(--cool)}
+#mini{border:4px solid rgba(8,12,18,.9);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 10px 24px rgba(0,0,0,.5)}
+/* prompts: a small dark box, top left, shown for a few seconds when there is something new to say */
+#hint{left:16px;top:58px;bottom:auto;transform:none;max-width:330px;text-align:left;text-transform:none;letter-spacing:.01em;font-weight:600;font-size:13px;line-height:1.45;
+  -webkit-text-stroke:0;text-shadow:none;background:rgba(8,12,18,.78);border-radius:6px;padding:10px 14px;opacity:0;transition:opacity .6s;pointer-events:none}
+#hint.on{opacity:1}
+/* what just happened: outlined lettering low in the middle, no box */
+#toast{left:50%;right:auto;bottom:34px;transform:translate(-50%,10px);max-width:min(640px,calc(100% - 380px));text-align:center;padding:8px 20px;background:rgba(14,18,24,.72);border-radius:10px}
+#toast.on{transform:translate(-50%,0)}
+#going{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9;pointer-events:none;opacity:0;transition:opacity .35s;color:#fff;font-weight:900;font-size:18px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;-webkit-text-stroke:3.5px rgba(8,12,18,.82);paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+#going.on{opacity:1}
+@media (max-width:760px){#going{bottom:196px;font-size:14px}}
+#toast small{color:#ffb38f;font-size:12px;letter-spacing:.2em;-webkit-text-stroke:3px rgba(8,12,18,.82)}
+#toast strong{font-size:22px;letter-spacing:.03em;line-height:1.15}
+#placeTitle b{-webkit-text-stroke:5px rgba(8,12,18,.7);paint-order:stroke fill;font-weight:900;font-style:italic;text-transform:uppercase}
+/* spoken lines: a dialogue box along the bottom, the speaker's name on a tab, the words typed out */
+#say{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);width:min(720px,calc(100% - 32px));box-sizing:border-box;z-index:12;background:rgba(14,18,26,.92);border:2px solid rgba(255,255,255,.88);border-radius:10px;padding:22px 24px 18px;color:#fff;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#say.on{opacity:1;transform:translate(-50%,0)}
+#say b{position:absolute;left:18px;top:-15px;background:#ffb38f;color:#141a22;font-size:12px;letter-spacing:.18em;text-transform:uppercase;padding:5px 12px;border-radius:6px}
+#say p{margin:0;font-size:21px;line-height:1.35;min-height:1.35em;font-weight:600}
+#say span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:760px){#say{bottom:150px}#say p{font-size:18px}}
+@media (max-width:760px){#missionsBtn{left:136px;bottom:22px;width:120px}#toast{left:12px;right:12px;bottom:150px;max-width:none;transform:translateY(10px)}#toast.on{transform:none}#toast strong{font-size:18px}}
+@media (max-width:640px){#top .chip,#views span,#views a{font-size:12px;-webkit-text-stroke-width:3px}#top button.chip{padding:15px 6px}#views span,#views a{padding:15px 5px}#brand{font-size:16px!important}#top{left:8px;right:8px}}
+</style>
+<canvas id="mini" width="312" height="312" aria-hidden="true" title="Map: click a dot to walk there"></canvas>
+<button id="missionsBtn" class="chip" type="button" aria-label="Missions">Missions <b>0/9</b></button>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="say"><b></b><p aria-hidden="true"></p><span role="status" aria-live="polite"></span></div>
+<div id="going" role="status" aria-live="polite"><strong></strong></div>
+<div id="placeTitle" aria-hidden="true"><small></small><b></b><i></i></div>
+<div id="hint" class="chip">Click anywhere to walk there. Click a building to visit it. Drag to turn and tilt. Scroll wheel or pinch to zoom. Arrow keys and WASD work too.</div>
+
+<style>
+#card{position:fixed;display:none;width:280px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px 16px;z-index:5}
+#card h2{margin:1px 0 4px;font-size:19px}
+#card p{margin:0 0 10px;color:var(--muted);font-size:14px}
+#card .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#card .note{font-size:13px;color:var(--muted);margin-top:8px}
+@media (max-width:640px){#card{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}}
+/* Loading screen, in the same style: the name, a line saying what is happening, and a bar that fills as the town arrives. */
+#boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#3a2a3c 0%,#161c28 45%,#0c1016 100%);color:#fff;transition:opacity .5s}
+#boot.done{opacity:0;pointer-events:none}
+#boot>div{text-align:center;padding:24px}
+#boot b{display:block;font-size:clamp(30px,6vw,52px);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1;text-shadow:0 3px 0 rgba(8,12,18,.8),0 0 28px rgba(255,138,92,.35)}
+#boot span{display:block;margin:18px 0 12px;font-size:13px;font-weight:900;letter-spacing:.28em;text-transform:uppercase;color:#ffb38f}
+#boot i{display:block;width:min(300px,70vw);height:10px;margin:0 auto;background:rgba(8,12,18,.8);border:2px solid rgba(255,255,255,.88);border-radius:6px;overflow:hidden}
+#boot em{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#ffd08a);transform-origin:0 50%;transform:scaleX(.04);animation:bootcreep 5s cubic-bezier(.1,.6,.3,1) forwards;transition:transform .3s}
+@keyframes bootcreep{to{transform:scaleX(.25)}}
+@media (prefers-reduced-motion:reduce){#boot em{animation:none;transform:scaleX(.3);transition:none}#boot{transition:none}}
+#card.mini{padding:10px 104px 10px 14px}#card.mini p,#card.mini .acts,#card.mini .note,#card.mini .items{display:none}#card.mini h2{font-size:16px;margin:0}
+#card .cbtn{position:absolute;top:7px;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+#card .cx{right:8px}#card .cmore{right:54px}
+#card .items{max-height:min(28vh,230px);overflow-y:auto;margin:4px -6px 0;padding:0 6px;border-top:1px solid var(--line)}
+#card .items h3{margin:10px 0 2px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#card .items ul{list-style:none;margin:0;padding:0}
+#card .items li{border-bottom:1px solid var(--line)}
+#card .items li:last-child{border-bottom:0}
+#card .items a,#card .items li>strong{display:block;padding:11px 2px;font-weight:600;text-decoration:none;min-height:44px}
+#card .items li>strong{padding-bottom:0;min-height:0}
+#card .items li>span{display:block;padding:2px 2px 10px;font-size:13px;color:var(--muted)}
+#tip{position:fixed;display:none;pointer-events:none;font-weight:600;font-size:14px;padding:6px 12px;max-width:260px;z-index:6}
+#itemCard{position:fixed;display:none;width:264px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;z-index:7}
+#itemCard strong{display:block;font-size:17px;margin:2px 0 4px}
+#itemCard p{margin:0 0 10px;color:var(--muted);font-size:14px}
+/* Building and item cards, game style to match the heads-up display (Paige, Dec 8): a dark mission card with a white frame,
+   the kind on a tab, the name in the display lettering, the actions as a short menu. The same in light and dark, since they
+   sit on the picture. The Directory keeps the page style. */
+#card,#itemCard{--glow:#ff8a5c;--cool:#62e6d6;background:rgba(14,18,26,.9);border:2px solid rgba(255,255,255,.88);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#fff;padding:20px 16px 12px}
+#card.mini{padding:14px 104px 10px 14px}
+#card .kind,#itemCard .kind{position:absolute;left:14px;top:-13px;background:#ffb38f;color:#141a22;font-size:11px;font-weight:900;letter-spacing:.18em;padding:4px 10px;border-radius:6px;white-space:nowrap}
+#card h2,#itemCard strong{font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1.15;color:#fff;margin:2px 0 6px}
+#card.mini h2{font-size:16px;margin:0}
+#card p,#itemCard p,#card .note{color:#c9d2dc}
+#card .note a{color:#ffb38f}
+#card .acts{gap:0;align-items:stretch;border-top:1px solid rgba(255,255,255,.2)}
+#card .pill,#itemCard .pill{display:block;position:relative;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;color:#fff;font:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:12px 6px 12px 24px;cursor:pointer;transition:color .12s,padding .12s}
+#itemCard .pill{border-top:1px solid rgba(255,255,255,.2);border-bottom:0;padding-bottom:4px}
+#card .pill::before,#itemCard .pill::before{content:"\25B8";position:absolute;left:5px;color:var(--glow)}
+#card .pill:not(.alt),#itemCard .pill{color:#ffb38f}
+#card .pill:hover,#card .pill:focus-visible,#itemCard .pill:hover,#itemCard .pill:focus-visible{color:var(--cool);padding-left:29px}
+#card .acts .pill:last-child{border-bottom:0}
+#card button.cbtn{background:none!important;border:0!important;color:#fff!important;box-shadow:none}
+#card .items{border-top:1px solid rgba(255,255,255,.2);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent);padding-bottom:22px}
+#card .items li{border-bottom:1px solid rgba(255,255,255,.14)}
+#card .items h3{color:#ffb38f}
+#card .items a,#card .items li>strong{color:#fff}
+#card .items li>span{color:#c9d2dc}
+@media (prefers-reduced-motion:reduce){#card .pill,#itemCard .pill{transition:none}}
+@media (max-width:640px){#hint{top:104px;max-width:calc(100% - 96px)}}
+@media (max-width:640px){#itemCard{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}.dwalk{min-height:40px;padding:9px 14px!important}#sheet a{padding-top:7px;padding-bottom:7px;display:inline-block}}   /* phone: the item card sits low like the place card; larger tap targets in the Directory */   /* below the wrapped nav row on phones */
+</style>
+<div id="boot" role="status"><div><b>Context Switch</b><span>Loading the town</span><i><em></em></i></div></div>
+<script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},45000)</script>
+<div id="card" role="region" aria-live="polite" aria-label="Current building"></div>
+<div id="tip" class="chip" role="tooltip"></div>
+<div id="itemCard" role="dialog" aria-label="Selected item"></div>
+
+<style>
+#sheet{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--card);border-left:1px solid var(--line);box-shadow:var(--shadow);padding:20px 20px 28px;overflow-y:auto;display:none;z-index:8}
+#sheet.open{display:block}
+#sheet h2{margin:0 40px 4px 0;font-size:22px}
+#sheet>div>p{color:var(--muted);margin:6px 0 4px}
+#sheet h3{font-size:12px;margin:22px 0 8px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+#sheet section{border-top:1px solid var(--line);padding:12px 0}
+#sheet section h4{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#sheet section h4 button{font-size:12px;font-weight:600;padding:3px 10px}
+#sheet section p{margin:2px 0 6px;color:var(--muted);font-size:13px}
+#sheet ul{margin:0;padding:0 0 0 18px}
+#sheet li{padding:2px 0;font-size:14px}
+#sheet li span{color:var(--muted)}
+#sheet ol{margin:0;padding:0;list-style:none}
+#sheet .dir h3{font-size:12px;margin:20px 0 0;padding-bottom:6px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:600;border-bottom:1px solid var(--line)}
+#sheet .dir .drow{padding:12px 0;border-bottom:1px solid var(--line)}
+#sheet .dir .dhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#sheet .dir .dhead strong{font-size:16px}
+#sheet .dir .drow p{margin:2px 0 8px;color:var(--muted);font-size:13px}
+#sheet .dir .dpills{display:flex;flex-wrap:wrap;gap:6px}
+#sheet .dir>.dpills{padding-top:10px}
+#sheet .dir .dpill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;text-decoration:none}
+#sheet .dir .dpill:hover{border-color:var(--ink)}
+#sheet .dwalk{background:none;border:0;padding:2px 0;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+#sheet .dwalk:hover{color:var(--ink)}
+#sheet .dir details{border-bottom:1px solid var(--line)}
+#sheet .dir summary{display:flex;justify-content:space-between;align-items:center;padding:12px 0;cursor:pointer;list-style:none}
+#sheet .dir summary::-webkit-details-marker{display:none}
+#sheet .dir summary strong{font-size:15px}
+#sheet .dir .dcount{font-size:12px;color:var(--muted)}
+#sheet .dir .dcount::after{content:' ▾'}
+#sheet .dir details[open] .dcount::after{content:' ▴'}
+#sheet .dir details>.dwalk{margin:-4px 0 4px}
+#sheet .dir details h4{margin:10px 0 2px;font-size:12px;color:var(--muted);font-weight:600}
+#sheet .dir details ul{list-style:none;margin:0 0 10px;padding:0}
+#sheet .dir details li{padding:5px 0;font-size:14px}
+#sheet .dir details li a{font-weight:600;text-decoration:none}
+#sheet .dir details li a:hover{text-decoration:underline}
+#sheet .dir details li span{display:block;font-size:12px;color:var(--muted)}
+#sheet ol li{padding:8px 0 8px 14px;border-left:3px solid var(--accent);margin-left:4px}
+#sheet ol li b{display:block}
+#close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:18px;line-height:1}
+</style>
+<aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <button id="close" type="button" aria-label="Close">×</button>
+  <div id="sheetBody"></div>
+</aside>
+
+<style>
+#intro{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,26,32,.45);z-index:9;padding:16px}
+#intro>div{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:26px 26px 22px;max-width:440px}
+#intro h1{margin:4px 0 8px;font-size:26px;line-height:1.15}
+#intro p{margin:0 0 16px;color:var(--muted)}
+#intro .row{display:flex;gap:10px;flex-wrap:wrap}
+#intro .pill{font-size:16px;padding:10px 18px}
+</style>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div>
+    <h1 id="introTitle">Welcome to Context Switch</h1>
+    <p>Hi, I'm Paige. I build and test AI products, with more than eight years in software QA and project management behind me. Wander around to see my work, starting with the buildings with orange tags. If you'd rather just read, the classic site has everything too.</p>
+    <div class="row">
+      <button id="go" class="pill" type="button">Explore the town</button>
+      <a class="pill alt" href="/">Classic site</a>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/vendor/three-r128.min.js"></script>
+<script src="/assets/town/town.js"></script>
+</body>
+</html>

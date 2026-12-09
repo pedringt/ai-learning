@@ -152,3 +152,6 @@ jobs:
       # The local portfolio editor (#617): sanitizer, block edits, drafts/publish git flow.
       - name: Run portfolio editor tests
         run: node --test tools/portfolio-editor/test/*.test.js
+
+      - name: Town page size budget and built script
+        run: node --test tools/town/test/*.test.js
