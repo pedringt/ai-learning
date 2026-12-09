@@ -219,7 +219,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .items a,#card .items li>strong{color:#fff}
 #card .items li>span{color:#c9d2dc}
 @media (prefers-reduced-motion:reduce){#card .pill,#itemCard .pill{transition:none}}
-@media (max-width:640px){#hint{top:104px;max-width:calc(100% - 96px)}}   /* below the wrapped nav row on phones */
+@media (max-width:640px){#hint{top:104px;max-width:calc(100% - 96px)}}
+@media (max-width:640px){#itemCard{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}.dwalk{min-height:40px;padding:9px 14px!important}#sheet a{padding-top:7px;padding-bottom:7px;display:inline-block}}   /* phone: the item card sits low like the place card; larger tap targets in the Directory */   /* below the wrapped nav row on phones */
 </style>
 <div id="boot" role="status"><div><b>Context Switch</b><span>Loading the town</span><i><em></em></i></div></div>
 <script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},20000)</script>
@@ -835,7 +836,7 @@ function flower(x,z,type,c,h){h=(h||0.42)*0.8;var s=M(stemGeo(),FLM,x,0.1,z,null
   bloom(type===2?5:Math.max(0,FLOWERS.indexOf(c)),x,h+0.1,z,type===2?1:0.9,Math.sin(x*5.1+z)*0.3,x*3+z,Math.cos(z*4.7+x)*0.3)}
 function bush(x,z,k,fl){k*=0.8;var c=leaf();blob(0.85*k,c,x,0.55*k,z,null,0.75);blob(0.62*k,leaf(),x+0.6*k,0.45*k,z+0.2*k,null,0.75);blob(0.5*k,c,x-0.5*k,0.4*k,z+0.3*k,null,0.75);
   if(fl!=null)for(var i=0;i<6;i++){var a=i*1.05+fl;bloom((fl+i)%5,x+Math.cos(a)*0.7*k,0.84*k+Math.sin(a*1.7)*0.2*k,z+0.42*k+Math.sin(a)*0.46*k,1.25,0.75+Math.sin(a)*0.3,0,-Math.cos(a)*0.6)}}
-function bed(x,z,w,fl){box(w,0.16,0.9,0x4a3526,x,0.08,z);var n=Math.round(w/0.26);
+function bed(x,z,w,fl){solid(x,z,w,0.8);box(w,0.16,0.9,0x4a3526,x,0.08,z);var n=Math.round(w/0.26);
   for(var i=0;i<n;i++){var t=(i+fl)%3;flower(x-w/2+0.15+i*0.26,z+[-0.26,0.05,0.28,-0.1][i%4],t,t===0?0xffffff:FLOWERS[(fl+i)%5],0.3+(i%3)*0.08)}}
 function pot(x,z,fl){solid(x,z,0.7,0.7);cyl(0.42,0.32,0.7,10,0xb5562f,x,0.35,z);blob(0.52,0x5b8c42,x,1,z,null,0.9);if(fl!=null)for(var i=0;i<5;i++)bloom((fl+i)%5,x-0.36+i*0.18,1.5+(i%2)*0.12,z+0.3+(i%3)*0.05,1.5,0.7,i,(i-2)*-0.18)}
 function bench(x,z,rot){var bs=Math.abs(Math.sin(rot||0))>0.7;solid(x,z,bs?0.55:1.7,bs?1.7:0.55);var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot||0;g.scale.setScalar(0.72);scene.add(g);
@@ -1123,7 +1124,7 @@ var DECO={ // per building: wall and accent colours, neon, the sign's [height ab
   health:{stucco:0x9af2cc,accent:0x2f7d5b,neonA:0x2fae6a,sign:[4.69,0.62,3.2],top:7.6,block:6.3,H:4.2,k:0.68,F:0.62},
   post:{stucco:0xff9d8c,accent:0x2f5fa8,sign:[5.0,0.62,3.9],top:8.4,block:7.2,H:4.4,k:0.68,F:0.62},
   arcade:{stucco:0xb596ff,accent:0x4a3f8a,interior:0x5a4d94,neonA:0xff5fb0,neonB:0x5fe0ff,sign:[4.84,0.56,4.2],top:7.3,block:5.9,H:4.4},
-  hall:{stucco:0xfff0c4,accent:0x8a4b3a,sign:[8.0,1.0,3.1,-0.2],top:14.8,block:9,H:7},
+  hall:{stucco:0xfff0c4,accent:0x8a4b3a,sign:[8.0,1.0,3.1,-0.2],top:14.8,block:13.5,H:7},
   library:{stucco:0xffc3a8,accent:0x2f6f73,sign:[7.12,0.72,5.0],top:9.6,block:8.5,H:6.6,k:0.68,F:0.42},
   cases:{stucco:0xc8a6ff,accent:0x5e4f7a,sign:[7.12,0.7,4.3],top:9.7,block:8.5,H:6.6,k:0.68,F:0.42}
 };
@@ -2424,7 +2425,9 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
     if(dpl<5.5){var la=Math.atan2(dxp,dzp)-face;la=Math.atan2(Math.sin(la),Math.cos(la));if(Math.abs(la)<2)lw=Math.max(-1.15,Math.min(1.15,la));if(!P.met){P.met=1;P.wv=1.9;wt=Math.max(wt,2.2)}}else if(dpl>10)P.met=0;
     P.lk=(P.lk||0)+(lw-(P.lk||0))*Math.min(1,dt*5);if(P.wv>0)P.wv-=dt;
     posePerson(P,ph,wt>0?0:1,t,dt);var want=dir>0?Math.PI/2:-Math.PI/2;face+=(want-face)*Math.min(1,dt*5);
-    P.g.position.set(x,groundY(x,n[2]),n[2]);P.g.rotation.y=face});
+    // step aside for the visitor instead of walking through them
+    var zt=(Math.abs(dxp)<1.7&&Math.abs(dzp)<0.95)?(dzp>=0?-0.6:0.6):0;P.zo=(P.zo||0)+(zt-(P.zo||0))*Math.min(1,dt*4);
+    P.g.position.set(x,groundY(x,n[2]),n[2]+P.zo);P.g.rotation.y=face});
   P.dress=[['m1','m1a'],['f2','f2a'],['f3','f3a'],['m3','m3a'],['f4','f4a'],['m2','m2a'],['f2','f2b'],['m2','m2b']][i];P.k=(n[8]&&n[8].k)||1;
 });
 // fetch the modelled people once the town is up, the visitor first; skipped for visitors who asked their browser to save data
@@ -2520,9 +2523,10 @@ function segHits(ax,ay,az,bx,by,bz){
   return false}
 // t (0 = no change) brings the camera in and up over whatever is in the way, so it looks down past it at you.
 var back=0,backD=10;
-function camAt(t,ca,far,out){var d=CAMR*far*(1-0.4*t),hz=Math.cos(tilt)*d*(1-0.35*t);out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1,1.4+Math.sin(tilt)*d+7*t);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
+var tiltX=0,liftBlocked=false,leanK=1,leanKey='',leanRec=true;   // tiltX: extra tilt when even the full lift cannot see past a building; leanK: how far the view may lean into a room
+function camAt(t,ca,far,out){var tl=Math.min(TMAX,tilt+tiltX),d=CAMR*far*(1-0.4*t),hz=Math.cos(tl)*d*(1-0.35*t);out.x=fol.x+Math.sin(ca)*hz;out.y=Math.max(1,1.4+Math.sin(tl)*d+7*t);out.z=fol.z+Math.cos(ca)*hz;out.d=d;return out}
 var CAMV={x:0,y:0,z:0};
-function liftNeeded(ca,far){for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}return 1}
+function liftNeeded(ca,far){liftBlocked=false;for(var t=0;t<=1.001;t+=0.125){camAt(t,ca,far,CAMV);if(!segHits(CAMV.x,CAMV.y,CAMV.z,st.x,1.55,st.z))return t}liftBlocked=true;return 1}
 var wide=0,wideGo=0,signK=0;   // a first-time visitor sees the street before the door (Paige, Dec 8)
 var ROOML=new THREE.PointLight(0xffe6c0,0,15,1.6);scene.add(ROOML);
 var keyAng=null,leaned=false,fol={x:st.x,z:st.z},camAng=0,camAngT=0,sweep=0,night=0,nightK=0,frameN=0,ql=0,qAcc=0,qCnt=0,t0=performance.now();
@@ -2768,7 +2772,7 @@ function step(dt){
   if(moving)walkT+=dt*(3.2+st.v*1.25);
   posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
   if(POSET!=null)posePerson(PL,POSET,1,0,1); // test hook only
-  icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);
+  icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);var pk=Math.max(0.4,Math.min(1,camera.position.distanceTo(icon.position)/13));icon.scale.set(0.85*pk,1.12*pk,1);   // the pin shrinks as the camera closes in, so it never fills the screen
   if(!reduce){var tn=performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
   soundTick(performance.now()/1000,moving);
   var best=null,bd=6.5;
@@ -2872,13 +2876,19 @@ function frame(now){
   // Flipped view at a door: the camera would sit inside the building, so it backs off past the garden wall and looks in through the open room.
   var bT=near&&near.cut&&(south?near.s<0:near.s>0)?1:0;back+=(bT-back)*(reduce?1:1-Math.exp(-3*dt));
   if(bT)backD=near.d;if(back>0.001){var fm=(backD+9)/(Math.max(0.3,Math.cos(tilt))*CAMR);if(fm>far)far+=(fm-far)*back}
-  var fx=st.x,fz=st.z;if(near&&near.inside){var fk=Math.max(0,1-Math.hypot(st.x-near.door[0],st.z-near.door[1])/5)*0.55;fx+=(near.x-st.x)*fk;fz+=(near.z-st.z)*fk}   // at a door the view leans into the open room
+  var fx=st.x,fz=st.z;if(near&&near.inside){var fk=Math.max(0,1-Math.hypot(st.x-near.door[0],st.z-near.door[1])/5)*0.55*leanK;fx+=(near.x-st.x)*fk;fz+=(near.z-st.z)*fk}   // at a door the view leans into the open room
   if(camSnap){fol.x=fx;fol.z=fz;camAng=camAngT;camSnap=false}else{fol.x+=(fx-fol.x)*kk;fol.z+=(fz-fol.z)*kk;camAng+=angDiff(camAngT,camAng)*(1-Math.exp(-4*dt))}
   if(sweep>0)sweep=Math.max(0,sweep-dt/2.8);var ca=camAng+sweep*sweep*(3-2*sweep)*1.1;
   // Chase camera: lower and closer than the old overhead view, looking a little ahead of you.
-  var need=liftNeeded(ca,far);lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
+  var need=liftNeeded(ca,far);
+  // Still hidden at full lift (a tall building between you and the camera): tip the camera further overhead until you show, and ease back only once a lower angle is clear.
+  if(liftBlocked)tiltX=Math.min(0.9,tiltX+dt*1.4);else if(tiltX>0){var tk=tiltX;tiltX=Math.max(0,tk-0.14);liftNeeded(ca,far);tiltX=liftBlocked?tk:Math.max(0,tk-dt*0.35)}
+  if(tiltX>0)need=liftNeeded(ca,far);
+  lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
   tilt+=(tiltT-tilt)*(reduce?1:Math.min(1,10*dt));
   camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
+  v3.set(st.x,0.1,st.z).project(camera);var offS=v3.y<-0.8||v3.y>0.86||Math.abs(v3.x)>0.9;var lkey=(near?near.id:'')+'|'+zoomT.toFixed(2)+'|'+tiltT.toFixed(2)+'|'+south;if(lkey!==leanKey){leanKey=lkey;leanRec=true}   // the lean is retried only after the place, zoom, tilt or side changes, so it cannot rock back and forth
+  if(offS){leanK=Math.max(0,leanK-dt*2.2);leanRec=false}else if(leanRec&&v3.y>-0.55&&v3.y<0.7&&Math.abs(v3.x)<0.75)leanK=Math.min(1,leanK+dt*0.5);
   var rin=near&&(near.inside||near.interior);if(rin)ROOML.position.set(near.x,3.2,near.z);ROOML.intensity+=((rin?nightK*1.25:0)-ROOML.intensity)*Math.min(1,dt*3);
   var ahead=2*Math.min(1,tilt/TILT0),lookY=1.25+(1-Math.min(1,tilt/TILT0))*0.4+1.9*signK;camera.lookAt(fol.x-Math.sin(ca)*ahead,lookY,fol.z-Math.cos(ca)*ahead);
   if(FREECAM){camera.position.set(FREECAM[0],FREECAM[1],FREECAM[2]);camera.lookAt(FREECAM[3],FREECAM[4],FREECAM[5])} // test hook only
