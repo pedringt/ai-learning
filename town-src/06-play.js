@@ -298,7 +298,7 @@ function step(dt){
   if(going)walkT+=dt*(3.2+goV*1.25);
   posePerson(PL,walkT,going?Math.min(1.25,0.5+goV/8):0,performance.now()/1000,reduce?1:dt);
   if(POSET!=null)posePerson(PL,POSET,1,0,1); // test hook only
-  icon.position.set(st.x,2.7+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);var pk=Math.max(0.4,Math.min(1,camera.position.distanceTo(icon.position)/13));icon.scale.set(0.85*pk,1.12*pk,1);   // the pin shrinks as the camera closes in, so it never fills the screen
+  icon.position.set(st.x,2.6+person.position.y+(reduce?0:Math.sin(performance.now()/450)*0.14),st.z);var pk=Math.max(0.4,Math.min(1,camera.position.distanceTo(icon.position)/13));icon.scale.set(0.85*pk,1.12*pk,1);   // the pin shrinks as the camera closes in, so it never fills the screen
   if(!reduce){var tn=STILL?100:performance.now()/1000;for(var ci=0;ci<critters.length;ci++)critters[ci](tn,dt)}
   soundTick(performance.now()/1000,going);
   var best=null,bd=6.5;
