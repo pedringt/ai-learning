@@ -137,7 +137,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   -webkit-text-stroke:0;text-shadow:none;background:rgba(8,12,18,.78);border-radius:6px;padding:10px 14px;opacity:0;transition:opacity .6s;pointer-events:none}
 #hint.on{opacity:1}
 /* what just happened: outlined lettering low in the middle, no box */
-#toast{left:50%;right:auto;bottom:34px;transform:translate(-50%,10px);max-width:min(640px,calc(100% - 380px));text-align:center;padding:0}
+#toast{left:50%;right:auto;bottom:34px;transform:translate(-50%,10px);max-width:min(640px,calc(100% - 380px));text-align:center;padding:8px 20px;background:rgba(14,18,24,.72);border-radius:10px}
 #toast.on{transform:translate(-50%,0)}
 #going{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:9;pointer-events:none;opacity:0;transition:opacity .35s;color:#fff;font-weight:900;font-size:18px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;-webkit-text-stroke:3.5px rgba(8,12,18,.82);paint-order:stroke fill;text-shadow:0 2px 6px rgba(0,0,0,.55)}
 #going.on{opacity:1}
@@ -436,7 +436,7 @@ function openSkills(){
   var h=el('h2','Skills and career');h.id='sheetTitle';sheetBody.appendChild(h);
   sheetBody.appendChild(el('h3','Career track'));var ol=el('ol');CAREER.forEach(function(c){var li=el('li');li.appendChild(el('b',c[0]));li.appendChild(el('span',c[1]));ol.appendChild(li)});sheetBody.appendChild(ol);
   sheetBody.appendChild(el('h3','Skills'));
-  SKILLS.forEach(function(s){var sec=el('section'),h4=el('h4',s[0]);sec.appendChild(h4);var ul=el('ul');s[1].forEach(function(l){var li=el('li');li.appendChild(link(l[0],l[1]));ul.appendChild(li)});sec.appendChild(ul);sheetBody.appendChild(sec)});
+  SKILLS.forEach(function(s){var sec=el('section'),h4=el('h4',s[0]);sec.appendChild(h4);var ul=el('ul');s[1].forEach(function(l){var li=el('li');li.appendChild(link(arrow(l[0],l[1]),l[1]));ul.appendChild(li)});sec.appendChild(ul);sheetBody.appendChild(sec)});
   sheetShow();
 }
 function sheetShow(){lastFocus=document.activeElement;sheet.classList.add('open');sheetOpen=true;sheet.scrollTop=0;var h=$('sheetTitle');$('close').setAttribute('aria-label','Close '+(h?h.textContent:'panel'));$('close').focus()}
@@ -570,7 +570,7 @@ var SKY=dark?0x1b2733:0xf4a48e,SKYTOP=dark?0x0e1622:0x3f8f9c;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); // 1.5 is close to 2 by eye and nearly halves the pixels to shade
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 
-var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);var HAZE=[];   // far hills and mountains: unlit, tinted for night in applyNight
+var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);var HAZE=[],FROZEN=false;   // far hills and mountains: unlit, tinted for night in applyNight
 // The sky is a vertical gradient drawn on a small canvas; night mode redraws it.
 var skyC=document.createElement('canvas');skyC.width=2;skyC.height=128;var skyG=skyC.getContext('2d'),skyT=new THREE.CanvasTexture(skyC);scene.background=skyT;
 function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorStop(0,'#'+top.getHexString());g.addColorStop(0.62,'#'+top.clone().lerp(hor,0.6).getHexString());g.addColorStop(1,'#'+hor.getHexString());
@@ -1647,7 +1647,7 @@ var POLES=[],WIRES=[];
   box(2.4,0.08,0.4,WOOD,x,0.62,z-0.15);box(0.08,0.5,0.35,G,x-1,0.38,z-0.15);box(0.08,0.5,0.35,G,x+1,0.38,z-0.15);
   cyl(0.05,0.05,2.3,6,G,x+2.2,1.15,z+0.4);var c=document.createElement('canvas');c.width=64;c.height=64;var g=c.getContext('2d');g.fillStyle='#1f6fb2';g.fillRect(0,0,64,64);
   g.fillStyle='#fff';g.font='700 26px system-ui,sans-serif';g.textAlign='center';g.fillText('BUS',32,42);
-  var sm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});box(0.14,0.6,0.6,sm,x+2.2,2.58,z+0.4)})();
+  var sm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});var bsg=box(0.14,0.6,0.6,sm,x+2.2,2.58,z+0.4),bse=new THREE.MeshLambertMaterial({color:0x1f6fb2});bsg.material=[sm,sm,bse,bse,bse,bse]})();
 parkedCar(-37,3.2,0xb8261c,'muscle');parkedCar(24,3.2,0x4f7cac);parkedCar(-8,3.2,0x3f9a8f,'hatch');parkedCar(40,3.2,0xf2efe6,'pickup');parkedCar(-52,3.2,0xe86a5c,'convert');var DRVS=[parkedCar(70,-2.6,0xe0b84a,'sedan',1),parkedCar(-50,-2.6,0xf2efe6,'hatch',1),parkedCar(150,-2.6,0x4f9fb0,'pickup',1)];
 // Inland: rolling hills close behind the town, a paler ridge behind those, and a hazy mountain range on the horizon.
 // Each is one curved band wrapped round the landward side; the sea side (north) stays open. No random numbers are drawn here.
@@ -2438,6 +2438,7 @@ function walkTo(x,z,place){
 walkToPlace=function(p){walkTo(p.door[0],p.door[1],p)};
 function stopWalk(){path=[];arriving=null;marker.visible=false}
 
+var WALKERS=[];
 // ---------- townspeople and a car that drives through and yields to you ----------
 // [from x, to x, z, shirt, trousers, hair, skin, long hair, {fem, shorts, hair style, shoe, k: height}]
 [[-40,30,5.0,0xc94f3a,0x3a3f4a,0x2b2018,0xd9a877,0,{hair:4}],[35,-20,-5.0,0xf2c94c,0xe9e2d0,0x1c1410,0x8d5a3c,1,{shorts:1,hair:2,shoe:0xf4f1ea}],
@@ -2454,7 +2455,9 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
     P.lk=(P.lk||0)+(lw-(P.lk||0))*Math.min(1,dt*5);if(P.wv>0)P.wv-=dt;
     posePerson(P,ph,wt>0?0:1,t,dt);var want=dir>0?Math.PI/2:-Math.PI/2;face+=(want-face)*Math.min(1,dt*5);
     // step aside for the visitor instead of walking through them
-    var zt=(Math.abs(dxp)<1.7&&Math.abs(dzp)<0.95)?(dzp>=0?-0.6:0.6):0;P.zo=(P.zo||0)+(zt-(P.zo||0))*Math.min(1,dt*4);
+    var zt=(Math.abs(dxp)<1.7&&Math.abs(dzp)<0.95)?(dzp>=0?-0.6:0.6):0;
+    WALKERS[i]={x:x,z:n[2]};if(!zt)WALKERS.forEach(function(o,j){if(o&&j!==i&&Math.abs(o.x-x)<1.5&&Math.abs(o.z-n[2])<0.8)zt=i<j?0.42:-0.42});   // and for each other: one goes left, one right
+P.zo=(P.zo||0)+(zt-(P.zo||0))*Math.min(1,dt*4);
     P.g.position.set(x,groundY(x,n[2]),n[2]+P.zo);P.g.rotation.y=face});
   P.dress=[['m1','m1a'],['f2','f2a'],['f3','f3a'],['m3','m3a'],['f4','f4a'],['m2','m2a'],['f2','f2b'],['m2','m2b']][i];P.k=(n[8]&&n[8].k)||1;
 });
@@ -2767,6 +2770,8 @@ function placeCard(){
   y=yc-ch/2;
   if(p.id==='exp'||p.id==='library'){x=W-cw-16;y=H-ch-24}   // clear of the three plaques, and of the library's shelves
   x=Math.max(8,Math.min(x,W-cw-8));y=Math.max(64,Math.min(y,H-ch-16));
+  v3.set(st.x,1,st.z).project(camera);var vx=(v3.x+1)/2*W,vy=(1-v3.y)/2*H;   // the visitor on screen
+  if(vx>x-30&&vx<x+cw+30&&vy>y-90&&vy<y+ch+30){if(vx+50+cw<=W-8)x=vx+50;else if(vx-50-cw>=8)x=vx-50-cw;else y=vy+40+ch<=H-16?vy+40:Math.max(64,vy-110-ch)}
   // keep the card off the round buttons down the right edge: sit below them, or beside them when there is no room below
   var tr=$('tools').getBoundingClientRect();if(tr.width&&x+cw>tr.left-8&&y<tr.bottom+8)x=tr.left-cw-10;   // always beside them, so opening the menu never moves the card
   card.style.left=x+'px';card.style.top=y+'px';
@@ -2901,7 +2906,7 @@ var POST=(function(){
 })();
 if(POST)$('grade').style.display='none';
 function frame(now){
-  var rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt);last=now;
+  var rawDt=(now-last)/1000,dt=FROZEN?0:Math.min(0.05,rawDt);last=now;
   for(var si=1;si<SPEED;si++){step(dt);eggTick(dt)}   // test fast-forward: extra whole steps, never a bigger one
   step(dt);eggTick(dt);
   var w=canvas.clientWidth,h=canvas.clientHeight,pr=renderer.getPixelRatio();
@@ -2922,6 +2927,7 @@ function frame(now){
   if(liftBlocked)tiltX=Math.min(0.9,tiltX+dt*1.4);else if(tiltX>0){var tk=tiltX;tiltX=Math.max(0,tk-0.14);liftNeeded(ca,far);tiltX=liftBlocked?tk:Math.max(0,tk-dt*0.35)}
   if(tiltX>0)need=liftNeeded(ca,far);
   lift+=(need-lift)*Math.min(1,(need>lift?4:1.5)*dt);if(reduce)lift=need;
+  var tlow=TMIN+Math.max(0,Math.min(1,(zoomT-1.15)/1.2))*0.45;if(tiltT<tlow)tiltT=tlow;   // the further out, the higher the lowest angle, so a wall never ends up between the camera and the visitor
   tilt+=(tiltT-tilt)*(reduce?1:Math.min(1,10*dt));
   camAt(lift,ca,far,CAMV);camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
   v3.set(st.x,0.1,st.z).project(camera);var offS=v3.y<-0.8||v3.y>0.86||Math.abs(v3.x)>0.9;var lkey=(near?near.id:'')+'|'+zoomT.toFixed(2)+'|'+tiltT.toFixed(2)+'|'+south;if(lkey!==leanKey){leanKey=lkey;leanRec=true}   // the lean is retried only after the place, zoom, tilt or side changes, so it cannot rock back and forth
@@ -2983,7 +2989,7 @@ function statTick(now,raw){if(!statEl){statEl=document.createElement('pre');stat
   stN++;stT+=raw;if(raw>stWorst)stWorst=raw;if(stT<1)return;var r=renderer.info.render,m=renderer.info.memory;
   statEl.textContent=Math.round(stN/stT)+' fps (slowest frame '+Math.round(stWorst*1000)+' ms)\n'+r.calls+' draw calls, '+Math.round(r.triangles/1000)+'k triangles\n'+m.geometries+' geometries, '+m.textures+' textures\nquality step '+ql+', pixel ratio '+renderer.getPixelRatio().toFixed(2)+'\nready after '+(LOADMS?(LOADMS/1000).toFixed(1)+' s':'...');
   window.__town.stats={fps:Math.round(stN/stT),worstMs:Math.round(stWorst*1000),calls:r.calls,triangles:r.triangles,loadMs:LOADMS,ql:ql};stN=0;stT=0;stWorst=0}
-var POSET=null,FREECAM=null;window.__town={eggs:function(){return {benches:bench.all,pel:PELS.s,y:EGGPEL?EGGPEL.position.y:null,beam:BEAM.visible}},scene:scene,dayLight:DAYL,nightLight:NIGHTL,relight:function(){applyNight()},speed:function(k){SPEED=Math.max(1,Math.min(8,Math.round(k)))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
+var POSET=null,FREECAM=null;window.__town={freeze:function(b){FROZEN=!!b},eggs:function(){return {benches:bench.all,pel:PELS.s,y:EGGPEL?EGGPEL.position.y:null,beam:BEAM.visible}},scene:scene,dayLight:DAYL,nightLight:NIGHTL,relight:function(){applyNight()},speed:function(k){SPEED=Math.max(1,Math.min(8,Math.round(k)))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 // The same goes for a returning visitor whose saved spot is at any door.
 places.forEach(function(p){if(Math.hypot(st.x-p.door[0],st.z-p.door[1])<2.2){setView(viewFor(p));camAng=camAngT}});
