@@ -144,13 +144,23 @@ const READY={configured:true,available:true,host:'cloudflare',lookback_days:7,de
 test('Cloudflare deploy data drives the release pipeline, never tied to a commit',()=>{
   const data=liveCase(READY);
   const pipeline=M.deliveryAttentionForData(data);
-  assert.deepStrictEqual([pipeline.kind,pipeline.title,pipeline.cloudflareDeploy],['good','Latest Cloudflare deploy succeeded',true]);
+  // Paige, Dec 9: neutral, never Healthy. Cloudflare lists successful deploys only.
+  assert.deepStrictEqual([pipeline.kind,pipeline.title,pipeline.cloudflareDeploy,pipeline.status],['available','Latest Cloudflare deploy succeeded',true,'Recorded']);
+  assert.match(pipeline.detail,/Cloudflare lists successful deploys only/);
   assert.match(pipeline.detail,/^The latest Cloudflare deploy succeeded Dec \d+, /);
   assert.match(pipeline.detail,/cannot match a Cloudflare deploy to a specific change/);
   assert.doesNotMatch(pipeline.title+pipeline.detail,/not connected|still finishing|Vercel|aaaaaaa/);
   assert.match(M.cloudflareDeployLabel(data),/^Latest Cloudflare deploy succeeded Dec \d+, /);
   const delivery=M.releaseRiskChecklist(data).find(item=>item.label==='Delivery');
-  assert.deepStrictEqual([delivery.kind,delivery.status,delivery.detail],['good','Healthy','Latest Cloudflare deploy succeeded']);
+  assert.deepStrictEqual([delivery.kind,delivery.status,delivery.detail],['available','Recorded','Latest Cloudflare deploy succeeded']);
+  const readiness=M.releaseReadiness(data);
+  assert.deepStrictEqual([readiness.kind,readiness.label],['available','Latest deploy succeeded']);
+  assert.doesNotMatch(readiness.label+readiness.detail,/Delivery is healthy|^Healthy/);
+  assert.match(readiness.detail,/does not call delivery healthy/);
+  // Neutral raises nothing: no attention item, no open item, no consistency issue.
+  assert.ok(!M.productOpenItems(data).length);
+  assert.ok(M.attentionItems(data).every(item=>item.kind==='good'),JSON.stringify(M.attentionItems(data)));
+  assert.ok(!M.healthConsistencyIssues(data).length);
   const check=M.quickProjectCheck(data).checks?.find(item=>item.label==='Production deployment');
   if(check)assert.match(check.value,/^Latest Cloudflare deploy succeeded /);
   // The card label is unchanged: still limited monitoring.
@@ -189,6 +199,9 @@ test('The Releases tab words a Cloudflare project from the model, not the Vercel
   const source=require('fs').readFileSync(require('path').join(__dirname,'..','project-health.js'),'utf8');
   assert.match(source,/\(pipeline\.cloudflareDeploy\|\|pipeline\.deployUnknown\)\?pipeline\.title/);
   assert.match(source,/cloudflareHost\?cloudflareDeployLabel\(data\)/);
+  // No Healthy/Watch/Unknown chip in the pipeline box for a recorded Cloudflare deploy.
+  assert.match(source,/\(pipeline\.cloudflareDeploy\?'':'<span class="delivery-status /);
+  assert.match(source,/status:overviewDelivery\?\.cloudflareDeploy\?overviewDelivery\.status:null/);
 });
 
 (async()=>{

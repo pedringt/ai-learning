@@ -264,7 +264,9 @@
     // (fallback is then "bad", not deployUnknown). The feed has no commit ID, so the text never ties a deploy to a commit.
     if(fallback.deployUnknown){
       const deploy=cloudflareDeploy(data);
-      if(deploy) return {kind:'good',cloudflareDeploy:true,title:'Latest Cloudflare deploy succeeded',detail:'The latest Cloudflare deploy succeeded '+fmtDate(deploy.at)+'. Project Health cannot match a Cloudflare deploy to a specific change on main.'};
+      // Paige, Dec 9: neutral, never "Healthy". Cloudflare lists successful deploys only, so a deploy that failed after
+      // the last success leaves no trace. "available" is the page's neutral kind: it raises no attention item.
+      if(deploy) return {kind:'available',cloudflareDeploy:true,status:'Recorded',title:'Latest Cloudflare deploy succeeded',detail:'The latest Cloudflare deploy succeeded '+fmtDate(deploy.at)+'. Cloudflare lists successful deploys only, so a failed deploy would not show here. Project Health cannot match a Cloudflare deploy to a specific change on main.'};
       if(pendingSet(data).has('Activity')) return {...fallback,title:'Checking Cloudflare deploys\u2026',detail:'Project Health can see the latest change on main and is checking Cloudflare deploys.'};
       if(activity?.configured===false) return {...fallback,title:'Cloudflare deploys not connected',detail:'Project Health can see the latest change on main but is not connected to Cloudflare deploys.'};
       return fallback;
@@ -585,6 +587,8 @@
     if(open.length) return {kind:'warn',label:'Watch',detail:'Delivery is healthy, but a product-quality check or human review is still open.'};
     const unchecked=uncheckedSignals(data);
     if(unchecked.length) return {kind:'unknown',label:'Incomplete',detail:incompleteAttention(unchecked).title+'. Release health cannot be confirmed.'};
+    // Paige, Dec 9: a recorded Cloudflare deploy is not healthy delivery; say what was seen instead.
+    if(deliveryAttentionForData(data).cloudflareDeploy) return {kind:'available',label:'Latest deploy succeeded',detail:'The latest Cloudflare deploy succeeded. Cloudflare lists successful deploys only, so Project Health does not call delivery healthy.'};
     if(deliveryAttentionForData(data).kind==='good'&&!qualityNotMeasured(data)&&unmeasuredQuality(data).length)
       return {kind:'good',label:PARTLY_MEASURED_LABEL,detail:'Delivery is healthy and no quality issue needs attention in what is measured. '+unmeasuredText(unmeasuredQuality(data))};
     if(deliveryAttentionForData(data).kind==='good') return qualityNotMeasured(data)
@@ -765,7 +769,7 @@
       {kind:qualityKind,label:'Product quality',status:qualityKind==='bad'?'Needs attention':qualityKind==='warn'?'Watch':qualityKind==='good'?'Healthy':'Unknown',detail:stale?'The recorded State eval result is stale and should be rerun.':(quality?.title||'Quality evidence is not available yet.')},
       userImpact,
       {kind:gaps.length?'warn':'good',label:'Observability',status:gaps.length?'Watch':'Healthy',detail:gaps.length?gaps.length+' monitoring gap'+(gaps.length===1?' limits':'s limit')+' what Project Health can confirm.':'No known monitoring gap is limiting this health view.'},
-      {kind:delivery?.kind||'unknown',label:'Delivery',status:delivery?.kind==='bad'?'Needs attention':delivery?.kind==='warn'?'Watch':delivery?.kind==='good'?'Healthy':'Unknown',detail:delivery?.title||'Delivery health is unavailable.'},
+      {kind:delivery?.kind||'unknown',label:'Delivery',status:delivery?.cloudflareDeploy?delivery.status:delivery?.kind==='bad'?'Needs attention':delivery?.kind==='warn'?'Watch':delivery?.kind==='good'?'Healthy':'Unknown',detail:delivery?.title||'Delivery health is unavailable.'},
       ...(consistency.length?[{kind:'bad',label:'Dashboard consistency',status:'Needs attention',detail:consistency[0]}]:[])
     ];
   }

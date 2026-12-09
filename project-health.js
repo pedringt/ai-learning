@@ -527,7 +527,7 @@
     const healthRows=[
       {label:p.qualityLabel||'Quality',kind:overviewQuality?.kind||'unknown',detail:overviewQuality?.title||(p.noQualitySource?'Not connected yet':'Quality status unavailable'),tab:'ai-quality',fresh:signalRefreshFailure(data,['Quality'])?{label:retainedNotice(data,['Quality'],{hasData:qualityHas,loadedAt:data.qualityCheckedAt}).text,stale:true,retained:qualityHas}:sectionFreshness(data,['Quality'],qualityTime,{hasData:qualityHas,staleHours:72,noun:'Recorded'})},
       {label:'Production',kind:runtimeStatus.kind,status:runtimeStatus.label,detail:runtimeStatus.detail,tab:'overview',section:'deliveryPanel',fresh:retainedOr(['Production backend','Delivery'],!!(platform||d),freshnessMeta(data.detailCheckedAt||d?.updatedAt||data.checkedAt,data.checkedAt,24),data.deliveryLoadedAt)},
-      {label:'Release pipeline',kind:overviewDelivery?.kind||'unknown',detail:overviewDelivery?.title||'Release status unavailable',tab:'overview',section:'deliveryPanel',fresh:retainedOr(['Delivery'],!!d,freshnessMeta(d?.updatedAt,data.checkedAt,24),data.deliveryLoadedAt)},
+      {label:'Release pipeline',kind:overviewDelivery?.kind||'unknown',status:overviewDelivery?.cloudflareDeploy?overviewDelivery.status:null,detail:overviewDelivery?.title||'Release status unavailable',tab:'overview',section:'deliveryPanel',fresh:retainedOr(['Delivery'],!!d,freshnessMeta(d?.updatedAt,data.checkedAt,24),data.deliveryLoadedAt)},
       ...(overviewInfra&&['bad','warn'].includes(overviewInfra.kind)?[{label:'Infrastructure',kind:overviewInfra.kind,detail:overviewInfra.title,tab:'overview',section:'systemsDetails',fresh:retainedOr(['Neon','AI operations'],!!platform,freshnessMeta(data.detailCheckedAt||data.checkedAt,data.checkedAt,6))}]:[]),
       {label:'Site analytics',kind:pending.has('Analytics')?'unknown':aSummary?.available?'available':'unknown',status:aSummary?.available?'Data available':null,detail:pending.has('Analytics')?'Checking site analytics…':aSummary?.available?(analyticsSignal(aSummary).status+'. '+analyticsSignal(aSummary).detail):(aSummary?.configured?'Connected, but comparison data is not available yet':'Site analytics are not connected'),tab:'overview',section:aSummary?.available?'analyticsPanel':'systemsDetails',fresh:retainedOr(['Analytics'],!!aSummary,freshnessMeta(data.detailCheckedAt||data.checkedAt,data.checkedAt,24),data.analyticsLoadedAt)}
     ];
@@ -677,7 +677,7 @@
       const latestRelease=d?.message?commitTitle(d.message):releaseNotice?'Release data unavailable':'No recent release data';
       // Nov 15: this label reads delivery signals only (deploy status, failed checks, deploy failures), so it names a
       // successful deployment rather than claiming product stability.
-      const currentReleaseStatus=dKind==='good'&&p.host==='cloudflare'?'Latest Cloudflare deploy succeeded':dKind==='good'?'Deployment succeeded':dKind==='bad'?'Needs attention':dKind==='warn'?'Watch':'Unknown';
+      const currentReleaseStatus=deliveryAttentionForData(data).cloudflareDeploy?'Latest Cloudflare deploy succeeded':dKind==='good'?'Deployment succeeded':dKind==='bad'?'Needs attention':dKind==='warn'?'Watch':'Unknown';
       const releaseStatus=releaseNotice?.retained?'Previous assessment: '+currentReleaseStatus:releaseNotice?'Unknown':currentReleaseStatus;
       const releaseClass=dKind==='good'?'mock-release-stable':'mock-release-stable';
 
@@ -990,7 +990,7 @@
     const deliveryDetails=
       '<div class="delivery-split" style="margin-top:12px">'+
         '<div class="delivery-concept"><span class="activity-type">Runtime</span><strong>Current production</strong><span class="delivery-status '+esc(runtime.kind)+'">'+esc(runtime.label)+'</span><p>'+esc(runtime.detail)+'</p></div>'+
-        '<div class="delivery-concept '+deliveryClass+'"><span class="activity-type">Release pipeline</span><strong>'+esc(pipelineText)+'</strong><span class="delivery-status '+esc(deliveryKind)+'">'+esc(deliveryKind==='good'?'Healthy':deliveryKind==='bad'?'Needs attention':deliveryKind==='warn'?'Watch':'Unknown')+'</span><p>'+esc(pipeline.detail)+'</p></div>'+
+        '<div class="delivery-concept '+deliveryClass+'"><span class="activity-type">Release pipeline</span><strong>'+esc(pipelineText)+'</strong>'+(pipeline.cloudflareDeploy?'':'<span class="delivery-status '+esc(deliveryKind)+'">'+esc(deliveryKind==='good'?'Healthy':deliveryKind==='bad'?'Needs attention':deliveryKind==='warn'?'Watch':'Unknown')+'</span>')+'<p>'+esc(pipeline.detail)+'</p></div>'+
       '</div>'+
       '<div class="delivery-environments">'+(rawPreviewFailure?'<div class="delivery-environment"><div class="delivery-environment-head"><div><strong>Production release</strong></div><span class="delivery-status good">Healthy</span></div><div class="delivery-meta"><span>The failed Vercel status on the referenced commit was a preview or superseded attempt, not an active production release failure.</span>'+(p.links?.vercel?'<span>'+githubLink('Open in Vercel ↗',p.links.vercel)+'</span>':'')+'</div></div>':environmentBlock('Latest production release attempt',d))+(s?environmentBlock('Staging release',s):'')+'</div>'+
       '<div class="quality-actions">'+prodInvestigate+checkInvestigate+'</div>';
