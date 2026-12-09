@@ -570,7 +570,7 @@ var SKY=dark?0x1b2733:0xf4a48e,SKYTOP=dark?0x0e1622:0x3f8f9c;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5)); // 1.5 is close to 2 by eye and nearly halves the pixels to shade
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
 
-var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);
+var scene=new THREE.Scene();scene.fog=new THREE.Fog(SKY,38,160);var HAZE=[];   // far hills and mountains: unlit, tinted for night in applyNight
 // The sky is a vertical gradient drawn on a small canvas; night mode redraws it.
 var skyC=document.createElement('canvas');skyC.width=2;skyC.height=128;var skyG=skyC.getContext('2d'),skyT=new THREE.CanvasTexture(skyC);scene.background=skyT;
 function drawSky(top,hor){var g=skyG.createLinearGradient(0,0,0,128);g.addColorStop(0,'#'+top.getHexString());g.addColorStop(0.62,'#'+top.clone().lerp(hor,0.6).getHexString());g.addColorStop(1,'#'+hor.getHexString());
@@ -1646,8 +1646,22 @@ var POLES=[],WIRES=[];
   g.fillStyle='#fff';g.font='700 26px system-ui,sans-serif';g.textAlign='center';g.fillText('BUS',32,42);
   var sm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});box(0.14,0.6,0.6,sm,x+2.2,2.58,z+0.4)})();
 parkedCar(-37,3.2,0xb8261c,'muscle');parkedCar(24,3.2,0x4f7cac);parkedCar(-8,3.2,0x3f9a8f,'hatch');parkedCar(40,3.2,0xf2efe6,'pickup');parkedCar(-52,3.2,0xe86a5c,'convert');var DRVS=[parkedCar(70,-2.6,0xe0b84a,'sedan',1),parkedCar(-50,-2.6,0xf2efe6,'hatch',1),parkedCar(150,-2.6,0x4f9fb0,'pickup',1)];
-[[-70,-62,26],[-30,-70,34],[20,-66,28],[62,-60,30],[95,-40,24],[-100,-36,26],[-60,66,28],[10,72,32],[70,64,26],[105,30,24],[-105,34,26]].forEach(function(hl){if(hl[1]<0)return; // open sea to the north; low rises elsewhere, this coast is flat
-  var m=M(new THREE.ConeGeometry(hl[2]*1.3,hl[2]*0.2,12),smat(dark?0x29412f:0x6fb262),hl[0],hl[2]*0.1-0.5,hl[1],null,true);m.rotation.y=hl[0]});
+// Inland: rolling hills close behind the town, a paler ridge behind those, and a hazy mountain range on the horizon.
+// Each is one curved band wrapped round the landward side; the sea side (north) stays open. No random numbers are drawn here.
+(function(){function wave(a,f){var h=0,w=0;f.forEach(function(q){h+=q[1]*(0.5+0.5*Math.sin(a*q[0]+q[2]));w+=q[1]});return h/w}
+  function smooth(e0,e1,x){var t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t)}
+  function band(o){var N=o.n,R=5,pos=[],col=[],idx=[],lo=new THREE.Color(o.lo),hi=new THREE.Color(o.hi),c=new THREE.Color();
+    for(var i=0;i<=N;i++){var a=-0.12*Math.PI+1.24*Math.PI*i/N,cx=Math.cos(a),sz=Math.sin(a),h=(o.h0+(o.h1-o.h0)*Math.pow(wave(a,o.f),o.pw||1))*smooth(o.z0,o.z1,o.rz*sz);
+      for(var r=0;r<=R;r++){var t=r/R,k=1+o.depth*t;pos.push(o.rx*cx*k,h*smooth(0,1,t)-0.6,o.rz*sz*k);c.copy(lo).lerp(hi,t*(0.55+0.45*wave(a*3.1,o.f)));col.push(c.r,c.g,c.b);
+        if(i<N&&r<R){var q=i*(R+1)+r;idx.push(q,q+1,q+R+1,q+1,q+R+2,q+R+1)}}}
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+    var m=o.lit?new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}):new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false});
+    if(!o.lit)HAZE.push({m:m,n:new THREE.Color(o.night)});var mesh=new THREE.Mesh(g,m);mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;scene.add(mesh)}
+  var F1=[[5,1,0.4],[11,0.6,1.9],[23,0.3,4.1]],F2=[[4,1,2.2],[9,0.7,0.3],[19,0.35,5.0]],F3=[[7,1,1.1],[15,0.8,3.3],[31,0.5,0.7],[61,0.25,2.4]];
+  band({n:96,rx:128,rz:76,depth:0.34,h0:3,h1:15,f:F1,z0:26,z1:52,lo:dark?0x29412f:0x5fa055,hi:dark?0x35543a:0x86bd6c,lit:1});      // near hills, lit and fogged like the town
+  band({n:96,rx:185,rz:128,depth:0.3,h0:12,h1:34,f:F2,z0:20,z1:60,lo:0x8fae8c,hi:0xa9bf9c,night:0x3a3358});                          // a paler ridge behind
+  band({n:160,rx:262,rz:232,depth:0.16,h0:28,h1:92,f:F3,pw:1.6,z0:-10,z1:70,lo:0xb89ac4,hi:0x8f86c2,night:0x2c2748});                // far mountains in haze
+})();
 
 // ---------- nature: woods, gardens, a pond, and wildlife ----------
 var critters=[],SPOTS=[],TUFTS=[];
@@ -2562,7 +2576,7 @@ var WETS=[];
   places.forEach(function(p){if(!p.h)return;streak(p.x,p.w*0.9,0xffc98a,0.2);var d=DECO[p.id];if(d&&d.neonA){streak(p.x-p.w*0.2,p.w*0.5,d.neonA,0.42);if(d.neonB)streak(p.x+p.w*0.22,p.w*0.4,d.neonB,0.34)}});
   [-50,-34,-11,2,22,33,50].forEach(function(x){streak(x,2.6,0xffe2a0,0.5)});
   places.forEach(function(p){if(!p.model)return;var q=new THREE.Mesh(new THREE.PlaneGeometry(p.w/0.72,p.d/0.72),CONTACT);q.rotation.x=-Math.PI/2;q.position.set(p.x,0.082,p.z);q.renderOrder=1;scene.add(q)})})();
-function applyNight(){var k=nightK;hemi.intensity=DAYL.hi+(NIGHTL.hi-DAYL.hi)*k;sun.intensity=DAYL.si+(NIGHTL.si-DAYL.si)*k;
+function applyNight(){var k=nightK;HAZE.forEach(function(h){h.m.color.setRGB(1,1,1).lerp(h.n,k*0.82)});hemi.intensity=DAYL.hi+(NIGHTL.hi-DAYL.hi)*k;sun.intensity=DAYL.si+(NIGHTL.si-DAYL.si)*k;
   hemi.color.copy(DAYL.hc).lerp(NIGHTL.hc,k);hemi.groundColor.copy(DAYL.hg).lerp(NIGHTL.hg,k);sun.color.copy(DAYL.sc).lerp(NIGHTL.sc,k);
   scene.fog.color.copy(DAYL.sky).lerp(NIGHTL.sky,k);SKYU.night.value=k;SKYU.top.value.copy(NIGHTL.top);SKYU.fogC.value.copy(scene.fog.color);drawSky(DAYL.top.clone().lerp(NIGHTL.top,k),scene.fog.color);
   GLASSM.emissive.copy(DAYL.ge).lerp(NIGHTL.ge,k);GLASSM.color.copy(DAYL.gc).lerp(NIGHTL.gc,k);
