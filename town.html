@@ -1404,7 +1404,8 @@ new THREE.TextureLoader().load('/assets/sky/sunset.jpg',function(t){
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform sampler2D map;uniform float night,sunAz;uniform vec3 top,hor,fogC;varying vec3 vD;void main(){vec3 d=normalize(vD);float az=atan(d.z,d.x);'+
       'float el=max(asin(clamp(d.y,-1.,1.))/1.5708,0.);vec2 uv=vec2(fract(0.5+(az-sunAz)/6.28318),0.503+0.497*pow(el,0.55));vec3 day=texture2D(map,uv).rgb;'+
-      'day=mix(fogC,day*0.78,smoothstep(-0.02,0.07,d.y));vec3 nt=mix(fogC,top,smoothstep(0.,0.6,d.y));gl_FragColor=vec4(mix(day,nt,night),1.);}'});
+      'day=clamp((day-0.42)*1.25+0.42,0.,1.);float lum=dot(day,vec3(0.3,0.59,0.11));day=mix(vec3(lum),day,1.18);'+   // more contrast and colour in the photographed sky, and brighter than before (was a flat 0.78)
+      'day=mix(fogC,day*0.96,smoothstep(-0.02,0.07,d.y));vec3 nt=mix(fogC,top,smoothstep(0.,0.6,d.y));gl_FragColor=vec4(mix(day,nt,night),1.);}'});
   SKYU.map.value=t;SKYDOME=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),m);SKYDOME.renderOrder=-1;SKYDOME.frustumCulled=false;scene.add(SKYDOME);
   function envFrom(img,tone,photo){var W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d'),sh=Math.round(SKYU.sunAz.value/6.28318*W);
     g.drawImage(img,sh,0,W,H);g.drawImage(img,sh-W,0,W,H);
