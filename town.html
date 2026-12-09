@@ -499,7 +499,8 @@ var ACH=[
  {id:'case',name:'Case file',desc:'Read a case study.',done:function(){return Object.keys(prog.urls).some(function(u){return (URLMAP[u]||[]).some(function(h){return /case study/i.test(h.label)||h.id==='cases'})})}},
  {id:'books',name:'Bookworm',desc:'Open three books in the Library.',done:function(){return booksRead()>=3},count:function(){return Math.min(3,booksRead())+'/3'}},
  {id:'hello',name:'Say hello',desc:'Open a link at the Post Office.',done:function(){return !!prog.stops.post}},
- {id:'tour',name:'Full tour',desc:'Complete every stop’s mission.',done:function(){return stopsDone()===MSTOPS.length}}];
+ {id:'tour',name:'Full tour',desc:'Complete every stop’s mission.',done:function(){return stopsDone()===MSTOPS.length}},
+ {id:'castle',name:'Beachcomber',desc:'Found the sandcastle on the beach.',hidden:true,done:function(){return !!prog.egg}}];   // hidden until found (draft wording for Paige)
 // Missions cover the stops that have links (Fountain Park is just for fun, so it has none).
 var MSTOPS=places.filter(function(p){return (p.actions&&p.actions.length)||(p.items&&p.items.length)});
 function booksRead(){return Object.keys(prog.urls).filter(function(u){return (URLMAP[u]||[]).some(function(h){return h.id==='library'})}).length}
@@ -544,7 +545,7 @@ function openMissions(){
   sheetBody.appendChild(ul);
   sheetBody.appendChild(el('h3','Achievements'));
   var ua=el('ul',null,'mis');
-  ACH.forEach(function(a){var d=a.done(),li=el('li',null,d?'done':'');li.appendChild(el('span',d?'✓':'','tick'));
+  ACH.forEach(function(a){var d=a.done();if(a.hidden&&!d)return;var li=el('li',null,d?'done':'');li.appendChild(el('span',d?'✓':'','tick'));
     var t=el('div',null,'mt');t.appendChild(el('strong',a.name+(a.count&&!d?' ('+a.count()+')':'')));t.appendChild(el('span',a.desc));li.appendChild(t);ua.appendChild(li)});
   sheetBody.appendChild(ua);
   var rb=el('button','Reset progress','mreset');rb.type='button';rb.addEventListener('click',function(){if(!confirm('Clear your missions and achievements in this browser?'))return;prog={stops:{},urls:{}};saveProg();updateHud();openMissions()});
@@ -841,7 +842,7 @@ function bush(x,z,k,fl){k*=0.8;var c=leaf();blob(0.85*k,c,x,0.55*k,z,null,0.75);
 function bed(x,z,w,fl){solid(x,z,w,0.8);box(w,0.16,0.9,0x4a3526,x,0.08,z);var n=Math.round(w/0.26);
   for(var i=0;i<n;i++){var t=(i+fl)%3;flower(x-w/2+0.15+i*0.26,z+[-0.26,0.05,0.28,-0.1][i%4],t,t===0?0xffffff:FLOWERS[(fl+i)%5],0.3+(i%3)*0.08)}}
 function pot(x,z,fl){solid(x,z,0.7,0.7);cyl(0.42,0.32,0.7,10,0xb5562f,x,0.35,z);blob(0.52,0x5b8c42,x,1,z,null,0.9);if(fl!=null)for(var i=0;i<5;i++)bloom((fl+i)%5,x-0.36+i*0.18,1.5+(i%2)*0.12,z+0.3+(i%3)*0.05,1.5,0.7,i,(i-2)*-0.18)}
-function bench(x,z,rot){var bs=Math.abs(Math.sin(rot||0))>0.7;solid(x,z,bs?0.55:1.7,bs?1.7:0.55);var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot||0;g.scale.setScalar(0.72);scene.add(g);
+function bench(x,z,rot){(bench.all=bench.all||[]).push([x,z]);var bs=Math.abs(Math.sin(rot||0))>0.7;solid(x,z,bs?0.55:1.7,bs?1.7:0.55);var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot||0;g.scale.setScalar(0.72);scene.add(g);
   box(2.4,0.14,0.7,WOOD,0,0.62,0,g);box(2.4,0.7,0.12,WOOD,0,1.05,-0.32,g);box(0.14,0.62,0.6,0x3a4048,-1,0.31,0,g);box(0.14,0.62,0.6,0x3a4048,1,0.31,0,g)}
 function patio(x,z,umb){M(new THREE.BoxGeometry(5.4,0.1,3.4),tmat('pavers',WALK,3,2),x,0.06,z,null,true);
   cyl(0.75,0.75,0.1,12,WHITE,x,1,z);cyl(0.08,0.08,1,6,0x555555,x,0.5,z);
@@ -1794,7 +1795,7 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-47,23,1.05,'po
     var Dk=0x5f574c;bodyTube([[0.2,-0.44,0.003,0.003,Dk],[0.2,-0.36,0.07,0.03,Dk],[0.2,-0.16,0.155,0.13,B],[0.21,0.03,0.17,0.16,B],[0.27,0.12,0.11,0.11,B],[0.38,0.14,0.058,0.058,Wt],[0.5,0.11,0.048,0.05,Wt],[0.59,0.14,0.062,0.062,0xf2e4a8],[0.6,0.21,0.045,0.04,Wt],[0.59,0.25,0.003,0.003,Wt]],B,null,g2,10);
     [-1,1].forEach(function(q){var w=ell(0.03,0.1,0.24,Dk,q*0.15,0.23,-0.06,g2);w.rotation.x=-0.12;ell(0.008,0.008,0.008,0x15181b,q*0.05,0.615,0.19,g2)});
     var bl=box(0.045,0.04,0.36,0xd9b25a,0,0.5,0.33,g2);bl.rotation.x=0.6;var po=ell(0.035,0.07,0.15,0xc98f4a,0,0.45,0.3,g2);po.rotation.x=0.6;
-    [-0.06,0.06].forEach(function(q){cyl(0.015,0.015,0.1,4,0x4a4a48,q,0.03,0,g2)})}
+    [-0.06,0.06].forEach(function(q){cyl(0.015,0.015,0.1,4,0x4a4a48,q,0.03,0,g2)});return g2}
   [[27,-47.5,1.5],[29.4,-49.2,1.2],[31.2,-51.4,1.6],[26.2,-51,0.9],[32.8,-54,1.3],[28.6,-55,1],[-38,-48,1.3],[-36.4,-50.4,1.1]].forEach(function(q,k){
     cyl(0.14,0.16,q[2]+1.6,8,0x6b5a48,q[0],(q[2]-1.6)/2,q[1]);if(k%3===0)pelican(q[0],q[2],q[1],k*1.3+0.6)});
   // ---- seaside touches (Dec 8). Nothing here draws from the seeded random sequence. ----
@@ -1807,6 +1808,8 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-47,23,1.05,'po
     pelican(x-2.2,2.3,z1-2.2,2.2);pelican(x+2.2,2.3,z1+2.2,-0.6);
     [[-1,z0-9],[1,z0-21]].forEach(function(q){cyl(0.04,0.04,2.2,5,0x3a4048,x+q[0]*1.36,3.2,q[1]);ball(0.14,glow(0xffe2a0),x+q[0]*1.36,4.35,q[1])});
     colliders.push({x:x,z:(z0-9.5),w:3,d:19})})(-22);
+  (function(x,z){var b=cyl(0.09,0.09,0.3,10,0x4f9a7a,x,0.1,z);b.rotation.z=1.25;var n=cyl(0.035,0.06,0.14,8,0x4f9a7a,x-0.2,0.17,z);n.rotation.z=1.25;cyl(0.04,0.04,0.05,8,0xb08a5a,x-0.28,0.2,z).rotation.z=1.25;box(0.16,0.012,0.1,0xf3ead6,x+0.02,0.1,z+0.04)})(38,-39.3);   // a bottle with a note in it (see eggTick)
+  EGGPEL=pelican(0,-40,0,0);(MOVERS=MOVERS||[]).push(EGGPEL);   // the pelican that lands by a bench (see eggTick)
   // a marker buoy, and a lighthouse on the point far down the coast
   cyl(0.45,0.6,0.5,10,0xd23c2f,6,-0.05,-63);cyl(0.1,0.3,1.3,8,0xd23c2f,6,0.8,-63);ball(0.12,glow(0xffe08a),6,1.55,-63);
   (function(x,z){ell(9,2.2,7,0x7d7a74,x,-0.6,z);ell(5,1.6,4,0x8a877f,x+5,-0.5,z+3);cyl(1.25,1.9,11,16,0xf3efe6,x,6.6,z);cyl(1.62,1.72,2.2,16,0xd23c2f,x,5.2,z);
@@ -1995,7 +1998,7 @@ for(var gi=0;gi<420;gi++){var gx=-60+rnd()*120,gz=(rnd()>0.5?1:-1)*(22+rnd()*20)
 })();
 
 // ---------- street and seaside touches (Dec 8): crossing signals, street name signs, pay stations, newspaper boxes, a bus ----------
-var MOVERS=[],SIG=[];
+var MOVERS=MOVERS||[],SIG=[];
 (function(){
   function label(text,w,h,bg,fg,font){var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+2);var t=new THREE.CanvasTexture(c);t.anisotropy=8;return new THREE.MeshLambertMaterial({map:t})}
   function blade(text,x,y,z,rot){var gm=new THREE.MeshLambertMaterial({color:0x1f6b45}),tm=label(text,320,64,'#1f6b45','#ffffff','700 40px '+SANS);
@@ -2670,6 +2673,7 @@ canvas.addEventListener('pointerup',function(e){
   downAt=null;
   if(sheetOpen){closeSheet();return}   // a click on the town with a panel open only closes the panel
   hideItem();aim(e);var o=pick();
+  if(o&&o.userData.place&&o.userData.place.id==='hall'){var hp=ray.intersectObject(o,false)[0];if(hp&&hp.point.y>9.6){chime();return}}   // the clock tower: it strikes the hour
   if(live(o)){showItem(o.userData.item,e.clientX,e.clientY);return}
   var ch=carPick();if(ch){var ho=o?ray.intersectObject(o,false)[0]:null;if(!ho||ch.distance<ho.distance){takeCar(ch.object.userData.car);return}}
   if(o){walkToPlace(o.userData.place);return}
@@ -2755,7 +2759,8 @@ function step(dt){
   if(!sheetOpen){
     if(path.length){
       var t=path[0],dx=t.x-st.x,dz=t.z-st.z,dist=Math.sqrt(dx*dx+dz*dz);
-      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);if(!arriving.cut)setView(viewFor(arriving));tiltT=TILT0;zoomT=1;leaned=false;arriving=null   // Paige, Dec 8: the camera keeps the side you were on. It turns only at places with no open room to look into (Town Hall, Career Path, the park), where the far side would hide you or the place}}}
+      // Paige, Dec 8: the camera keeps the side you were on. It turns only at places with no open room to look into (Town Hall, Career Path, the park), where the far side would hide you or the place
+      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);if(!arriving.cut)setView(viewFor(arriving));tiltT=TILT0;zoomT=1;leaned=false;arriving=null}}}
       else{mvx=dx/dist;mvz=dz/dist}
     }else{
       var kf=(keys.f?1:0)-(keys.b?1:0),kr=(keys.r?1:0)-(keys.l?1:0);if(!kf&&!kr)keyAng=null;else if(keyAng===null)keyAng=camAngT;   // the heading is fixed when the key goes down: the camera's lean must not bend the walk
@@ -2880,8 +2885,8 @@ var POST=(function(){
 if(POST)$('grade').style.display='none';
 function frame(now){
   var rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt);last=now;
-  for(var si=1;si<SPEED;si++)step(dt);   // test fast-forward: extra whole steps, never a bigger one
-  step(dt);
+  for(var si=1;si<SPEED;si++){step(dt);eggTick(dt)}   // test fast-forward: extra whole steps, never a bigger one
+  step(dt);eggTick(dt);
   var w=canvas.clientWidth,h=canvas.clientHeight,pr=renderer.getPixelRatio();
   if(canvas.width!==Math.floor(w*pr)||canvas.height!==Math.floor(h*pr)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camSnap=true}
   var kk=1-Math.exp(-5*dt);zoom+=(zoomT-zoom)*(reduce?1:kk);
@@ -2929,6 +2934,28 @@ function frame(now){
   placeCard();drawMini();if(STATS)statTick(now,rawDt);
   requestAnimationFrame(frame);
 }
+// ---------- small surprises: the clock strikes the hour, a pelican joins you at a bench, the sandcastle, the lighthouse beam ----------
+var EGGPEL=EGGPEL||null,PELS={s:0,t:0,k:0,b:null},BEAM=null;
+function chime(){var h=new Date().getHours()%12||12;toast('Town Hall clock',h+" o'clock");
+  if(soundOn&&AC)for(var i=0;i<h;i++)setTimeout(function(){if(soundOn&&AC){tone(523,520,1.3,0.07,'sine');tone(1046,1040,0.9,0.025,'sine')}},i*950)}
+(function(){var m=new THREE.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:0.12,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+  BEAM=new THREE.Group();BEAM.position.set(104,13.05,-63);[1,-1].forEach(function(q){var c=new THREE.Mesh(new THREE.CylinderGeometry(0.5,9,150,14,1,true),m);c.rotation.z=q*Math.PI/2;c.position.x=q*75;BEAM.add(c)});BEAM.visible=false;scene.add(BEAM)})();
+function eggTick(dt){
+  // the sandcastle: a hidden mission
+  if(!prog.egg&&Math.hypot(st.x+6.4,st.z+38)<1.9){prog.egg=1;saveProg();toast('Secret mission','Beachcomber')}
+  // the bottle on the beach (Paige's words)
+  var bd=Math.hypot(st.x-38,st.z+39.3);if(bd<1.6&&!PELS.note){PELS.note=1;say('Note in a bottle','You found a note in a bottle. Way to go!')}else if(bd>6)PELS.note=0;
+  // every place visited after dark lights the lighthouse beam
+  if(night&&near&&!prog.beam){prog.nv=prog.nv||{};if(!prog.nv[near.id]){prog.nv[near.id]=1;if(places.every(function(p){return prog.nv[p.id]})){prog.beam=1;toast('','The lighthouse is lit.')}saveProg()}}
+  BEAM.visible=!!prog.beam&&nightK>0.5;if(BEAM.visible&&!reduce)BEAM.rotation.y+=dt*0.4;
+  // stand still by a bench for a few seconds and a pelican comes to sit with you; it leaves when you do
+  var P=PELS,g=EGGPEL;if(!g||reduce)return;
+  if(P.s===0){var nb=null;(bench.all||[]).forEach(function(b){if(Math.hypot(st.x-b[0],st.z-b[1])<1.9)nb=b});P.t=nb&&st.v<0.2&&!GAG?P.t+dt:0;if(P.t>4){P.s=1;P.k=0;P.b=nb;P.to=[nb[0]+(st.x>nb[0]?-0.55:0.55),0.47,nb[1]];P.from=[P.to[0]+10,9,P.to[2]-8]}return}
+  var a=P.s===3?P.to:P.from,b=P.s===3?[P.to[0]-12,11,P.to[2]-9]:P.to;
+  if(P.s===2){g.rotation.y=Math.atan2(st.x-P.to[0],st.z-P.to[2]);if(Math.hypot(st.x-P.b[0],st.z-P.b[1])>4.5){P.s=3;P.k=0}return}
+  P.k=Math.min(1,P.k+dt/2.4);var e=ease(P.k);g.position.set(a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e+Math.sin(P.k*Math.PI)*(P.s===1?1.2:0.6),a[2]+(b[2]-a[2])*e);g.rotation.y=Math.atan2(b[0]-a[0],b[2]-a[2]);
+  if(P.k>=1){if(P.s===1)P.s=2;else{P.s=0;P.t=0;g.position.set(0,-40,0)}}}
+
 // ---------- test hooks and the ?stats readout ----------
 // Tests drive the town through window.__town (below). speed(k) runs the town's clock k times faster (headless browsers render slowly);
 // car(i,x) and bus(x) place a moving vehicle; view(name) puts the camera at a fixed, named spot so pictures can be compared between builds.
@@ -2939,7 +2966,7 @@ function statTick(now,raw){if(!statEl){statEl=document.createElement('pre');stat
   stN++;stT+=raw;if(raw>stWorst)stWorst=raw;if(stT<1)return;var r=renderer.info.render,m=renderer.info.memory;
   statEl.textContent=Math.round(stN/stT)+' fps (slowest frame '+Math.round(stWorst*1000)+' ms)\n'+r.calls+' draw calls, '+Math.round(r.triangles/1000)+'k triangles\n'+m.geometries+' geometries, '+m.textures+' textures\nquality step '+ql+', pixel ratio '+renderer.getPixelRatio().toFixed(2)+'\nready after '+(LOADMS?(LOADMS/1000).toFixed(1)+' s':'...');
   window.__town.stats={fps:Math.round(stN/stT),worstMs:Math.round(stWorst*1000),calls:r.calls,triangles:r.triangles,loadMs:LOADMS,ql:ql};stN=0;stT=0;stWorst=0}
-var POSET=null,FREECAM=null;window.__town={scene:scene,dayLight:DAYL,nightLight:NIGHTL,relight:function(){applyNight()},speed:function(k){SPEED=Math.max(1,Math.min(8,Math.round(k)))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
+var POSET=null,FREECAM=null;window.__town={eggs:function(){return {benches:bench.all,pel:PELS.s,y:EGGPEL?EGGPEL.position.y:null,beam:BEAM.visible}},scene:scene,dayLight:DAYL,nightLight:NIGHTL,relight:function(){applyNight()},speed:function(k){SPEED=Math.max(1,Math.min(8,Math.round(k)))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 // The same goes for a returning visitor whose saved spot is at any door.
 places.forEach(function(p){if(Math.hypot(st.x-p.door[0],st.z-p.door[1])<2.2){setView(viewFor(p));camAng=camAngT}});
