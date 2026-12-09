@@ -451,4 +451,9 @@ html body .portfolio-contact > * { white-space:nowrap; }
   html body #ai-cs-mock .page-closing { flex-direction:column; align-items:stretch; }
   html body #ai-cs-mock .page-closing .portfolio-contact { align-self:flex-end; }
 }
-@media(max-width:560px) { html body .portfolio-contact { gap:6px 18px; } }
+/* Phones: the row does not fit, and a right-aligned wrap left the last link alone on its own line. Left-aligned in three tidy lines: name, email, then LinkedIn and resume. */
+@media(max-width:560px) {
+  html body .portfolio-contact { gap:4px 20px; justify-content:flex-start; text-align:left; }
+  html body #ai-cs-mock .page-closing .portfolio-contact { align-self:stretch; }
+  html body .portfolio-contact .portfolio-contact-name, html body .portfolio-contact a[href^="mailto:"] { flex:0 0 100%; }
+}
