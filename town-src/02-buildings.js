@@ -255,18 +255,30 @@ function palmGeo(kind,vi){var P=[],N=[],U=[],C=[],S=[],r=(vi+1)*7919+(kind==='co
       for(j=0;j<sp.count;j++)v([ox+sp.getX(j),oy+sp.getY(j),oz+sp.getZ(j),sn.getX(j),sn.getY(j),sn.getZ(j),0.5,0.49,cc,0.25])}}
   var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.setAttribute('sway',new THREE.Float32BufferAttribute(S,1));return geo}
+// A palm between the camera and the visitor is hidden whole, the way games do it (Paige, Dec 9: the grainy fade looked wrong).
+// It comes back once it is clear of the line of sight; the two distances differ so it does not flicker at the edge.
+var PALMI=[],PALM0=new THREE.Matrix4().makeScale(0,0,0);
+function palmHide(cx,cy,cz,vx,vz,off){
+  var sx=vx-cx,sz=vz-cz,L2=sx*sx+sz*sz||1;
+  for(var g=0;g<PALMI.length;g++){var G=PALMI[g],ch=false;
+    for(var i=0;i<G.list.length;i++){var p=G.list[i],t=((p[0]-cx)*sx+(p[1]-cz)*sz)/L2,want=false;
+      if(!off&&t>0.04&&t<0.96){var dx=cx+sx*t-p[0],dz=cz+sz*t-p[1],d=Math.sqrt(dx*dx+dz*dz),h=cy*(1-t)+1.2*t,top=9.5*(0.78+0.24*p[2]);
+        // low on the trunk only the trunk is in the way; near the top the whole crown is
+        if(h<top+1){var r=(h>top-3.5?3.4:1.1)+(G.hid[i]?0.6:0);want=d<r}}
+      if(want!==!!G.hid[i]){G.hid[i]=want;G.im.setMatrixAt(i,want?PALM0:G.M[i]);ch=true}}
+    if(ch){G.im.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true}}}
 function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE.MeshLambertMaterial({map:tex,alphaTest:0.4,side:THREE.DoubleSide,vertexColors:true});
   function sway(sh){sh.uniforms.uT=PALMU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float sway;uniform float uT;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.21;\n#else\nfloat ph=0.0;\n#endif\ntransformed.x+=sin(uT*1.1+ph+position.y*0.25)*0.14*sway;transformed.z+=cos(uT*0.85+ph*1.3)*0.1*sway;transformed.y+=sin(uT*1.6+ph+position.x*0.8)*0.07*sway*sway;')}
   // palms standing between the camera and the visitor thin out to a see-through screen, so a crown never fills the view
-  mt.onBeforeCompile=function(sh){sway(sh);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vClip;').replace('#include <fog_vertex>','#include <fog_vertex>\nvClip=gl_Position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vClip;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.84,uCut,cd);k=max(k,smoothstep(0.1,0.24,abs((vClip.x/vClip.w-uPl.x)*uPl.z)));k*=smoothstep(uCut*0.5,uCut*0.8,cd);vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
+  mt.onBeforeCompile=function(sh){sway(sh);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vClip;').replace('#include <fog_vertex>','#include <fog_vertex>\nvClip=gl_Position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vClip;')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
   var d=new THREE.Object3D();[['coco',0],['coco',1],['coco',2],['royal',0],['royal',1]].forEach(function(q){
     var geo=palmGeo(q[0],q[1]);[true,false].forEach(function(nearTown){ // only palms in and around town cast shadows
       var list=PALMS.filter(function(p){return p[3]===q[0]&&p[5]===q[1]&&(Math.abs(p[0])<62&&p[1]>-40&&p[1]<42)===nearTown});if(!list.length)return;
       var im=new THREE.InstancedMesh(geo,mt,list.length);
       list.forEach(function(p,i){var sc=0.78+0.24*p[2];d.position.set(p[0],0,p[1]);d.rotation.set(0,p[4],0);d.scale.set(sc,sc*(0.94+(i%5)*0.03),sc);d.updateMatrix();im.setMatrixAt(i,d.matrix)});
-      im.castShadow=nearTown;im.customDepthMaterial=dm;im.frustumCulled=false;scene.add(im)})});
+      im.castShadow=nearTown;im.customDepthMaterial=dm;im.frustumCulled=false;scene.add(im);
+      if(nearTown){var Ms=[];list.forEach(function(p,i){var m4=new THREE.Matrix4();im.getMatrixAt(i,m4);Ms.push(m4)});PALMI.push({im:im,list:list,M:Ms,hid:[]})}})});
   critters.push(function(t){PALMU.uT.value=reduce?0:t})}
 function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
   if(sp===0||sp==='pine'||sp==='spruce'||sp==='poplar')sp='royal';

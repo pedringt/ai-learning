@@ -116,7 +116,7 @@ window.addEventListener('keydown',function(e){
 window.addEventListener('keyup',function(e){var k=MAP[e.key];if(k)keys[k]=false});
 window.addEventListener('blur',function(){keys={}});
 
-var ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hov=null,downAt=null;
+var ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),PIERPLANE=new THREE.Plane(new THREE.Vector3(0,1,0),-PIER.top),hov=null,downAt=null;
 function aim(e){var r=canvas.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
 function pick(){var hs=ray.intersectObjects(clickable,false);
   for(var i=0;i<hs.length;i++){var o=hs[i].object,hidden=false;for(var a=o;a;a=a.parent)if(!a.visible)hidden=true;if(!hidden)return o}return null}
@@ -159,7 +159,10 @@ canvas.addEventListener('pointerup',function(e){
   if(live(o)){showItem(o.userData.item,e.clientX,e.clientY);return}
   var ch=carPick();if(ch){var ho=o?ray.intersectObject(o,false)[0]:null;if(!ho||ch.distance<ho.distance){takeCar(ch.object.userData.car);return}}
   if(o){walkToPlace(o.userData.place);return}
-  var pt=new THREE.Vector3();if(ray.ray.intersectPlane(groundPlane,pt)&&Math.hypot(pt.x-st.x,pt.z-st.z)<70)walkTo(pt.x,pt.z); // a click near the horizon lands far away: ignore it
+  var pt=new THREE.Vector3();
+  // a click on the pier's deck means the deck, not the sand or water seen past it
+  if(ray.ray.intersectPlane(PIERPLANE,pt)&&onPier(pt.x,pt.z)&&pt.z<PIER.z0+0.4){walkTo(pt.x,pt.z);return}
+  if(ray.ray.intersectPlane(groundPlane,pt)&&Math.hypot(pt.x-st.x,pt.z-st.z)<70)walkTo(pt.x,pt.z); // a click near the horizon lands far away: ignore it
 });
 canvas.addEventListener('pointermove',function(e){
   if(ptrs.has(e.pointerId)){
@@ -283,6 +286,8 @@ function step(dt){
   }
   if(bumped&&path.length){stuck+=dt;if(stuck>4){stopWalk();stuck=0}}else if(!bumped)stuck=0;
   st.x=Math.max(-58,Math.min(58,nx));st.z=Math.max(-40,Math.min(40,nz));
+  // out on the pier: past the beach line, kept between the rails and on the end platform
+  if(nz<-40&&onPier(st.x,-40.5)&&onPier(nx,nz)){st.z=Math.max(PIER.z1-1.7,nz);var hw=st.z<PIER.z1+1.7?1.7:0.8;st.x=Math.max(PIER.x-hw,Math.min(PIER.x+hw,nx))}
   if(!(GAG&&GAG['in'])){person.position.set(st.x,person.position.y+(groundY(st.x,st.z)-person.position.y)*Math.min(1,dt*12),st.z);person.rotation.y=st.th;}
   if(moving)walkT+=dt*(3.2+st.v*1.25);
   posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
@@ -407,6 +412,7 @@ function frame(now){
   if(tiltT<0.3){var ff=1;while(ff>0.25&&segHits(fol.x+(CAMV.x-fol.x)*ff,CAMV.y,fol.z+(CAMV.z-fol.z)*ff,st.x,1.55,st.z))ff-=0.08;flatK+=(ff-flatK)*Math.min(1,(ff<flatK?10:2)*dt)}else flatK+=(1-flatK)*Math.min(1,4*dt);   // a flat view moves in closer instead of lifting, so it never sits behind a wall
   if(flatK<0.999){CAMV.x=fol.x+(CAMV.x-fol.x)*flatK;CAMV.z=fol.z+(CAMV.z-fol.z)*flatK}
   camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
+  palmHide(CAMV.x,CAMV.y,CAMV.z,st.x,st.z,!!FREECAM);
   v3.set(st.x,0.1,st.z).project(camera);var offS=v3.y<-0.8||v3.y>0.86||Math.abs(v3.x)>0.9;var lkey=(near?near.id:'')+'|'+zoomT.toFixed(2)+'|'+tiltT.toFixed(2)+'|'+south;if(lkey!==leanKey){leanKey=lkey;leanRec=true}   // the lean is retried only after the place, zoom, tilt or side changes, so it cannot rock back and forth
   if(offS){leanK=Math.max(0,leanK-dt*2.2);leanRec=false}else if(leanRec&&v3.y>-0.55&&v3.y<0.7&&Math.abs(v3.x)<0.75)leanK=Math.min(1,leanK+dt*0.5);
   var rin=near&&(near.inside||near.interior);if(rin)ROOML.position.set(near.x,3.2,near.z);ROOML.intensity+=((rin?nightK*1.25:0)-ROOML.intensity)*Math.min(1,dt*3);

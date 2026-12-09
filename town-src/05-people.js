@@ -86,7 +86,10 @@ function makePerson(SHIRT,PANTS,HAIR,SKIN,long,opt){opt=opt||{};var fem=opt.fem!
   g.scale.setScalar((fem?0.95:1)*(opt.k||1));scene.add(g);
   var o={g:g,B:B,seed:PEOPLE.length*2.1+0.7,hipY:G.bind.hips[1],amt:0};PEOPLE.push(o);posePerson(o,0,0,0,0);return o}
 // ph: where the figure is in its stride; go: 1 while walking, 0 standing (eased); t: the clock, for breathing and looking about
-function groundY(x,z){var a=Math.abs(z);return a<4.12?0.1:a<5.95?0.2:(z>SHORE&&z<SHORE+2.8)?0.12:z<SHORE?0.03:0.06}
+// The pier: a deck 1.2 m up, reached by steps at its landward end, with a wider platform at the far end. Beyond the beach (z < -40) it is the only place to stand.
+var PIER={x:-22,z0:SHORE-2.4,z1:-70,top:1.22};
+function onPier(x,z,m){m=m||0;var dx=Math.abs(x-PIER.x);return (dx<1.4+m&&z<PIER.z0+1.9&&z>PIER.z1-0.1)||(dx<2.2+m&&z<PIER.z1+2.2&&z>PIER.z1-2.2-m)}
+function groundY(x,z){if(onPier(x,z))return z>PIER.z0?PIER.top*Math.max(0.1,Math.min(1,(PIER.z0+1.9-z)/1.7)):PIER.top;var a=Math.abs(z);return a<4.12?0.1:a<5.95?0.2:(z>SHORE&&z<SHORE+2.8)?0.12:z<SHORE?0.03:0.06}
 function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)*7);var a=o.amt,idle=1-a,s=Math.sin(ph),br=Math.sin(t*1.5+o.seed),sway=Math.sin(t*0.45+o.seed);
   [['L',ph,-1],['R',ph+Math.PI,1]].forEach(function(q){var p=q[1],sn=Math.sin(p),kf=Math.max(0,Math.cos(p+0.35)),th=-(0.44*sn+0.05)*a,kn=(0.08+0.95*kf*kf)*a,ap=p+Math.PI,as=Math.sin(ap);
     B['thigh'+q[0]].rotation.x=th+0.02*idle*sway*q[2];B['shin'+q[0]].rotation.x=kn;B['foot'+q[0]].rotation.x=-(th+kn)*0.7+0.18*Math.max(0,-sn)*a;
@@ -145,9 +148,11 @@ function blocked(ax,az,bx,bz){
 // A click finds the shortest open route (A*), then drops every corner that can be skipped with a clear straight line.
 // If the place clicked is itself closed (inside a hedge, a wall, the pond) the walk ends at the nearest open spot.
 var NAV=null;
-function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,z0=-40,W=233,H=161,g=new Uint8Array(W*H);
+function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,z0=-73,W=233,H=227,g=new Uint8Array(W*H);
   colliders.forEach(function(c){var a=Math.max(0,Math.ceil((c.x-c.w/2-0.64-x0)/C)),b=Math.min(W-1,Math.floor((c.x+c.w/2+0.64-x0)/C)),d=Math.max(0,Math.ceil((c.z-c.d/2-0.64-z0)/C)),e=Math.min(H-1,Math.floor((c.z+c.d/2+0.64-z0)/C));
     for(var k=d;k<=e;k++)for(var i=a;i<=b;i++)g[k*W+i]=1});
+  // out past the beach there is only the pier to stand on
+  for(var k2=0;k2<H;k2++){var zz=z0+k2*C;if(zz>=-40)break;for(var i2=0;i2<W;i2++){var xx=x0+i2*C,dxp=Math.abs(xx-PIER.x);if(!((dxp<=0.8&&zz>=PIER.z1)||(dxp<=1.7&&zz<=PIER.z1+1.7&&zz>=PIER.z1-1.7)))g[k2*W+i2]=1}}
   return NAV={n:colliders.length,C:C,x0:x0,z0:z0,W:W,H:H,g:g}}
 function navCell(N,x,z){return [Math.max(0,Math.min(N.W-1,Math.round((x-N.x0)/N.C))),Math.max(0,Math.min(N.H-1,Math.round((z-N.z0)/N.C)))]}
 function navOpen(N,c){if(!N.g[c[1]*N.W+c[0]])return c; // nearest open cell, searching outward in rings
@@ -164,7 +169,7 @@ function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=
   if(from[T]<0&&T!==S)return null;var cells=[];for(var n2=T;n2>=0;n2=from[n2]){cells.push([n2%W,n2/W|0]);if(n2===S)break}cells.reverse();
   var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
 function walkTo(x,z,place){
-  x=Math.max(-58,Math.min(58,x));z=Math.max(-40,Math.min(40,z));
+  x=Math.max(-58,Math.min(58,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(40,z));
   path=[];arriving=place||null;faceT=null;stuck=0;
   var N=navGrid(),a=navOpen(N,navCell(N,st.x,st.z)),b0=navCell(N,x,z),b=navOpen(N,b0),moved=b!==b0,r=navRoute(N,a,b);
   if(moved){x=N.x0+b[0]*N.C;z=N.z0+b[1]*N.C}

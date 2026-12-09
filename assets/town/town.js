@@ -1065,18 +1065,30 @@ function palmGeo(kind,vi){var P=[],N=[],U=[],C=[],S=[],r=(vi+1)*7919+(kind==='co
       for(j=0;j<sp.count;j++)v([ox+sp.getX(j),oy+sp.getY(j),oz+sp.getZ(j),sn.getX(j),sn.getY(j),sn.getZ(j),0.5,0.49,cc,0.25])}}
   var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.setAttribute('sway',new THREE.Float32BufferAttribute(S,1));return geo}
+// A palm between the camera and the visitor is hidden whole, the way games do it (Paige, Dec 9: the grainy fade looked wrong).
+// It comes back once it is clear of the line of sight; the two distances differ so it does not flicker at the edge.
+var PALMI=[],PALM0=new THREE.Matrix4().makeScale(0,0,0);
+function palmHide(cx,cy,cz,vx,vz,off){
+  var sx=vx-cx,sz=vz-cz,L2=sx*sx+sz*sz||1;
+  for(var g=0;g<PALMI.length;g++){var G=PALMI[g],ch=false;
+    for(var i=0;i<G.list.length;i++){var p=G.list[i],t=((p[0]-cx)*sx+(p[1]-cz)*sz)/L2,want=false;
+      if(!off&&t>0.04&&t<0.96){var dx=cx+sx*t-p[0],dz=cz+sz*t-p[1],d=Math.sqrt(dx*dx+dz*dz),h=cy*(1-t)+1.2*t,top=9.5*(0.78+0.24*p[2]);
+        // low on the trunk only the trunk is in the way; near the top the whole crown is
+        if(h<top+1){var r=(h>top-3.5?3.4:1.1)+(G.hid[i]?0.6:0);want=d<r}}
+      if(want!==!!G.hid[i]){G.hid[i]=want;G.im.setMatrixAt(i,want?PALM0:G.M[i]);ch=true}}
+    if(ch){G.im.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true}}}
 function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE.MeshLambertMaterial({map:tex,alphaTest:0.4,side:THREE.DoubleSide,vertexColors:true});
   function sway(sh){sh.uniforms.uT=PALMU.uT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float sway;uniform float uT;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*0.37+instanceMatrix[3].z*0.21;\n#else\nfloat ph=0.0;\n#endif\ntransformed.x+=sin(uT*1.1+ph+position.y*0.25)*0.14*sway;transformed.z+=cos(uT*0.85+ph*1.3)*0.1*sway;transformed.y+=sin(uT*1.6+ph+position.x*0.8)*0.07*sway*sway;')}
   // palms standing between the camera and the visitor thin out to a see-through screen, so a crown never fills the view
-  mt.onBeforeCompile=function(sh){sway(sh);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vClip;').replace('#include <fog_vertex>','#include <fog_vertex>\nvClip=gl_Position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vClip;')
-    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat cd=1.0/gl_FragCoord.w;if(cd<uCut){float k=smoothstep(uCut*0.84,uCut,cd);k=max(k,smoothstep(0.1,0.24,abs((vClip.x/vClip.w-uPl.x)*uPl.z)));k*=smoothstep(uCut*0.5,uCut*0.8,cd);vec2 q=floor(gl_FragCoord.xy);if(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)>k)discard;}')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
+  mt.onBeforeCompile=function(sh){sway(sh);sh.uniforms.uCut=PALMU.uCut;sh.uniforms.uPl=PALMU.uPl;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec4 vClip;').replace('#include <fog_vertex>','#include <fog_vertex>\nvClip=gl_Position;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCut;uniform vec3 uPl;varying vec4 vClip;')};var dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4});dm.onBeforeCompile=sway;
   var d=new THREE.Object3D();[['coco',0],['coco',1],['coco',2],['royal',0],['royal',1]].forEach(function(q){
     var geo=palmGeo(q[0],q[1]);[true,false].forEach(function(nearTown){ // only palms in and around town cast shadows
       var list=PALMS.filter(function(p){return p[3]===q[0]&&p[5]===q[1]&&(Math.abs(p[0])<62&&p[1]>-40&&p[1]<42)===nearTown});if(!list.length)return;
       var im=new THREE.InstancedMesh(geo,mt,list.length);
       list.forEach(function(p,i){var sc=0.78+0.24*p[2];d.position.set(p[0],0,p[1]);d.rotation.set(0,p[4],0);d.scale.set(sc,sc*(0.94+(i%5)*0.03),sc);d.updateMatrix();im.setMatrixAt(i,d.matrix)});
-      im.castShadow=nearTown;im.customDepthMaterial=dm;im.frustumCulled=false;scene.add(im)})});
+      im.castShadow=nearTown;im.customDepthMaterial=dm;im.frustumCulled=false;scene.add(im);
+      if(nearTown){var Ms=[];list.forEach(function(p,i){var m4=new THREE.Matrix4();im.getMatrixAt(i,m4);Ms.push(m4)});PALMI.push({im:im,list:list,M:Ms,hid:[]})}})});
   critters.push(function(t){PALMU.uT.value=reduce?0:t})}
 function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
   if(sp===0||sp==='pine'||sp==='spruce'||sp==='poplar')sp='royal';
@@ -1557,7 +1569,8 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-47,23,1.05,'po
     box(4.6,0.14,4.6,Tm,x,1.15,z1);[[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2],[2.2,2.2]].forEach(function(q){cyl(0.15,0.17,4.4,7,Dk2,x+q[0],0.1,z1+q[1])});
     pelican(x-2.2,2.3,z1-2.2,2.2);pelican(x+2.2,2.3,z1+2.2,-0.6);
     [[-1,z0-9],[1,z0-21]].forEach(function(q){cyl(0.04,0.04,2.2,5,0x3a4048,x+q[0]*1.36,3.2,q[1]);ball(0.14,glow(0xffe2a0),x+q[0]*1.36,4.35,q[1])});
-    colliders.push({x:x,z:(z0-9.5),w:3,d:19})})(-22);
+    // you can walk out along it (Paige, Dec 9): the rails are the obstacles, the deck is open. See PIER in the route-finding code.
+    [-1,1].forEach(function(q){colliders.push({x:x+q*1.55,z:(z0-0.2+(z1+2.3))/2,w:0.1,d:(z0-0.2)-(z1+2.3)})})})(-22);
   (function(x,z){var b=cyl(0.09,0.09,0.3,10,0x4f9a7a,x,0.1,z);b.rotation.z=1.25;var n=cyl(0.035,0.06,0.14,8,0x4f9a7a,x-0.2,0.17,z);n.rotation.z=1.25;cyl(0.04,0.04,0.05,8,0xb08a5a,x-0.28,0.2,z).rotation.z=1.25;box(0.16,0.012,0.1,0xf3ead6,x+0.02,0.1,z+0.04)})(38,-39.3);   // a bottle with a note in it (see eggTick)
   EGGPEL=pelican(0,-40,0,0);(MOVERS=MOVERS||[]).push(EGGPEL);   // the pelican that lands by a bench (see eggTick)
   // a marker buoy, and a lighthouse on the point far down the coast
@@ -2080,7 +2093,10 @@ function makePerson(SHIRT,PANTS,HAIR,SKIN,long,opt){opt=opt||{};var fem=opt.fem!
   g.scale.setScalar((fem?0.95:1)*(opt.k||1));scene.add(g);
   var o={g:g,B:B,seed:PEOPLE.length*2.1+0.7,hipY:G.bind.hips[1],amt:0};PEOPLE.push(o);posePerson(o,0,0,0,0);return o}
 // ph: where the figure is in its stride; go: 1 while walking, 0 standing (eased); t: the clock, for breathing and looking about
-function groundY(x,z){var a=Math.abs(z);return a<4.12?0.1:a<5.95?0.2:(z>SHORE&&z<SHORE+2.8)?0.12:z<SHORE?0.03:0.06}
+// The pier: a deck 1.2 m up, reached by steps at its landward end, with a wider platform at the far end. Beyond the beach (z < -40) it is the only place to stand.
+var PIER={x:-22,z0:SHORE-2.4,z1:-70,top:1.22};
+function onPier(x,z,m){m=m||0;var dx=Math.abs(x-PIER.x);return (dx<1.4+m&&z<PIER.z0+1.9&&z>PIER.z1-0.1)||(dx<2.2+m&&z<PIER.z1+2.2&&z>PIER.z1-2.2-m)}
+function groundY(x,z){if(onPier(x,z))return z>PIER.z0?PIER.top*Math.max(0.1,Math.min(1,(PIER.z0+1.9-z)/1.7)):PIER.top;var a=Math.abs(z);return a<4.12?0.1:a<5.95?0.2:(z>SHORE&&z<SHORE+2.8)?0.12:z<SHORE?0.03:0.06}
 function posePerson(o,ph,go,t,dt){var B=o.B;o.amt+=(go-o.amt)*Math.min(1,(dt||1)*7);var a=o.amt,idle=1-a,s=Math.sin(ph),br=Math.sin(t*1.5+o.seed),sway=Math.sin(t*0.45+o.seed);
   [['L',ph,-1],['R',ph+Math.PI,1]].forEach(function(q){var p=q[1],sn=Math.sin(p),kf=Math.max(0,Math.cos(p+0.35)),th=-(0.44*sn+0.05)*a,kn=(0.08+0.95*kf*kf)*a,ap=p+Math.PI,as=Math.sin(ap);
     B['thigh'+q[0]].rotation.x=th+0.02*idle*sway*q[2];B['shin'+q[0]].rotation.x=kn;B['foot'+q[0]].rotation.x=-(th+kn)*0.7+0.18*Math.max(0,-sn)*a;
@@ -2139,9 +2155,11 @@ function blocked(ax,az,bx,bz){
 // A click finds the shortest open route (A*), then drops every corner that can be skipped with a clear straight line.
 // If the place clicked is itself closed (inside a hedge, a wall, the pond) the walk ends at the nearest open spot.
 var NAV=null;
-function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,z0=-40,W=233,H=161,g=new Uint8Array(W*H);
+function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,z0=-73,W=233,H=227,g=new Uint8Array(W*H);
   colliders.forEach(function(c){var a=Math.max(0,Math.ceil((c.x-c.w/2-0.64-x0)/C)),b=Math.min(W-1,Math.floor((c.x+c.w/2+0.64-x0)/C)),d=Math.max(0,Math.ceil((c.z-c.d/2-0.64-z0)/C)),e=Math.min(H-1,Math.floor((c.z+c.d/2+0.64-z0)/C));
     for(var k=d;k<=e;k++)for(var i=a;i<=b;i++)g[k*W+i]=1});
+  // out past the beach there is only the pier to stand on
+  for(var k2=0;k2<H;k2++){var zz=z0+k2*C;if(zz>=-40)break;for(var i2=0;i2<W;i2++){var xx=x0+i2*C,dxp=Math.abs(xx-PIER.x);if(!((dxp<=0.8&&zz>=PIER.z1)||(dxp<=1.7&&zz<=PIER.z1+1.7&&zz>=PIER.z1-1.7)))g[k2*W+i2]=1}}
   return NAV={n:colliders.length,C:C,x0:x0,z0:z0,W:W,H:H,g:g}}
 function navCell(N,x,z){return [Math.max(0,Math.min(N.W-1,Math.round((x-N.x0)/N.C))),Math.max(0,Math.min(N.H-1,Math.round((z-N.z0)/N.C)))]}
 function navOpen(N,c){if(!N.g[c[1]*N.W+c[0]])return c; // nearest open cell, searching outward in rings
@@ -2158,7 +2176,7 @@ function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=
   if(from[T]<0&&T!==S)return null;var cells=[];for(var n2=T;n2>=0;n2=from[n2]){cells.push([n2%W,n2/W|0]);if(n2===S)break}cells.reverse();
   var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
 function walkTo(x,z,place){
-  x=Math.max(-58,Math.min(58,x));z=Math.max(-40,Math.min(40,z));
+  x=Math.max(-58,Math.min(58,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(40,z));
   path=[];arriving=place||null;faceT=null;stuck=0;
   var N=navGrid(),a=navOpen(N,navCell(N,st.x,st.z)),b0=navCell(N,x,z),b=navOpen(N,b0),moved=b!==b0,r=navRoute(N,a,b);
   if(moved){x=N.x0+b[0]*N.C;z=N.z0+b[1]*N.C}
@@ -2388,7 +2406,7 @@ window.addEventListener('keydown',function(e){
 window.addEventListener('keyup',function(e){var k=MAP[e.key];if(k)keys[k]=false});
 window.addEventListener('blur',function(){keys={}});
 
-var ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hov=null,downAt=null;
+var ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),PIERPLANE=new THREE.Plane(new THREE.Vector3(0,1,0),-PIER.top),hov=null,downAt=null;
 function aim(e){var r=canvas.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
 function pick(){var hs=ray.intersectObjects(clickable,false);
   for(var i=0;i<hs.length;i++){var o=hs[i].object,hidden=false;for(var a=o;a;a=a.parent)if(!a.visible)hidden=true;if(!hidden)return o}return null}
@@ -2431,7 +2449,10 @@ canvas.addEventListener('pointerup',function(e){
   if(live(o)){showItem(o.userData.item,e.clientX,e.clientY);return}
   var ch=carPick();if(ch){var ho=o?ray.intersectObject(o,false)[0]:null;if(!ho||ch.distance<ho.distance){takeCar(ch.object.userData.car);return}}
   if(o){walkToPlace(o.userData.place);return}
-  var pt=new THREE.Vector3();if(ray.ray.intersectPlane(groundPlane,pt)&&Math.hypot(pt.x-st.x,pt.z-st.z)<70)walkTo(pt.x,pt.z); // a click near the horizon lands far away: ignore it
+  var pt=new THREE.Vector3();
+  // a click on the pier's deck means the deck, not the sand or water seen past it
+  if(ray.ray.intersectPlane(PIERPLANE,pt)&&onPier(pt.x,pt.z)&&pt.z<PIER.z0+0.4){walkTo(pt.x,pt.z);return}
+  if(ray.ray.intersectPlane(groundPlane,pt)&&Math.hypot(pt.x-st.x,pt.z-st.z)<70)walkTo(pt.x,pt.z); // a click near the horizon lands far away: ignore it
 });
 canvas.addEventListener('pointermove',function(e){
   if(ptrs.has(e.pointerId)){
@@ -2555,6 +2576,8 @@ function step(dt){
   }
   if(bumped&&path.length){stuck+=dt;if(stuck>4){stopWalk();stuck=0}}else if(!bumped)stuck=0;
   st.x=Math.max(-58,Math.min(58,nx));st.z=Math.max(-40,Math.min(40,nz));
+  // out on the pier: past the beach line, kept between the rails and on the end platform
+  if(nz<-40&&onPier(st.x,-40.5)&&onPier(nx,nz)){st.z=Math.max(PIER.z1-1.7,nz);var hw=st.z<PIER.z1+1.7?1.7:0.8;st.x=Math.max(PIER.x-hw,Math.min(PIER.x+hw,nx))}
   if(!(GAG&&GAG['in'])){person.position.set(st.x,person.position.y+(groundY(st.x,st.z)-person.position.y)*Math.min(1,dt*12),st.z);person.rotation.y=st.th;}
   if(moving)walkT+=dt*(3.2+st.v*1.25);
   posePerson(PL,walkT,moving?Math.min(1.25,0.5+st.v/8):0,performance.now()/1000,reduce?1:dt);
@@ -2679,6 +2702,7 @@ function frame(now){
   if(tiltT<0.3){var ff=1;while(ff>0.25&&segHits(fol.x+(CAMV.x-fol.x)*ff,CAMV.y,fol.z+(CAMV.z-fol.z)*ff,st.x,1.55,st.z))ff-=0.08;flatK+=(ff-flatK)*Math.min(1,(ff<flatK?10:2)*dt)}else flatK+=(1-flatK)*Math.min(1,4*dt);   // a flat view moves in closer instead of lifting, so it never sits behind a wall
   if(flatK<0.999){CAMV.x=fol.x+(CAMV.x-fol.x)*flatK;CAMV.z=fol.z+(CAMV.z-fol.z)*flatK}
   camera.position.set(CAMV.x,CAMV.y,CAMV.z);PALMU.uCut.value=FREECAM?0:Math.hypot(CAMV.x-fol.x,CAMV.y-1.2,CAMV.z-fol.z)*0.88;camera.updateMatrixWorld();v3.set(st.x,1.1,st.z).project(camera);PALMU.uPl.value.set(v3.x,v3.y,camera.aspect);
+  palmHide(CAMV.x,CAMV.y,CAMV.z,st.x,st.z,!!FREECAM);
   v3.set(st.x,0.1,st.z).project(camera);var offS=v3.y<-0.8||v3.y>0.86||Math.abs(v3.x)>0.9;var lkey=(near?near.id:'')+'|'+zoomT.toFixed(2)+'|'+tiltT.toFixed(2)+'|'+south;if(lkey!==leanKey){leanKey=lkey;leanRec=true}   // the lean is retried only after the place, zoom, tilt or side changes, so it cannot rock back and forth
   if(offS){leanK=Math.max(0,leanK-dt*2.2);leanRec=false}else if(leanRec&&v3.y>-0.55&&v3.y<0.7&&Math.abs(v3.x)<0.75)leanK=Math.min(1,leanK+dt*0.5);
   var rin=near&&(near.inside||near.interior);if(rin)ROOML.position.set(near.x,3.2,near.z);ROOML.intensity+=((rin?nightK*1.25:0)-ROOML.intensity)*Math.min(1,dt*3);

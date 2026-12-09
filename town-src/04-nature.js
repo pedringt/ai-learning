@@ -157,7 +157,8 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-47,23,1.05,'po
     box(4.6,0.14,4.6,Tm,x,1.15,z1);[[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2],[2.2,2.2]].forEach(function(q){cyl(0.15,0.17,4.4,7,Dk2,x+q[0],0.1,z1+q[1])});
     pelican(x-2.2,2.3,z1-2.2,2.2);pelican(x+2.2,2.3,z1+2.2,-0.6);
     [[-1,z0-9],[1,z0-21]].forEach(function(q){cyl(0.04,0.04,2.2,5,0x3a4048,x+q[0]*1.36,3.2,q[1]);ball(0.14,glow(0xffe2a0),x+q[0]*1.36,4.35,q[1])});
-    colliders.push({x:x,z:(z0-9.5),w:3,d:19})})(-22);
+    // you can walk out along it (Paige, Dec 9): the rails are the obstacles, the deck is open. See PIER in the route-finding code.
+    [-1,1].forEach(function(q){colliders.push({x:x+q*1.55,z:(z0-0.2+(z1+2.3))/2,w:0.1,d:(z0-0.2)-(z1+2.3)})})})(-22);
   (function(x,z){var b=cyl(0.09,0.09,0.3,10,0x4f9a7a,x,0.1,z);b.rotation.z=1.25;var n=cyl(0.035,0.06,0.14,8,0x4f9a7a,x-0.2,0.17,z);n.rotation.z=1.25;cyl(0.04,0.04,0.05,8,0xb08a5a,x-0.28,0.2,z).rotation.z=1.25;box(0.16,0.012,0.1,0xf3ead6,x+0.02,0.1,z+0.04)})(38,-39.3);   // a bottle with a note in it (see eggTick)
   EGGPEL=pelican(0,-40,0,0);(MOVERS=MOVERS||[]).push(EGGPEL);   // the pelican that lands by a bench (see eggTick)
   // a marker buoy, and a lighthouse on the point far down the coast
