@@ -1169,7 +1169,7 @@ function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/thr
 var BOOT=null;
 function bootStep(add){BOOT=BOOT||{n:0,d:0};if(add)BOOT.n++;else BOOT.d++;var b=document.getElementById('boot');if(!b||add)return;
   var e=b.querySelector('em');e.style.animation='none';e.style.transform='scaleX('+(0.6+0.4*BOOT.d/BOOT.n)+')';if(BOOT.d>=BOOT.n)bootDone()}
-function bootDone(){var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
+function bootDone(){if(!LOADMS)LOADMS=performance.now();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
 function decoModel(p){bootStep(1);var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.blockTop=c.block;p.top=c.top;
   if(open){p.cut=new THREE.Group();p.cutN=new THREE.Group();p.roofG=new THREE.Group();[p.cut,p.cutN,p.roofG].forEach(function(g){scene.add(g)})}
   // the painted sign sits on the stepped parapet; it turns with the view, so two short posts carry it on the garden side
@@ -1786,6 +1786,40 @@ tree(-50.5,7.5,1,'trumpet');tree(-37.5,19.5,0.95,'trumpet');tree(-47,23,1.05,'po
     [-0.06,0.06].forEach(function(q){cyl(0.015,0.015,0.1,4,0x4a4a48,q,0.03,0,g2)})}
   [[27,-47.5,1.5],[29.4,-49.2,1.2],[31.2,-51.4,1.6],[26.2,-51,0.9],[32.8,-54,1.3],[28.6,-55,1],[-38,-48,1.3],[-36.4,-50.4,1.1]].forEach(function(q,k){
     cyl(0.14,0.16,q[2]+1.6,8,0x6b5a48,q[0],(q[2]-1.6)/2,q[1]);if(k%3===0)pelican(q[0],q[2],q[1],k*1.3+0.6)});
+  // ---- seaside touches (Dec 8). Nothing here draws from the seeded random sequence. ----
+  // a timber pier out over the water, with pelicans on its end posts
+  (function(x){var z0=SHORE-2.4,z1=-70,L=z0-z1,Tm=0x8a6f52,Dk2=0x6b5a48;box(2.8,0.14,L,Tm,x,1.15,(z0+z1)/2);
+    for(var z=z0-0.6;z>z1;z-=4.2)[-1,1].forEach(function(q){cyl(0.13,0.15,3.6,7,Dk2,x+q*1.3,-0.1,z);cyl(0.05,0.05,0.95,5,Dk2,x+q*1.36,1.68,z)});
+    [-1,1].forEach(function(q){box(0.07,0.07,L,Dk2,x+q*1.36,2.12,(z0+z1)/2);box(0.05,0.05,L,Dk2,x+q*1.36,1.68,(z0+z1)/2)});
+    for(var k=0;k<4;k++)box(2.6,0.14,0.42,Tm,x,1.0-k*0.27,z0+0.3+k*0.42);
+    box(4.6,0.14,4.6,Tm,x,1.15,z1);[[-2.2,-2.2],[2.2,-2.2],[-2.2,2.2],[2.2,2.2]].forEach(function(q){cyl(0.15,0.17,4.4,7,Dk2,x+q[0],0.1,z1+q[1])});
+    pelican(x-2.2,2.3,z1-2.2,2.2);pelican(x+2.2,2.3,z1+2.2,-0.6);
+    [[-1,z0-9],[1,z0-21]].forEach(function(q){cyl(0.04,0.04,2.2,5,0x3a4048,x+q[0]*1.36,3.2,q[1]);ball(0.14,glow(0xffe2a0),x+q[0]*1.36,4.35,q[1])});
+    colliders.push({x:x,z:(z0-9.5),w:3,d:19})})(-22);
+  // a marker buoy, and a lighthouse on the point far down the coast
+  cyl(0.45,0.6,0.5,10,0xd23c2f,6,-0.05,-63);cyl(0.1,0.3,1.3,8,0xd23c2f,6,0.8,-63);ball(0.12,glow(0xffe08a),6,1.55,-63);
+  (function(x,z){ell(9,2.2,7,0x7d7a74,x,-0.6,z);ell(5,1.6,4,0x8a877f,x+5,-0.5,z+3);cyl(1.25,1.9,11,16,0xf3efe6,x,6.6,z);cyl(1.62,1.72,2.2,16,0xd23c2f,x,5.2,z);
+    cyl(1.7,1.7,0.22,16,0x3a4048,x,12.2,z);cyl(0.9,0.9,1.5,10,glow(0xfff0b0),x,13.05,z);M(new THREE.ConeGeometry(1.25,1.1,10),smat(0xd23c2f),x,14.35,z);box(0.7,1.4,0.1,0x3a4048,x,1.9,z+1.86)})(104,-63);
+  // beach kiosk with two café tables, on the sand side of the beach walk
+  (function(x,z){var Mi=0x6fc4ae,Pk=0xe98aa0,Cr=0xf3ead6;box(2.6,1.05,1.9,Mi,x,0.55,z);box(2.7,0.1,2.1,Cr,x,1.12,z);[[-1.2,-0.85],[1.2,-0.85],[-1.2,0.85],[1.2,0.85]].forEach(function(q){box(0.1,1.2,0.1,Cr,x+q[0],1.75,z+q[1])});
+    box(2.5,1.2,0.08,Mi,x,1.75,z-0.9);for(var k=0;k<7;k++)box(0.44,0.12,2.9,k%2?Cr:Pk,x-1.32+k*0.44,2.42,z).rotation.z=0;box(3.1,0.06,2.92,Cr,x,2.34,z);
+    cyl(0.16,0.02,0.4,8,0xe8c79a,x-0.7,2.75,z+1.2);ball(0.2,0xf7a8b8,x-0.7,3.05,z+1.2);ball(0.17,0xfff3d9,x-0.7,3.28,z+1.2);
+    colliders.push({x:x,z:z,w:2.8,d:2.2});
+    [[x+3.4,z-0.9,Pk],[x-3.5,z+0.1,0x8fd3e8]].forEach(function(t){cyl(0.5,0.5,0.05,12,Cr,t[0],0.8,t[1]);cyl(0.04,0.04,0.78,6,0x8a8f96,t[0],0.4,t[1]);cyl(0.25,0.25,0.03,10,0x8a8f96,t[0],0.04,t[1]);
+      [-1,1].forEach(function(q){box(0.4,0.05,0.4,t[2],t[0]+q*0.78,0.5,t[1]);box(0.05,0.5,0.4,t[2],t[0]+q*0.96,0.76,t[1]);[[-0.16,-0.16],[0.16,-0.16],[-0.16,0.16],[0.16,0.16]].forEach(function(l){box(0.04,0.5,0.04,0x8a8f96,t[0]+q*0.78+l[0],0.25,t[1]+l[1])})});
+      colliders.push({x:t[0],z:t[1],w:2.1,d:1})})})(-8,-33.6);
+  // surfboards in a rack, an outdoor shower, towels, a volleyball net and a sandcastle
+  (function(x,z){[-1.1,1.1].forEach(function(q){box(0.1,1.3,0.1,0x8a6f52,x+q,0.65,z)});box(2.4,0.1,0.1,0x8a6f52,x,1.25,z);box(2.4,0.1,0.3,0x8a6f52,x,0.1,z+0.2);
+    [0xf2845c,0x8fd3e8,0xffd76a,0xf7a8b8].forEach(function(c,i){var b=ell(0.26,1.05,0.045,c,x-0.8+i*0.54,1.1,z+0.2);b.rotation.x=-0.13;ell(0.03,1.0,0.05,0xfbfaf5,x-0.8+i*0.54,1.1,z+0.215).rotation.x=-0.13});
+    colliders.push({x:x,z:z+0.1,w:2.6,d:0.7})})(13,-33.4);
+  (function(x,z){box(0.9,0.08,0.9,0xc9c2b4,x,0.06,z);cyl(0.05,0.05,2.3,6,0xb8bcc0,x,1.15,z);var a=cyl(0.035,0.035,0.4,6,0xb8bcc0,x,2.26,z+0.18);a.rotation.x=Math.PI/2;cyl(0.1,0.06,0.08,8,0xb8bcc0,x,2.2,z+0.38);colliders.push({x:x,z:z,w:0.5,d:0.5})})(5,-33.1);
+  [[-27,-38.2,0xf2845c,0.3],[-4,-39,0x8fd3e8,-0.2],[16,-38.8,0xf7a8b8,0.5],[43,-39.2,0xffd76a,-0.4]].forEach(function(t){var b=box(1,0.03,1.9,t[2],t[0],0.05,t[1]);b.rotation.y=t[3];var c=box(0.2,0.031,1.9,0xfbfaf5,t[0],0.052,t[1]);c.rotation.y=t[3]});
+  (function(x,z){[-3.4,3.4].forEach(function(q){cyl(0.06,0.06,2.5,6,0xf3efe6,x+q,1.25,z)});box(6.8,0.07,0.03,0xf3efe6,x,2.42,z);box(6.8,0.05,0.03,0xf3efe6,x,1.5,z);
+    var nm=new THREE.MeshLambertMaterial({color:0xfbfaf5,transparent:true,opacity:0.4,side:THREE.DoubleSide});var n=new THREE.Mesh(new THREE.PlaneGeometry(6.8,0.9),nm);n.position.set(x,1.96,z);scene.add(n);
+    ball(0.2,0xfbfaf5,x+1.7,0.22,z+1.6);colliders.push({x:x,z:z,w:7,d:0.3})})(29.5,-39);
+  (function(x,z){cyl(0.55,0.75,0.45,10,0xe0c896,x,0.22,z);cyl(0.3,0.4,0.4,8,0xe0c896,x,0.62,z);M(new THREE.ConeGeometry(0.3,0.3,8),smat(0xe0c896),x,0.96,z);
+    [[-0.6,0.3],[0.6,0.3],[0,-0.65]].forEach(function(q){cyl(0.16,0.2,0.5,7,0xe0c896,x+q[0],0.25,z+q[1]);M(new THREE.ConeGeometry(0.17,0.2,7),smat(0xe0c896),x+q[0],0.6,z+q[1])});
+    cyl(0.01,0.01,0.3,4,0x8a6f52,x,1.2,z);box(0.16,0.1,0.01,0xd23c2f,x+0.08,1.3,z);box(0.3,0.3,0.34,0xd2562f,x+1,0.17,z+0.5);cyl(0.02,0.02,0.6,4,0x2f5fa8,x+1.3,0.08,z-0.2).rotation.z=1.4})(-6.4,-38);
   // coconut palms leaning over the sand
   [[-52,-33],[-41,-34.6],[-27,-33.4],[-15.5,-34.2],[-2,-33],[16,-34],[28.5,-33.2],[42,-34.4],[55,-33.4],[-47,-32.4],[38,-32.6],[2.5,-35.2]].forEach(function(q,k){tree(q[0],q[1],0.9+(k%4)*0.15,'coco')});
   // bougainvillea spilling over the kerb here and there
@@ -1949,6 +1983,49 @@ for(var gi=0;gi<420;gi++){var gx=-60+rnd()*120,gz=(rnd()>0.5?1:-1)*(22+rnd()*20)
     g.receiveShadow=true;scene.add(g)});
 })();
 
+// ---------- street and seaside touches (Dec 8): crossing signals, street name signs, pay stations, newspaper boxes, a bus ----------
+var LIVE=[],SIG=[];
+(function(){
+  function label(text,w,h,bg,fg,font){var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+2);var t=new THREE.CanvasTexture(c);t.anisotropy=8;return new THREE.MeshLambertMaterial({map:t})}
+  function blade(text,x,y,z,rot){var gm=new THREE.MeshLambertMaterial({color:0x1f6b45}),tm=label(text,320,64,'#1f6b45','#ffffff','700 40px '+SANS);
+    var b=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.3,0.04),[gm,gm,gm,gm,tm,tm]);b.position.set(x,y,z);b.rotation.y=rot;scene.add(b)}
+  function lampM(c){return new THREE.MeshBasicMaterial({color:c,transparent:true})}
+  // One signal at each crossing. Traffic comes from the east, so the heads face east; a walk light faces each kerb.
+  [-24,17].forEach(function(cx){var S={x:cx,red:0,k:0,L:[],W:[]};SIG.push(S);
+    [-1,1].forEach(function(q){var px=cx+2.3,pz=q*4.4,G=0x2c3138;
+      cyl(0.09,0.12,4.6,8,G,px,2.3,pz);cyl(0.2,0.24,0.3,8,G,px,0.15,pz);
+      // walk light, facing across the street
+      box(0.36,0.4,0.2,G,px,2.5,pz-q*0.16);var w=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.3,0.02),lampM(0xff5a3c));w.position.set(px,2.5,pz-q*0.27);scene.add(w);S.W.push(w);
+      if(q<0){ // the arm and signal head over the lane, and the street names on the pole
+        var arm=cyl(0.06,0.06,2.6,6,G,px,4.45,pz+1.3);arm.rotation.x=Math.PI/2;box(0.34,1.0,0.3,G,px,4.0,pz+2.4);box(0.5,1.16,0.04,0x15181b,px-0.17,4.0,pz+2.4);
+        [0xff3b2f,0xffc23a,0x3fe07a].forEach(function(c,i){var l=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),lampM(c));l.position.set(px+0.17,4.3-i*0.3,pz+2.4);scene.add(l);S.L.push(l)});
+        blade('Main St',px,3.5,pz,0);blade('Palm Ave',px,3.14,pz,Math.PI/2)}
+      solid(px,pz,0.1,0.1)})});
+  critters.push(function(t,dt){SIG.forEach(function(S){var on=Math.abs(st.x-S.x)<2.6&&Math.abs(st.z)<6.1;
+    S.k=on?Math.min(1.6,S.k+dt):Math.max(0,S.k-dt*1.3);S.red=S.k>0.7?1:0;var amber=S.k>0.05&&S.k<=0.7;
+    S.L[0].material.opacity=S.red?1:0.16;S.L[1].material.opacity=amber?1:0.16;S.L[2].material.opacity=(!S.red&&!amber)?1:0.16;
+    S.W.forEach(function(w){w.material.color.setHex(S.red?0xeafff2:0xff5a3c)})})});
+  // pay stations for the parking lane, and newspaper boxes, at the back edge of the south sidewalk
+  var PS=label('P',64,64,'#2f5fa8','#ffffff','700 48px '+SANS);
+  [-30,9,46].forEach(function(x){var z=5.78;box(0.34,1.25,0.26,0x3a4048,x,0.82,z);box(0.26,0.2,0.02,0x9fd4ea,x,1.2,z-0.14);box(0.14,0.06,0.02,0xe0b84a,x,0.98,z-0.14);
+    cyl(0.03,0.03,2.5,6,0x8a8f96,x+0.5,1.45,z);var pb=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.03),[PS.clone(),PS,PS,PS,PS,PS].map(function(m,i){return i>3?PS:new THREE.MeshLambertMaterial({color:0x2f5fa8})}));pb.position.set(x+0.5,2.5,z);scene.add(pb);solid(x+0.1,z,0.7,0.3)});
+  [[-12.6,0xd2562f],[-11.95,0x2f5fa8],[33.2,0xe0b84a]].forEach(function(n){var x=n[0],z=5.74;box(0.5,0.62,0.42,n[1],x,0.86,z);box(0.4,0.3,0.02,0xdfe6ea,x,0.92,z-0.215);box(0.06,0.56,0.06,0x2c3138,x-0.18,0.28,z);box(0.06,0.56,0.06,0x2c3138,x+0.18,0.28,z);solid(x,z,0.5,0.4)});
+  // The town bus: drives the street with the other traffic and waits at the stop by the garden.
+  var g=new THREE.Group();g.position.set(110,0,-2.6);g.rotation.y=Math.PI/2;scene.add(g);LIVE.push(g);g.userData.len=9;g.userData.bus=1;
+  var Cr=paint(0xf3ead6),Te=paint(0x2f9a94),Dk=shiny(new THREE.MeshStandardMaterial({color:0x1f2a33,metalness:0.2,roughness:0.08,envMap:ENV,envMapIntensity:1}),1);
+  box(2.4,1.25,8.9,Te,0,1.05,0,g);box(2.42,0.16,8.92,Cr,0,1.62,0,g);box(2.36,1.2,8.86,Cr,0,2.3,0,g);box(2.3,0.14,8.7,Cr,0,2.95,0,g);
+  [-1,1].forEach(function(q){box(0.03,0.78,7.2,Dk,q*1.2,2.3,0.3,g)});box(2.1,0.95,0.03,Dk,0,2.22,-4.45,g);box(2.0,0.7,0.03,Dk,0,2.4,4.45,g);
+  var ds=new THREE.Mesh(new THREE.PlaneGeometry(1.7,0.3),label('1  MAIN ST',256,48,'#15181b','#ffc23a','700 32px '+SANS));ds.material=new THREE.MeshBasicMaterial({map:ds.material.map});ds.position.set(0,2.78,-4.47);ds.rotation.y=Math.PI;g.add(ds);
+  [-1,1].forEach(function(q){box(0.4,0.2,0.04,LENS,q*0.85,0.85,-4.46,g)});var tl=box(2.2,0.16,0.04,TAILON,0,0.9,4.46,g);g.userData.tail=tl;
+  box(0.9,1.9,0.03,Dk,-1.2,1.55,-3.2,g).rotation.y=Math.PI/2;
+  var wg=new THREE.CylinderGeometry(0.5,0.5,0.32,16);wg.rotateZ(Math.PI/2);var wm=smat(0x1b1d20);g.userData.wheels=[];
+  [[-1.08,-2.9],[1.08,-2.9],[-1.08,2.7],[1.08,2.7]].forEach(function(w){var m=new THREE.Mesh(wg,wm);m.position.set(w[0],0.5,w[1]);m.castShadow=true;g.add(m);g.userData.wheels.push(m);
+    var hb=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.34,10).rotateZ(Math.PI/2),smat(0xb8bcc0));m.add(hb)});
+  g.traverse(function(m){if(m.isMesh){m.castShadow=true}});
+  DRVS.push(g);
+  var lap=0;critters.push(function(t,dt){var x=g.position.x;if(x>60)lap=0;if(!lap&&x<-45.6){lap=1;g.userData.dwell=6}if(g.userData.dwell>0&&x<-49)g.userData.dwell-=dt});
+})();
+
 // Everything built so far is still, apart from the driving car and the deer: merge still meshes that share a material
 // into one mesh each, so the town draws in far fewer calls. Groups whose visibility or rotation changes
 // (lifting roofs and walls, signs that turn to the camera) keep their own merged meshes. Clickable pieces merge per place;
@@ -1990,7 +2067,7 @@ SOLID.forEach(function(c){colliders.push(c)});NAV=null;
 (function mergeStatic(){
   scene.updateMatrixWorld(true);
   var PLAINM={leaf:(function(m){m.onBeforeCompile=leafCompile;return seeThru(m)})(new THREE.MeshLambertMaterial({vertexColors:true,map:LEAFT})),flat:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),smooth:seeThru(new THREE.MeshLambertMaterial({vertexColors:true})),basic:new THREE.MeshBasicMaterial({vertexColors:true})};
-  var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES,WIRES)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
+  var CONT=new Set([scene]),SKIP=new Set(ALLCARS.concat(DEER,POLES,WIRES,LIVE)),groups=new Map(),inv=new THREE.Matrix4(),mtx=new THREE.Matrix4();
   SIGNPIV.forEach(function(c){CONT.add(c)});
   places.forEach(function(p){['roofG','cut','cutN'].forEach(function(k){if(p[k])CONT.add(p[k])})});
   var list=[];scene.traverse(function(o){list.push(o)});
@@ -2352,11 +2429,12 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
 if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){dressPerson(PL,'f1','visitor',1).then(function(){
   PEOPLE.forEach(function(o,i){if(o.dress)setTimeout(function(){dressPerson(o,o.dress[0],o.dress[1],o.k)},i*120)});
   setTimeout(function(){DRVS.forEach(function(g,i){g.userData.driver=DRIVERS[i];driver(g)})},1200)})},400);
-(function(){var C=DRVS.map(function(g,i){return {g:g,x:g.position.x,wait:i?0:4,r:i===2?0.39:i===1?0.31:WR}});
+(function(){var C=DRVS.map(function(g,i){return g.userData.sim={g:g,x:g.position.x,wait:i?0:4,r:g.userData.bus?0.5:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
     var ahead=c.x-st.x,stop=(Math.abs(st.z+2.6)<2.4&&ahead>0&&ahead<8)||!!c.g.userData.hold;
     if(stop){c.held=(c.held||0)+dt;if(c.held>(c.honk||0.5)){c.honk=c.held+2.6+Math.random()*2;honk(c.r>0.37?300:c.r<0.33?430:370)}}else{c.held=0;c.honk=0}
-    C.forEach(function(o){var d=c.x-o.x;if(o!==c&&d>0&&d<11)stop=true});
+    if(c.g.userData.dwell>0)stop=true;SIG.forEach(function(S){var d=c.x-S.x;if(S.red&&d>4&&d<10)stop=true});   // waiting at the bus stop, or at a red light: no horn
+    C.forEach(function(o){var d=c.x-o.x;if(o!==c&&d>0&&d<(o.g.userData.bus||c.g.userData.bus?13.5:11))stop=true});
     // cars ease to a stop and pull away again; the nose dips under braking and the brake lights come on
     var v0=c.v==null?9:c.v,v=stop?Math.max(0,v0-11*dt):Math.min(9,v0+3.2*dt),acc=dt>0?(v-v0)/dt:0;c.v=v;c.pitch=(c.pitch||0)+(Math.max(-0.03,Math.min(0.012,acc*0.0028))-(c.pitch||0))*Math.min(1,dt*6);
     c.g.rotation.order='YXZ';c.g.rotation.x=c.pitch;var tl=c.g.userData.tail;if(tl)tl.material=(stop||v<0.05)?BRAKEON:TAILON;
@@ -2780,7 +2858,7 @@ var POST=(function(){
 })();
 if(POST)$('grade').style.display='none';
 function frame(now){
-  var rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt);last=now;
+  var rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt)*SPEED;last=now;
   step(dt);
   var w=canvas.clientWidth,h=canvas.clientHeight,pr=renderer.getPixelRatio();
   if(canvas.width!==Math.floor(w*pr)||canvas.height!==Math.floor(h*pr)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camSnap=true}
@@ -2814,10 +2892,20 @@ function frame(now){
   if(SKYDOME)SKYDOME.position.copy(camera.position);
   placeSun();
   if(POST)POST.render();else renderer.render(scene,camera);
-  placeCard();drawMini();
+  placeCard();drawMini();if(STATS)statTick(now,rawDt);
   requestAnimationFrame(frame);
 }
-var POSET=null,FREECAM=null;window.__town={walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
+// ---------- test hooks and the ?stats readout ----------
+// Tests drive the town through window.__town (below). speed(k) runs the town's clock k times faster (headless browsers render slowly);
+// car(i,x) and bus(x) place a moving vehicle; view(name) puts the camera at a fixed, named spot so pictures can be compared between builds.
+var SPEED=1,VIEWS={street:[0,14,26,0,1,-2],west:[-34,9,20,-30,1,-4],east:[34,9,20,30,1,-4],crossing:[26,4.5,-9,18,3,-3],beach:[-2,6,-24,-8,1,-38],pier:[-24,9,-20,-22,1,-50],
+  taste:[-17,5,3,-17,3.6,-7.5],career:[11,5,2,11,2,11],busstop:[-40,4,4,-50,1.5,-4],coast:[60,7,-30,104,6,-63],hall:[0,7,-2,0,3,12],night:[0,14,26,0,1,-2]};
+var STATS=/[?&]stats\b/.test(location.search),statEl=null,stN=0,stT=0,stWorst=0;var LOADMS=LOADMS||0;
+function statTick(now,raw){if(!statEl){statEl=document.createElement('pre');statEl.style.cssText='position:fixed;left:8px;bottom:8px;z-index:50;margin:0;padding:6px 9px;background:rgba(0,0,0,.72);color:#9fe6b0;font:12px/1.4 ui-monospace,Menlo,monospace;border-radius:6px;pointer-events:none';statEl.setAttribute('aria-hidden','true');document.body.appendChild(statEl)}
+  stN++;stT+=raw;if(raw>stWorst)stWorst=raw;if(stT<1)return;var r=renderer.info.render,m=renderer.info.memory;
+  statEl.textContent=Math.round(stN/stT)+' fps (slowest frame '+Math.round(stWorst*1000)+' ms)\n'+r.calls+' draw calls, '+Math.round(r.triangles/1000)+'k triangles\n'+m.geometries+' geometries, '+m.textures+' textures\nquality step '+ql+', pixel ratio '+renderer.getPixelRatio().toFixed(2)+'\nready after '+(LOADMS?(LOADMS/1000).toFixed(1)+' s':'...');
+  window.__town.stats={fps:Math.round(stN/stT),worstMs:Math.round(stWorst*1000),calls:r.calls,triangles:r.triangles,loadMs:LOADMS,ql:ql};stN=0;stT=0;stWorst=0}
+var POSET=null,FREECAM=null;window.__town={speed:function(k){SPEED=Math.max(0.1,Math.min(8,k))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
 // The same goes for a returning visitor whose saved spot is at any door.
 places.forEach(function(p){if(Math.hypot(st.x-p.door[0],st.z-p.door[1])<2.2){setView(viewFor(p));camAng=camAngT}});
