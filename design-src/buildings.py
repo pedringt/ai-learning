@@ -31,10 +31,35 @@ def taste_extra(c):
         B('front', 'poster', 0.8, 0.09, 1.3, sx*2.25, -hd-0.05, 1.75, 'poster_a' if sx < 0 else 'poster_b', 0)
         B('front', 'case_light', 0.95, 0.1, 0.06, sx*2.25, -hd-0.08, 2.52, 'lightbox', 0)
     # vertical neon ribs up the facade and along the fins
-    for x, col in ((-3.0, 'neon_b'), (-2.75, 'neon_a'), (2.75, 'neon_a'), (3.0, 'neon_b')):
+    for x, col in ((2.75, 'neon_a'), (3.0, 'neon_b')):
         B('front', 'rib_neon', 0.05, 0.05, H-4.2, x, -hd-0.03, 4.0+(H-4.2)/2, col, 0)
     for x in (-1.5, 1.5): B('front', 'rib', 0.16, 0.1, H-3.9, x, -hd-0.04, 3.85+(H-3.9)/2, 'trim', 0.02)
-    B('front', 'ticket_shelf', 0.9, 0.3, 0.05, 0, -hd-0.1, 1.05, 'frame', 0.01) if False else None
+    # an old picture-house front: a tall blade sign standing out from the facade, bulbs along its edge and round the marquee,
+    # and a ticket booth under the marquee between the doors
+    bz0, bz1, bd, BX = 3.0, 10.2, 0.95, -2.78   # beside the marquee, clear of the roof sign
+    B('front', 'blade', 0.26, bd, bz1-bz0, BX, -hd-bd/2+0.05, (bz0+bz1)/2, 'dark', 0.03)
+    for sx in (-1, 1):
+        B('front', 'blade_face', 0.03, bd-0.3, bz1-bz0-0.7, BX+sx*0.135, -hd-bd/2+0.05, (bz0+bz1)/2, 'lightbox', 0.0)
+        B('front', 'blade_neon', 0.04, 0.05, bz1-bz0-0.3, BX+sx*0.14, -hd-bd+0.12, (bz0+bz1)/2, 'neon_a', 0)
+    add('front', cyl('blade_top', 0.5, 0.26, BX, -hd-bd/2+0.05, bz1+0.3, 'dark', c['C'], axis='X', segs=20))
+    for sx in (-1, 1): add('front', cyl('blade_top_face', 0.4, 0.03, BX+sx*0.135, -hd-bd/2+0.05, bz1+0.3, 'neon_b', c['C'], axis='X', segs=20))
+    for i in range(16):
+        add('front', cyl('blade_bulb', 0.05, 0.06, BX, -hd-bd+0.02, bz0+0.3+i*0.42, 'lightbox', c['C'], axis='Y', segs=8))
+    def edge_bulbs(p0, p1, zz):
+        d = p1-p0; n = max(2, int(d.length/0.32))
+        for i in range(n+1):
+            q = p0 + d*(i/n); add('front', cyl('mq_bulb', 0.045, 0.05, q.x, q.y, zz, 'lightbox', c['C'], segs=8))
+    for (p0, p1) in ((pts[0], pts[1]), (pts[1], pts[2]), (pts[2], pts[3])): edge_bulbs(p0, p1, z1+0.03)
+    for (p0, p1) in ((pts[0], pts[1]), (pts[2], pts[3])): edge_bulbs(p0, p1, z0-0.03)
+    ty = -hd-1.05
+    B('front', 'booth_base', 0.95, 0.85, 1.05, 0, ty, 0.3+0.525, 'accent', 0.03)
+    B('front', 'booth_shelf', 1.05, 0.95, 0.06, 0, ty, 1.38, 'trim', 0.01)
+    B('front', 'booth_glass', 0.85, 0.75, 0.85, 0, ty, 1.83, 'glass', 0.0)
+    for sx in (-1, 1):
+        for sy in (-1, 1): B('front', 'booth_post', 0.06, 0.06, 0.85, sx*0.43, ty+sy*0.38, 1.83, 'frame', 0.0)
+    B('front', 'booth_roof', 1.1, 1.0, 0.12, 0, ty, 2.32, 'trim', 0.02)
+    B('front', 'booth_sign', 0.7, 0.04, 0.16, 0, ty-0.5, 2.2, 'lightbox', 0.0)
+    B('front', 'booth_floor', 1.3, 1.2, 0.3, 0, ty, 0.15, 'dark', 0.01)
 SPECS = {}
 SPECS['taste'] = dict(name='taste', W=8, D=7, H=7.0, R=0.9,
     front=[O_('ddoor', -0.95, 0.95, 0.3, 2.65), O_('gb', -1.1, -0.62, 4.3, 6.4), O_('gb', 0.62, 1.1, 4.3, 6.4)],

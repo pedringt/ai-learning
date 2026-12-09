@@ -1256,7 +1256,10 @@ function decoPlace(p,s,fz,bz){var c=DECO[p.id];p.accent=c.accent;
     var mqt='TASTEMAKE',mqw=mqg.measureText(mqt).width;mqg.save();mqg.translate(512,92);mqg.scale(Math.min(1,980/mqw),1);mqg.fillText(mqt,0,0);mqg.restore();
     var mqx=new THREE.CanvasTexture(mqc);mqx.anisotropy=8;var mqm=new THREE.MeshBasicMaterial({map:mqx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
     [[0,5.47,3.0,0],[-2.19,4.5,1.75,-1],[2.19,4.5,1.75,1]].forEach(function(f){var q=new THREE.Mesh(new THREE.PlaneGeometry(f[2],f[2]*0.172),mqm);q.position.set(p.x+f[0],3.35,p.z+f[1]);q.rotation.y=f[3]*Math.atan2(1.85,0.9);(p.cut||scene).add(q)});
-
+    // the name again, one letter above the next, down both faces of the tall blade sign
+    var blc=document.createElement('canvas');blc.width=128;blc.height=1024;var blg=blc.getContext('2d');blg.fillStyle='#15101a';blg.font='900 96px '+DECOF;blg.textAlign='center';blg.textBaseline='middle';
+    mqt.split('').forEach(function(ch,i){blg.fillText(ch,64,62+i*112)});var blx=new THREE.CanvasTexture(blc);blx.anisotropy=8;var blm=new THREE.MeshBasicMaterial({map:blx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8});
+    [-1,1].forEach(function(q){var bl=new THREE.Mesh(new THREE.PlaneGeometry(0.62,5.8),blm);bl.position.set(p.x-2.78+q*0.153,6.6,p.z+3.92);bl.rotation.y=q*Math.PI/2;(p.cut||scene).add(bl)});
     [-1,1].forEach(function(q){cyl(0.05,0.05,1,6,0xe0b84a,p.x+q*1.7,0.5,fz+1.6);ell(0.1,0.1,0.1,0xe0b84a,p.x+q*1.7,1.05,fz+1.6);cyl(0.18,0.2,0.06,8,0xe0b84a,p.x+q*1.7,0.03,fz+1.6);box(0.06,0.06,1.2,0xa8243a,p.x+q*1.7,0.85,fz+1.0)});
     var cx=p.x+3.1,cz=fz+2.2;shrink(cx,cz,0.7,function(){box(1.1,0.8,0.7,0xc9302f,cx,0.75,cz);box(1,0.7,0.6,new THREE.MeshLambertMaterial({color:0xdff1f7,transparent:true,opacity:0.5}),cx,1.5,cz,null,true);
       blob(0.36,0xf7e39a,cx,1.35,cz,null,0.7);box(1.3,0.12,0.9,0xc9302f,cx,1.92,cz);box(1.3,0.06,0.9,WHITE,cx,2,cz);
