@@ -2464,7 +2464,7 @@ if(!(navigator.connection&&navigator.connection.saveData))setTimeout(function(){
   setTimeout(function(){DRVS.forEach(function(g,i){g.userData.driver=DRIVERS[i];driver(g)})},1200)})},400);
 (function(){var C=DRVS.map(function(g,i){return g.userData.sim={g:g,x:g.position.x,wait:i?0:4,r:g.userData.bus?0.5:i===2?0.39:i===1?0.31:WR}});
   critters.push(function(t,dt){C.forEach(function(c){if(c.wait>0){c.wait-=dt;return}
-    var ahead=c.x-st.x,stop=(Math.abs(st.z+2.6)<2.4&&ahead>0&&ahead<8)||!!c.g.userData.hold;
+    var ahead=c.x-st.x,stop=((st.z>-4.1&&st.z<-0.7)&&ahead>0&&ahead<8)||!!c.g.userData.hold;
     if(stop){c.held=(c.held||0)+dt;if(c.held>(c.honk||0.5)){c.honk=c.held+2.6+Math.random()*2;honk(c.r>0.37?300:c.r<0.33?430:370)}}else{c.held=0;c.honk=0}
     if(c.g.userData.dwell>0)stop=true;SIG.forEach(function(S){var d=c.x-S.x;if(S.red&&d>4&&d<10)stop=true});   // waiting at the bus stop, or at a red light: no horn
     C.forEach(function(o){var d=c.x-o.x;if(o!==c&&d>0&&d<(o.g.userData.bus||c.g.userData.bus?13.5:11))stop=true});

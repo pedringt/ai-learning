@@ -1,4 +1,4 @@
-# State: a two-storey streamline art deco studio. Original design for Context Switch Town.
+# State: a two-storey art deco office with a glass block entrance and a small corner tower. Original design for Context Switch Town.
 # Run inside Blender with BLIB set to the path of blib.py: exec(open('state_build.py').read(), {'BLIB': '.../blib.py'}).
 # Then join each parts[...] list into state_front / state_back / state_sides / state_roof, box-project UVs (blib.box_uv),
 # export the four as GLB (Y up, modifiers applied) and compress with gltfpack (command in ASSETS.md).
@@ -8,7 +8,7 @@ import bpy, bmesh, math
 from mathutils import Vector, Matrix
 exec(open(BLIB).read())
 
-W, D, R, T, H = 8.0, 7.0, 1.1, 0.3, 6.6
+W, D, R, T, H = 8.0, 7.0, 0.45, 0.3, 6.6
 hw, hd = W/2, D/2
 SPLIT_F, SPLIT_B = -2.2, hd - T
 clear_coll('State'); C = coll('State')
@@ -28,8 +28,9 @@ def corner_path(off, yend=SPLIT_F, seg=10):
 # openings: (x0, x1, z0, z1) on the front/back, (y0, y1, z0, z1) on the sides
 DOOR = (-0.55, 0.55, 0.3, 2.75)
 SHOP = [(-2.65, -1.35, 0.75, 2.55), (1.35, 2.65, 0.75, 2.55)]
-UP = [(-2.6, -1.0, 3.8, 5.3), (1.0, 2.6, 3.8, 5.3)]
-GB = (-0.45, 0.45, 3.35, 5.75)          # glass block strip above the entrance
+UP = [(-2.65, -1.5, 3.8, 5.3), (1.5, 2.65, 3.8, 5.3)]
+GB = (-0.55, 0.55, 3.3, 5.8)            # glass block above the entrance
+GBS = [(-1.2, -0.72, 0.55, 5.8), (0.72, 1.2, 0.55, 5.8)]   # tall glass block panels either side of it
 SIDE = [(-0.9, 0.6, 0.9, 2.5), (-0.9, 0.6, 3.8, 5.3)]
 BACKO = [(1.6, 2.6, 0.3, 2.4), (-2.6, -1.0, 0.9, 2.4), (-2.6, -1.0, 3.8, 5.3), (1.0, 2.6, 3.8, 5.3)]
 PORT_A = math.radians(45); PORT_Z = 4.55; PORT_R = 0.32
@@ -44,7 +45,7 @@ def wall_obj(name, bm, piece):
     for f in bm.faces: f.material_index = 1 if all(inside_inner(v.co) for v in f.verts) else 0
     o = add(piece, new_obj(name, bm, ['stucco', 'interior'], C)); add_bevel(o, 0.03, 3); return o
 po, pi_ = corner_path(0), corner_path(-T)
-FO = [DOOR] + SHOP + UP + [GB]
+FO = [DOOR] + SHOP + UP + [GB] + GBS
 ZS = sorted(set([0, H] + [o[2] for o in FO] + [o[3] for o in FO]))
 fr = merge_bms([ring_levels(po[:12], pi_[:12], ZS, (True, False)), ring_levels(po[12:], pi_[12:], ZS, (False, True)),
                 holed_wall(-(hw-R), hw-R, 0, H, FO, T, lambda u, v, w: (u, -hd+w, v), end_caps=False)])
@@ -64,15 +65,6 @@ for (nm, z0, z1, mt, out, inn) in [('base', 0, 0.42, 'base', 0.035, -0.02), ('co
     strip([Vector((-hw-out, hd+out)), Vector((hw+out, hd+out))], [Vector((-hw-out, hd-T-0.04 if nm == 'coping' else hd+inn)), Vector((hw+out, hd-T-0.04 if nm == 'coping' else hd+inn))], z0, z1, nm+'_back', mt, 'back')
 
 # the long ground-floor eyebrow wraps the rounded corners; three speed lines run round each corner
-strip(corner_path(0.55, -1.4), corner_path(-0.05, -1.4), 2.88, 3.0, 'eyebrow_low', 'trim', 'front', 0.03)
-for i, z in enumerate((1.15, 1.42, 1.69)):
-    for sx in (-1, 1):
-        seg = 10; pts_o = []; pts_i = []
-        for k in range(seg+1):
-            a = (math.pi + (math.pi/2)*k/seg) if sx < 0 else (1.5*math.pi + (math.pi/2)*k/seg)
-            pts_o.append(Vector((sx*(hw-R) + (R+0.04)*math.cos(a), -hd+R + (R+0.04)*math.sin(a))))
-            pts_i.append(Vector((sx*(hw-R) + (R-0.02)*math.cos(a), -hd+R + (R-0.02)*math.sin(a))))
-        strip(pts_o, pts_i, z, z+0.09, 'speed%d_%d' % (i, sx), 'trim', 'front', 0.012)
 for (x0, x1, z0, z1) in UP:
     add('front', box('brow_up', x1-x0+0.5, 0.45, 0.09, (x0+x1)/2, -hd-0.2, z1+0.22, 'trim', C, 0.02))
 for sx in (-1, 1):
@@ -80,14 +72,20 @@ for sx in (-1, 1):
 for (x0, x1, z0, z1) in BACKO[2:]:
     add('back', box('brow_back', x1-x0+0.5, 0.4, 0.09, (x0+x1)/2, hd+0.18, z1+0.22, 'trim', C, 0.02))
 
-# stepped parapet over the centre of the front, with three fins on top
-add('front', box('step1', 5.0, T+0.12, 0.55, 0, -hd+T/2-0.06, H+0.14+0.275, 'stucco', C, 0.03))
-add('front', box('step1_cap', 5.1, T+0.22, 0.1, 0, -hd+T/2-0.06, H+0.69+0.05, 'trim', C, 0.02))
-add('front', box('step2', 3.2, T+0.2, 0.6, 0, -hd+T/2-0.1, H+0.79+0.3, 'stucco', C, 0.03))
-add('front', box('step2_cap', 3.3, T+0.3, 0.1, 0, -hd+T/2-0.1, H+1.39+0.05, 'trim', C, 0.02))
-for fx, top in ((-0.5, 8.55), (0, 8.95), (0.5, 8.55)):
-    add('front', box('fin', 0.14, 0.42, top-(H+1.49), fx, -hd+0.05, (top+H+1.49)/2, 'trim', C, 0.03))
-    add('front', box('fin_edge', 0.06, 0.06, top-(H+1.49)-0.1, fx, -hd-0.17, (top+H+1.49)/2-0.05, 'accent', C, 0.0))
+# a small corner tower in place of the centre parapet: a stepped block with a glass block slit and a mast
+TX, TY, TW, TD = -hw+1.3, -hd+0.95, 2.3, 1.6
+add('front', box('tower', TW, TD, 2.0, TX, TY, H+0.14+1.0, 'stucco', C, 0.04))
+add('front', box('tower_cap', TW+0.16, TD+0.16, 0.12, TX, TY, H+2.14+0.06, 'trim', C, 0.02))
+add('front', box('tower2', TW-0.8, TD-0.5, 0.6, TX, TY, H+2.26+0.3, 'stucco', C, 0.03))
+add('front', box('tower2_cap', TW-0.68, TD-0.38, 0.1, TX, TY, H+2.86+0.05, 'trim', C, 0.02))
+add('front', box('tower_band', TW+0.04, TD+0.04, 0.1, TX, TY, H+0.5, 'accent', C, 0.0))
+for k in range(7):
+    for i in range(2):
+        add('front', box('tblock', 0.2, 0.08, 0.2, TX-0.11+0.22*i, TY-TD/2-0.01, H+0.75+0.21*k, 'glassblock', C, 0.018, 2))
+add('front', cyl('mast', 0.04, 1.3, TX, TY, H+2.96+0.65, 'frame', C, segs=8))
+add('front', cyl('mast_ball', 0.1, 0.18, TX, TY, H+4.3, 'accent', C, segs=10))
+for fx in (-0.75, 0.75):
+    add('front', box('tfin', 0.1, 0.3, 1.7, TX+fx, TY-TD/2-0.12, H+1.2, 'trim', C, 0.02))
 
 # entrance canopy with a rounded front and a navy fascia
 cw, cd, cr = 2.8, 1.2, 0.45
@@ -124,36 +122,13 @@ for sx in (-1, 1):
     window_side(*SIDE[0], sx, bars=(1.95,)); window_side(*SIDE[1], sx, bars=(4.3, 4.8))
 for (x0, x1, z0, z1) in BACKO[1:]: window_front(x0, x1, z0, z1, hd, 'back', bars=((z0+z1)/2,), facing=1)
 
-# glass block strip: 4 x 12 bevelled blocks set in a white surround
-x0, x1, z0, z1 = GB; nx, nz = 4, 12; bw, bh = (x1-x0)/nx, (z1-z0)/nz
-for i in range(nx):
-    for k in range(nz):
-        add('front', box('gblock', bw-0.012, 0.1, bh-0.012, x0+bw*(i+0.5), -hd+0.15, z0+bh*(k+0.5), 'glassblock', C, 0.018, 2))
-add('front', box('gb_sill', x1-x0+0.2, 0.18, 0.07, 0, -hd-0.05, z0-0.035, 'trim', C, 0.015))
-
-# portholes: chrome ring and glass
-for sx in (-1, 1):
-    a = math.pi + PORT_A if sx < 0 else 1.5*math.pi + (math.pi/2 - PORT_A)
-    nx_, ny_ = math.cos(a), math.sin(a)
-    cx = sx*(hw-R) + (R-0.1)*nx_; cy = -hd+R + (R-0.1)*ny_
-    tor = bmesh.new();
-    # a torus as the chrome rim
-    seg, rs, rr = 28, 8, 0.045
-    rings = []
-    for i in range(seg):
-        th = 2*math.pi*i/seg; ring = []
-        for j in range(rs):
-            ph = 2*math.pi*j/rs
-            ring.append(tor.verts.new(((PORT_R+rr*math.cos(ph))*math.cos(th), rr*math.sin(ph), (PORT_R+rr*math.cos(ph))*math.sin(th))))
-        rings.append(ring)
-    for i in range(seg):
-        for j in range(rs):
-            tor.faces.new((rings[i][j], rings[(i+1)%seg][j], rings[(i+1)%seg][(j+1)%rs], rings[i][(j+1)%rs]))
-    rim = add('front', new_obj('port_rim', tor, 'frame', C))
-    for p in rim.data.polygons: p.use_smooth = True
-    rim.rotation_euler = (0, 0, a - 1.5*math.pi); rim.location = (sx*(hw-R) + (R+0.02)*nx_, -hd+R + (R+0.02)*ny_, PORT_Z)
-    gl = add('front', cyl('port_glass', PORT_R, 0.02, 0, 0, 0, 'glass', C, axis='Y', segs=24))
-    gl.rotation_euler = (0, 0, a - 1.5*math.pi); gl.location = (sx*(hw-R) + (R+0.005)*nx_, -hd+R + (R+0.005)*ny_, PORT_Z)
+# glass block: a panel above the door and a tall one either side, bevelled blocks about 0.24 m square
+for (x0, x1, z0, z1) in [GB] + GBS:
+    nx, nz = max(1, round((x1-x0)/0.24)), max(1, round((z1-z0)/0.24)); bw, bh = (x1-x0)/nx, (z1-z0)/nz
+    for i in range(nx):
+        for k in range(nz):
+            add('front', box('gblock', bw-0.012, 0.1, bh-0.012, x0+bw*(i+0.5), -hd+0.15, z0+bh*(k+0.5), 'glassblock', C, 0.018, 2))
+    add('front', box('gb_sill', x1-x0+0.16, 0.18, 0.07, (x0+x1)/2, -hd-0.05, z0-0.035, 'trim', C, 0.015))
 
 # ---------- doors and steps ----------
 x0, x1, z0, z1 = DOOR; yd = -hd + 0.2
