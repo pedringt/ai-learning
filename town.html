@@ -3062,6 +3062,29 @@ var POSET=null,FREECAM=null;window.__town={freeze:function(b){FROZEN=!!b},eggs:f
 places.forEach(function(p){if(Math.hypot(st.x-p.door[0],st.z-p.door[1])<2.2){setView(viewFor(p));camAng=camAngT}});
 // coming back from another tab: one long frame is not a slow device, so the measuring starts again
 document.addEventListener('visibilitychange',function(){qAcc=0;qCnt=0;t0=performance.now()-3000});
+// ---------- debug menu (?debug): a testing aid, never shown to visitors ----------
+if(/[?&]debug\b/.test(location.search))(function(){
+  var d=document.createElement('div');d.id='debug';d.style.cssText='position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:9;display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;max-width:92vw;padding:8px 10px;border-radius:10px;background:rgba(12,14,24,.88);color:#fff;font:600 12px/1.2 system-ui,sans-serif';
+  var CSS='font:inherit;color:#fff;background:#2a3142;border:1px solid #55607a;border-radius:6px;padding:5px 8px;cursor:pointer';
+  function btn(t,f){var e=document.createElement('button');e.type='button';e.textContent=t;e.style.cssText=CSS;e.addEventListener('click',function(){f(e)});d.appendChild(e);return e}
+  function jump(x,z){stopWalk();st.x=x;st.z=z;fol.x=x;fol.z=z;camSnap=true}
+  var sel=document.createElement('select');sel.style.cssText=CSS;sel.setAttribute('aria-label','Jump to a place');
+  [['','Jump to…']].concat(places.map(function(q){return [q.id,q.name]}),[['@beach','Beach'],['@pier','Pier'],['@pond','Pond']]).forEach(function(o){var e=document.createElement('option');e.value=o[0];e.textContent=o[1];sel.appendChild(e)});
+  sel.addEventListener('change',function(){var v=sel.value,q=places.filter(function(x){return x.id===v})[0];
+    if(q){jump(q.door[0],q.door[1]);setView(viewFor(q))}else if(v==='@beach')jump(-6,-35);else if(v==='@pier')jump(-22,-33);else if(v==='@pond')jump(POND.x,POND.z-POND.r-2);
+    sel.value='';sel.blur()});
+  d.appendChild(sel);
+  btn('Day / night',function(){$('nite').click()});
+  btn('Freeze: off',function(e){FROZEN=!FROZEN;e.textContent='Freeze: '+(FROZEN?'on':'off')});
+  btn('Speed: 1x',function(e){SPEED=SPEED===1?4:SPEED===4?8:1;e.textContent='Speed: '+SPEED+'x'});
+  btn('Flat view',function(){tiltT=TMIN});
+  btn('Reset view',function(){resetView()});
+  btn('Finish stops',function(){MSTOPS.forEach(function(q){prog.stops[q.id]=1});saveProg();location.reload()});
+  btn('Clear progress',function(){try{localStorage.removeItem(MKEY);localStorage.removeItem('cs-town')}catch(e){}location.reload()});
+  var out=document.createElement('span');out.style.cssText='min-width:150px;font-variant-numeric:tabular-nums;opacity:.85';d.appendChild(out);
+  setInterval(function(){out.textContent='x '+st.x.toFixed(1)+'  z '+st.z.toFixed(1)+'  '+(near?near.id:'-')},250);
+  document.body.appendChild(d);
+})();
 requestAnimationFrame(frame);
 })();
 </script>

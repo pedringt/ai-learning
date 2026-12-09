@@ -18,6 +18,7 @@ qa-js:
 	if [ -z "$$files" ]; then echo "No state-*-tests.js files found"; exit 1; fi; \
 	for f in $$files; do echo "==> $$f"; node "$$f"; done
 	node --test tools/portfolio-editor/test/*.test.js
+	node --test tools/town/test/*.test.js
 
 # Tests that need a real model key (#624). qa-python unsets the keys, so they run only here: about 50 Haiku calls,
 # well under $0.20. OPENAI_API_KEY is unset because State runs on Anthropic, so the OpenAI comparisons stay skipped.
