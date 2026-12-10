@@ -70,9 +70,9 @@ var places=[
   blurb:'Please Rewind is a daily movie puzzle game set in an independent video store. I designed and built it, and it\'s live now with a new puzzle every day.',
   actions:[["Play today's puzzle",'https://pleaserewindgame.com/']]},
  {id:'park',fun:true,name:'Fountain Park',kind:'Just for fun',x:-44,z:13,w:5.4,d:5.4,h:0,classic:SITE,
-  blurb:'Nothing to read here. Take a breath.'}
+  blurb:'Nothing to read here. Take a breath.',door:[-48.6,10.6]}
 ];
-places.forEach(function(p){var s=p.z<0?1:-1;p.s=s;p.door=[p.x,-s*7];p.actions=p.actions||[];p.items=p.items||[];if(p.inside)p.tip='Step up to look inside: the objects are '+(TOUCH?'tappable':'clickable')+' too.';if(TOUCH&&p.blurbT)p.blurb=p.blurbT});
+places.forEach(function(p){var s=p.z<0?1:-1;p.s=s;p.door=p.door||[p.x,-s*7];p.actions=p.actions||[];p.items=p.items||[];if(p.inside)p.tip='Step up to look inside: the objects are '+(TOUCH?'tappable':'clickable')+' too.';if(TOUCH&&p.blurbT)p.blurb=p.blurbT});
 
 // ---------- DOM helpers ----------
 var $=function(id){return document.getElementById(id)};
@@ -125,7 +125,7 @@ function openDirectory(){
 }
 var CAREER=[['Applied-AI product work','Independent, now. Built State, Tastemake and Project Health.'],['Project manager','Synapse Studios, 2016 to 2022. Several client teams at once.'],['QA analyst','Synapse Studios, from 2013.']];
 var SKILLS=[
- ['Applied AI product',[['State: live tool','https://state.contextswitch.tech/'],['State case study',SITE+'implementation-context.html'],['Tastemake case study',SITE+'tastemake.html'],['Where AI Earned Its Place in State',SITE+'state-architecture-cost.html']]],
+ ['Applied AI product',[['State: live tool','https://state.contextswitch.tech/'],['State case study',SITE+'implementation-context.html'],['Tastemake: live tool','https://tastemake.vercel.app/'],['Tastemake case study',SITE+'tastemake.html'],['Where AI Earned Its Place in State',SITE+'state-architecture-cost.html']]],
  ['Quality and testing',[['Debugging AI Systems',SITE+'debugging-ai-systems.html'],['Testing probabilistic systems',CS+'Testing_and_Evaluating_AI_Systems.html'],['AI product evals',CS+'AI_Product_Evals_Cheat_Sheet.html']]],
  ['Project and release management',[['Project Health dashboard',SITE+'project-health.html'],['Project Health case study',SITE+'project-health-case-study.html'],['AI pilot to production',CS+'ai-pilot-to-production.html']]],
  ['AI governance and risk',[['Evaluating a Legal AI Opportunity',SITE+'legal-ai-governance.html'],['AI Governance Handbook',SITE+'ai-governance-handbook.html'],['AI governance, safety and privacy',CS+'AI_Governance_Risk_PM_Cheat_Sheet.html']]],
