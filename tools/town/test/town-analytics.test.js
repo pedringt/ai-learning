@@ -1,0 +1,52 @@
+// The town's analytics calls (Dec 9). SITE_ANALYTICS.md's rule is that events carry no typed text and no page
+// content: fixed event names and short fixed tokens only. These tests fail if a call is added that could carry
+// anything else, so the rule is checked rather than remembered.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const SRC = path.join(__dirname, '..', '..', '..', 'town-src');
+const EVENTS = ['town_entered', 'town_load', 'town_walk_gave_up'];
+const PROPS = ['wait', 'place'];
+
+function sources() {
+  return fs.readdirSync(SRC).filter(f => f.endsWith('.js'))
+    .map(f => ({ file: f, text: fs.readFileSync(path.join(SRC, f), 'utf8') }));
+}
+
+function calls() {
+  const out = [];
+  for (const { file, text } of sources()) {
+    const re = /siteTrack\(([^;]*?)\)(?=[;}])/g;
+    let m;
+    while ((m = re.exec(text))) out.push({ file, args: m[1] });
+  }
+  return out;
+}
+
+test('every town analytics event is sent through window.siteTrack', () => {
+  // siteTrack is defined only on the production hosts, and not for a browser that opted out or sends GPC/DNT.
+  // Calling umami directly would skip all of that.
+  for (const { file, text } of sources()) {
+    assert.ok(!/\bumami\b/.test(text), `${file} should not reach umami directly; use window.siteTrack`);
+  }
+});
+
+test('each call names its event with a literal, and sends at most one fixed property', () => {
+  const found = calls();
+  assert.ok(found.length >= EVENTS.length, 'expected the town to send its events');
+  for (const { file, args } of found) {
+    const ok = /^'[a-z_]+',\s*(null|\{\s*[a-z]+\s*:\s*[A-Za-z_$][\w$]*\s*\})$/.test(args.trim());
+    assert.ok(ok, `${file}: siteTrack(${args}) must pass a literal event name and null or one property`);
+    const name = args.trim().match(/^'([a-z_]+)'/)[1];
+    assert.ok(EVENTS.includes(name), `${file}: unknown event ${name}; add it to SITE_ANALYTICS.md and to this test`);
+    const prop = args.match(/\{\s*([a-z]+)\s*:/);
+    if (prop) assert.ok(PROPS.includes(prop[1]), `${file}: unexpected property ${prop[1]}`);
+  }
+});
+
+test('the events are documented', () => {
+  const doc = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'docs', 'product', 'SITE_ANALYTICS.md'), 'utf8');
+  for (const e of EVENTS) assert.ok(doc.includes(e), `SITE_ANALYTICS.md does not mention ${e}`);
+});

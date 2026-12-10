@@ -61,6 +61,22 @@ When it does send:
 
 Umami records the page URL with every event, so the page an event came from needs no property.
 
+## The town (`/town`)
+
+Added Dec 9, 2026 (Paige), after a walk to the arcade was found to give up silently ([#760](https://github.com/pedringt/ai-learning/issues/760)). The question these answer is **where do visitors get stuck**, not what they look at. They are sent through `window.siteTrack`, so the privacy rules above apply unchanged.
+
+| Event | Property | When |
+|---|---|---|
+| `town_entered` | — | the "Explore the town" button is pressed. Against `/town` page views, this is how many visitors actually go in. |
+| `town_load` | `wait`: `0-3s` / `3-6s` / `6-12s` / `12s+` | sent with `town_entered`: how long the town took to be ready on that device. A bucket, never the raw number. |
+| `town_walk_gave_up` | `place`: a place id, or `spot` for a walk to a clicked spot | the town could not finish a walk and abandoned it. Nothing is sent when the visitor stops a walk themselves. |
+
+`town_walk_gave_up` should be rare. If one place keeps appearing, that place is unreachable from somewhere, which is #760.
+
+**Cost.** `town_entered` is 1 event; `town_load` is 2 (event plus property); `town_walk_gave_up` is 2 and only on failure. So an ordinary visit adds 3 to the monthly count.
+
+`tools/town/test/town-analytics.test.js` fails if a call is added that could carry free text, if an event is not listed here, or if the town reaches Umami directly instead of through `window.siteTrack`.
+
 ## Reading it (suggested Umami views)
 
 - **Case study reading.** Events → `read_depth`, filter by page URL, break down by `depth`. Compare 75/100 counts with the page's views.

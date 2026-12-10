@@ -288,7 +288,13 @@ function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE
       if(nearTown){var Ms=[];list.forEach(function(p,i){var m4=new THREE.Matrix4();im.getMatrixAt(i,m4);Ms.push(m4)});PALMI.push({im:im,list:list,M:Ms,hid:[]})}})});
   critters.push(function(t){PALMU.uT.value=reduce?0:t})}
 var TREEG=[];   // each leafy tree is its own group, so one that blocks the view can be hidden whole (Paige, Dec 9)
-function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
+// Dec 9: a trunk stood in front of the Fountain Park sign and a frond across the Welcome sign. Trees planted inside
+// these boxes are pushed out to the nearest edge, so both faces of a sign stay readable.
+var SIGNCLEAR=[{x:-33.6,z:7.6,w:4.4,d:4.4},{x:-51.6,z:17.6,w:3.9,d:4.8}];
+function offSigns(x,z){SIGNCLEAR.forEach(function(s){var dx=x-s.x,dz=z-s.z;
+  if(Math.abs(dx)<s.w&&Math.abs(dz)<s.d){
+    if(s.w-Math.abs(dx)<s.d-Math.abs(dz))x=s.x+(dx<0?-s.w:s.w);else z=s.z+(dz<0?-s.d:s.d)}});return [x,z]}
+function tree(x,z,k,sp){var _o=offSigns(x,z);x=_o[0];z=_o[1]; // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
   if(sp===0||sp==='pine'||sp==='spruce'||sp==='poplar')sp='royal';
   if(sp===1){var r=rnd();sp=r<0.5?'coco':r<0.7?'royal':'grape'}
   if(sp==='birch')sp='coco';
