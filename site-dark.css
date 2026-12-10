@@ -875,3 +875,7 @@ html[data-theme="dark"] body main.case-system-page[data-accent="tastemake"] .sea
 html[data-theme="dark"] body main.case-system-page[data-accent="project-health"] .section > p:has(+ table.ph-changes) *{color:#d9d4e2 !important}
 html[data-theme="dark"] body main[data-accent="state"] .authority-map .am-steps li:nth-child(n+2) :is(strong,.am-owner),
 html[data-theme="dark"] body main.case-system-page[data-accent="tastemake"] .seam-learning > p:has(> .lead-in) .lead-in{color:var(--dk-accent) !important}
+/* Tastemake hero band (Dec 10, Paige): the generated dark tint, rgb(52 25 36), read as muddy maroon. A plum at the same lightness sits with the State and Project Health bands. Dark mode only. */
+html[data-theme="dark"] body main.case-system-page[data-accent="tastemake"]{
+  --cc-tint:#2b1b34;
+}
