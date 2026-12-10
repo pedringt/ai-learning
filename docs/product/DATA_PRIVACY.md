@@ -143,6 +143,7 @@ Since Dec 3 (DEC-037) the portfolio and the State app count page views and a few
 - Umami sets no cookies. URLs lose every query parameter except `utm_*` and `ref` (reduced to short tokens) and the hash. Referrers are cut to their origin.
 - Events are fixed names with one fixed-token property: never link URLs, email addresses, typed text or page content. State pages send page views only; State's own usage events stay first-party.
 - Data is held by Umami (a third party) for 6 months.
+- Since Dec 10 (DEC-040) the portfolio (not State) also sends the same page views and events to Paige's own collector on Cloudflare, plus a scrubbed `client_error` signal that never goes to Umami. It stores country, region and city (looked up from the request, which is then discarded), device class, browser, OS and a monthly-resetting keyed hash instead of an IP address; raw events are deleted after about 6 months. Same gates as Umami. It is read only through a private dashboard; the public Project Health page must not show any of it. See [SITE_ANALYTICS.md](SITE_ANALYTICS.md#second-sink-site-insights-dec-10-dec-040).
 
 ## Project Health privacy boundary
 

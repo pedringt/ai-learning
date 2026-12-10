@@ -92,16 +92,15 @@ Added Dec 9, 2026 (Paige), after a walk to the arcade was found to give up silen
 
 Open a production page, open the network panel, and look for `cloud.umami.is/script.js` and a request to `api-gateway.umami.dev/api/send` (or `cloud.umami.is/api/send`). Then open it with `?nostats` and confirm neither loads. On staging, neither should ever load.
 
-## Second sink: Site Insights (Dec 10, OFF)
+## Second sink: Site Insights (Dec 10, DEC-040)
 
-`site-analytics.js` can also send the portfolio's page views and events to Paige's own collector (a Cloudflare Worker and D1 database, repo `pedringt/site-insights`, plan in its `PLAN.md`). It exists because Umami's free plan has no API, so nothing could read the numbers back.
+`site-analytics.js` also sends the portfolio's page views and events to Paige's own collector: a Cloudflare Worker and D1 database (repo `pedringt/site-insights`, plan in its `PLAN.md`). It exists because Umami's free plan has no API, so nothing could read the numbers back, and it has no error or load-health data. Umami keeps running alongside until the two have been compared for a couple of weeks.
 
-- **Off until `COLLECTOR_URL` is set.** It is empty in the code, so nothing is sent anywhere new. Setting it is a separate, reviewed change that needs the production collector to exist and Paige's go-ahead.
+- `COLLECTOR_URL` in the loader is the production Worker's `/collect`. Setting it to an empty string turns the sink off again.
 - Portfolio pages only. State keeps its own usage events and sends nothing here.
-- It sits behind the same gates as Umami: production hosts only, Global Privacy Control, Do Not Track and `?nostats` all stop it, because it is only reached after `blockReason()` passes.
-- Sends: path, `utm_*`/`ref` tokens, referrer origin, screen size, language (page views); event name plus one short token (events). Same trimming as above.
-- Never sends: IP address (the collector never stores one either), cookies, typed text, full URLs, the `#hash`.
+- It sits behind the same gates as Umami: production hosts only, and Global Privacy Control, Do Not Track and `?nostats` all stop it, because it is only reached after `blockReason()` passes. The collector also refuses unknown origins and honours GPC and DNT on its side. `state-site-analytics-tests.js` checks each of these.
+- Sends: path, `utm_*`/`ref` tokens, referrer origin, screen size and language (page views); event name plus one short token (events). Same trimming as above.
+- Never sends or stores: an IP address, cookies, typed text, full URLs, the `#hash`, a raw user agent. The collector derives only country, region, city, device class, browser and OS at the edge, then discards the originals.
 - `client_error` goes to this sink only, never Umami: `errorname:scriptfile:line`, at most 5 distinct per page view, no message text.
-- Collector side: visitor id is a keyed hash that resets monthly (Paige's decision), raw events are deleted after about 6 months, the dashboard is private (emailed-code sign-in).
-
-Before turning it on: update `DATA_PRIVACY.md` / the site privacy wording for the portfolio if it mentions Umami as the only analytics provider.
+- The collector's visitor id is a keyed hash of IP + user agent + the calendar month, so one device counts as one visitor for a month and everyone resets on the 1st. Counts are estimates (a phone changing network looks like two visitors).
+- Raw events are deleted after about 6 months (183 days) by a daily job. Reading the data needs a private dashboard behind an emailed sign-in code (not built yet); Project Health must not show any of it.

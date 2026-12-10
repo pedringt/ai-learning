@@ -94,12 +94,21 @@ check('Do Not Track stops it',A.blockReason(fakeWin({nav:{doNotTrack:'1'}}))==='
   }
 }
 
-// Site Insights sink (Dec 10): Paige's own collector. OFF until COLLECTOR_URL is set.
+// Site Insights sink (Dec 10, DEC-040): Paige's own collector, portfolio pages only.
 {
   const spy=()=>{const calls={beacon:[],fetch:[]};return{calls,nav:{sendBeacon:(u,b)=>{calls.beacon.push([u,b]);return true;}},fetch:(u,o)=>{calls.fetch.push([u,o]);return Promise.resolve();}};};
   const s=spy(),w=fakeWin({nav:s.nav});w.fetch=s.fetch;w.document={referrer:'https://www.linkedin.com/feed/update/1?x=1'};
   A.start(w,fakeDoc());w.siteTrack('town_entered',null);
-  check('the Site Insights sink is OFF by default: no beacon and no fetch',s.calls.beacon.length===0&&s.calls.fetch.length===0);
+  check('portfolio pages send a page view and events to the collector',s.calls.beacon.length===2&&JSON.parse(s.calls.beacon[0][1]).type==='pageview'&&JSON.parse(s.calls.beacon[1][1]).name==='town_entered');
+  check('the collector URL is the production Worker, over https',/^https:\/\/site-insights\.please-rewind\.workers\.dev\/collect$/.test(s.calls.beacon[0][0]));
+  const sb=spy(),wb=fakeWin({host:'localhost',nav:sb.nav});wb.fetch=sb.fetch;wb.document={referrer:''};A.start(wb,fakeDoc());
+  check('a blocked host sends nothing to the collector',sb.calls.beacon.length===0&&sb.calls.fetch.length===0);
+  const sg=spy(),wg=fakeWin({nav:Object.assign({globalPrivacyControl:true},sg.nav)});wg.fetch=sg.fetch;wg.document={referrer:''};A.start(wg,fakeDoc());
+  check('Global Privacy Control sends nothing to the collector',sg.calls.beacon.length===0&&sg.calls.fetch.length===0);
+  const so=spy(),wo=fakeWin({store:{paigeOwnerMode:'true'},nav:so.nav});wo.fetch=so.fetch;wo.document={referrer:''};A.start(wo,fakeDoc());
+  check('an opted-out browser (?nostats) sends nothing to the collector',so.calls.beacon.length===0&&so.calls.fetch.length===0);
+  const ss=spy(),wst=fakeWin({host:'state.contextswitch.tech',nav:ss.nav});wst.fetch=ss.fetch;wst.document={referrer:''};A.start(wst,fakeDoc());
+  check('State pages send nothing to the collector',ss.calls.beacon.length===0&&ss.calls.fetch.length===0);
   check('propToken keeps one short lower-case token and drops anything address-like',
     A.propToken({depth:50})==='50'&&A.propToken({type:'Email'})==='email'&&A.propToken({host:'a@b.com'})===''&&A.propToken({x:'https://x.test'})===''&&A.propToken(null)===''&&A.propToken({w:'a'.repeat(99)}).length===40);
   const w2=fakeWin({search:'?utm_source=LinkedIn&email=a@b.c&q=secret',nav:{language:'en-US'}});

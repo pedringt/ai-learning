@@ -22,10 +22,9 @@
   // Query parameters kept on page URLs. Everything else (and the #hash) is dropped before sending.
   var KEPT_PARAMS=['utm_source','utm_medium','utm_campaign','ref'];
   var CONTACT_HOSTS={'www.linkedin.com':'linkedin','linkedin.com':'linkedin','github.com':'github'};
-  // Second sink (Site Insights, Dec 10): Paige's own collector, a Cloudflare Worker. Empty means OFF: nothing is sent there.
-  // Set it to the production collector's /collect URL only once that Worker exists and Paige has said go.
+  // Second sink (Site Insights, Dec 10, DEC-040): Paige's own collector, a Cloudflare Worker. Empty means OFF.
   // Portfolio pages only (State keeps its own usage events). Same opt-outs, same trimming, one short token per event.
-  var COLLECTOR_URL='';
+  var COLLECTOR_URL='https://site-insights.please-rewind.workers.dev/collect';
 
   function optOutFromUrl(win){
     try{
