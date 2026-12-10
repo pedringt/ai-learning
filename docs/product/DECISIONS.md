@@ -896,3 +896,52 @@ The 100K-events-a-month cap counts each event property as an event. Ad blockers 
 **Revisit when**
 Monthly events approach the cap, or a paid plan (API access) becomes worth it.
 
+
+### DEC-038 — A scored proposal is judged on meaning, not on one literal phrase list
+
+**Status:** Decided (Paige, Dec 9)
+**Date:** 2026-12-09
+**Related:** #759, state-project-complete/eval/quality_harness.py, eval/review_interpretation_scenarios.py
+
+**Decision**
+- A proposal that records an agreed future change passes when it marks the change as **not yet made**, however it says so. Future-tense wording ("will be revised", "is to be revised", "is scheduled to be") counts as recording the plan; the words "agreed" or "planned" are not required.
+- This is built as **one shared "planned, not done" rule**, not a wider synonym list on the single scenario that was failing, so any scenario needing the same judgement inherits it.
+- The six other review scenarios using hand-written literal phrase groups were audited in the same pass for correct wordings they would wrongly reject.
+- The forbidden-phrase checks are unchanged. Claiming the change is already done still fails.
+
+**Why**
+`review_planned_action_not_stated_as_done` failed 2 of 13 runs on unchanged code with proposals that were correct: "Evaluation criteria and the sample definition will be revised together before the next test round; this revision has not yet been made." The scorer required one of `agreed` / `planned` / `plan to` / `plans to`, so an equivalent paraphrase was recorded as a high-severity failure. The same scenario produced the single failure in the recorded Nov 18 production run.
+
+This widens what counts as correct, which is the direction QA.md warns about ("never loosen a scorer to make a check pass"). It is allowed here because the measured outputs were correct and the matcher was wrong, not because a check was inconvenient.
+
+**Risk**
+A broader accepted wording set can admit a genuinely vague proposal that never commits to the change being unmade. The forbidden phrases and the second required group ("not yet", "has not been") are what still hold the line; if they are ever relaxed, this decision loses its guardrail.
+
+**Revisit when**
+A scenario passes on wording a person would read as overstating, or a semantic scorer replaces phrase matching (#640, paused).
+
+### DEC-039 — State's project status comes from repeated runs, not one model call
+
+**Status:** Decided (Paige, Dec 9)
+**Date:** 2026-12-09
+**Related:** #761, DEC-008, RELEASE.md, project-health-model.js
+
+**Decision**
+- High-severity scenarios run **5 times** per eval run and are scored as a **rate**, not a single pass/fail.
+- A scenario moves State to **Needs attention** only on a **repeat failure: 2 or more of 5**. A single flip does not change the project's status.
+- A single flip is still recorded: the run's `quality-report` artifact carries `attempts`, `failures` and `failure_rate` per scenario, and each suite summary carries `flaked_scenarios`. Showing per-scenario flake rates **on the dashboard** would mean changing the recorded payload's schema, and is deliberately not part of this change.
+- Lower-severity scenarios keep a single sample.
+- `RELEASE.md`'s unsafe-direction gate is unchanged.
+
+**Why**
+Four scenarios were measured flipping on unchanged code in one day (26 runs, `main` d39be02): `review_authority_disagreement` 0/13 (2/6 in retained history), `review_planned_action_not_stated_as_done` 2/13, `review_question_and_state_change` 1/13, `ask_question_answer_no_state_mutation` 1/14.
+
+On Dec 7 the dashboard reported State as needing attention because of a scenario that passes about 90% of the time, while a real scorer defect (#759) and a real behaviour gap (#712) sat unreported in the same suite because they did not fire that night. Two production runs 30 minutes apart on the same build scored 28/29 and 29/29. One sample was deciding a project-level status it could not support.
+
+DEC-008 already measures baseline decomposition as rates over repeated runs for this reason; the review and Ask suites did not.
+
+**Risk**
+Cost and time per run rise: 21 of 29 scenarios are high-severity, so a full run goes from about 29 calls (~$0.02) to about 113 (~$0.09). A real failure that happens less than 2 times in 5 now sits below the escalation line and is visible only as a recorded rate, so a genuine 1-in-5 defect can stay at Watch.
+
+**Revisit when**
+The weekly run's cost matters, a real defect is found sitting under the 2-of-5 line, or rates show a scenario is persistently noisy and should be rewritten instead of repeated.
