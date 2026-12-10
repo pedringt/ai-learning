@@ -294,9 +294,20 @@
     if(holder)holder.innerHTML=starterButtonsHtml(starters);
   }
   window.STATE_ASK_UI={resetForProjectSwitch,closeAskDrawer,relatedResolvedDecisions};
+  // Dec 9 (QA): the launcher is pinned to the window's bottom-right corner (DEC-035 amendment), so it sits over
+  // whatever text is in that corner. It now steps out of the way while you scroll and comes back when you stop.
+  // It stays put while it has keyboard focus, so tabbing to it never makes it disappear.
+  let scrolling=false,scrollTimer=0;
+  function noteScroll(){
+    const launcher=document.getElementById('askStateLauncher');
+    if(launcher&&document.activeElement===launcher)return;
+    if(!scrolling){scrolling=true;syncLauncherVisibility();}
+    clearTimeout(scrollTimer);
+    scrollTimer=setTimeout(()=>{scrolling=false;syncLauncherVisibility();},600);
+  }
   function syncLauncherVisibility(){
     const launcher=document.getElementById('askStateLauncher');if(!launcher)return;
-    const hide=ui.drawerOpen;
+    const hide=ui.drawerOpen||scrolling;
     launcher.classList.toggle('is-hidden',hide);
     repositionLauncher(launcher);
   }
@@ -515,7 +526,7 @@
     if(event.target.closest?.('#askStateDrawer [data-view],#askStateDrawer [data-action="open-related-review"],#askStateDrawer [data-action="go-open-question"]'))setTimeout(closeAskDrawer,0);
   });
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&ui.drawerOpen&&document.getElementById('overlay')?.hidden)closeAskDrawer();});
-  window.addEventListener('scroll',syncLauncherVisibility,{passive:true});window.addEventListener('resize',syncLauncherVisibility,{passive:true});
+  window.addEventListener('scroll',noteScroll,{passive:true});window.addEventListener('resize',syncLauncherVisibility,{passive:true});
 
   // Build the launcher and drawer once; nothing removes them. The launcher is anchored to the drawn view's right edge,
   // so reposition it per drawn view (and on scroll/resize above). This replaced a MutationObserver over the whole
