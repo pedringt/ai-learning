@@ -2207,6 +2207,8 @@ function stopWalk(){path=[];arriving=null;marker.visible=false}
 // Dec 9 (#760): a walk the town could not finish. Only the place's id goes out, never a position, and only on the
 // production hosts for a visitor who has not opted out. Nothing is sent when the visitor stops a walk themselves.
 function gaveUp(){var to=arriving&&arriving.id?arriving.id:'spot';stopWalk();
+  // Paige, Dec 9: say so. It used to stop silently, which looked the same as having arrived.
+  toast('','Couldn’t get there from here.');
   try{if(window.siteTrack)window.siteTrack('town_walk_gave_up',{place:to})}catch(_){}}
 
 var WALKERS=[];
