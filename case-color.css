@@ -17,13 +17,9 @@ html body main.case-system-page[data-accent="tastemake"] { --cc-accent: #ffb3d6;
 html body main.case-system-page[data-accent="project-health"] { --cc-accent: #8fe9f4; --cc-tint: #ecfbfd; --cc-strong: #00bfd6; }
 
 /* ---------- Hero ---------- */
-/* Title bar in the project's accent */
-html body main.case-system-page[data-accent] h1:not(.edge-body h1)::after {
-  background: linear-gradient(90deg, var(--cc-strong), var(--cc-accent));
-}
-
-/* Full-width tinted band behind breadcrumb, title and the prototype card.
-   Drawn by the callout's ::before at z-index -1 so it sits under all hero text. */
+/* Dec 10 (Paige): the flagship pages use the same banner as the supporting case studies, the shared
+   glow-and-grid wash and the pink-to-yellow title bar from site-components.css. The full-width tinted
+   band and the accent title bar that used to sit here are gone. */
 html body main.case-system-page[data-accent] aside.meridian-product-callout.meridian-product-callout {
   position: relative;
   margin-top: 22px;
@@ -33,20 +29,6 @@ html body main.case-system-page[data-accent] aside.meridian-product-callout.meri
   border-radius: 16px;
   background: #fff;
   box-shadow: 4px 4px 0 var(--cc-ink);
-}
-html body main.case-system-page[data-accent] aside.meridian-product-callout.meridian-product-callout::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -2000px;
-  bottom: -30px;
-  left: 0;
-  right: 0;
-  background: var(--cc-tint);
-  /* spread paints the full width as ink overflow, so no horizontal scroll */
-  box-shadow: 0 0 0 100vw var(--cc-tint);
-  clip-path: inset(0 -100vw);
-  pointer-events: none;
 }
 /* "Live prototype" label as an accent chip */
 html body main.case-system-page[data-accent] aside.meridian-product-callout > div > span:first-child {

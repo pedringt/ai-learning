@@ -619,9 +619,6 @@ html:where([data-theme="dark"]) body main.case-system-page[data-accent="project-
   --cc-strong:rgb(102 239 255);
   --cc-tint:rgb(27 47 49);
 }
-html:where([data-theme="dark"]) body main.case-system-page[data-accent] h1:not(.edge-body h1)::after{
-  color:rgb(21 17 26) !important;
-}
 html:where([data-theme="dark"]) body main.case-system-page[data-accent] aside.meridian-product-callout.meridian-product-callout{
   background-color:rgb(23 20 28);
   box-shadow:4px 4px 0 rgb(0 0 0 / 0.6);
