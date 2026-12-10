@@ -91,3 +91,17 @@ Added Dec 9, 2026 (Paige), after a walk to the arcade was found to give up silen
 ## Checking it after a deploy
 
 Open a production page, open the network panel, and look for `cloud.umami.is/script.js` and a request to `api-gateway.umami.dev/api/send` (or `cloud.umami.is/api/send`). Then open it with `?nostats` and confirm neither loads. On staging, neither should ever load.
+
+## Second sink: Site Insights (Dec 10, OFF)
+
+`site-analytics.js` can also send the portfolio's page views and events to Paige's own collector (a Cloudflare Worker and D1 database, repo `pedringt/site-insights`, plan in its `PLAN.md`). It exists because Umami's free plan has no API, so nothing could read the numbers back.
+
+- **Off until `COLLECTOR_URL` is set.** It is empty in the code, so nothing is sent anywhere new. Setting it is a separate, reviewed change that needs the production collector to exist and Paige's go-ahead.
+- Portfolio pages only. State keeps its own usage events and sends nothing here.
+- It sits behind the same gates as Umami: production hosts only, Global Privacy Control, Do Not Track and `?nostats` all stop it, because it is only reached after `blockReason()` passes.
+- Sends: path, `utm_*`/`ref` tokens, referrer origin, screen size, language (page views); event name plus one short token (events). Same trimming as above.
+- Never sends: IP address (the collector never stores one either), cookies, typed text, full URLs, the `#hash`.
+- `client_error` goes to this sink only, never Umami: `errorname:scriptfile:line`, at most 5 distinct per page view, no message text.
+- Collector side: visitor id is a keyed hash that resets monthly (Paige's decision), raw events are deleted after about 6 months, the dashboard is private (emailed-code sign-in).
+
+Before turning it on: update `DATA_PRIVACY.md` / the site privacy wording for the portfolio if it mentions Umami as the only analytics provider.
