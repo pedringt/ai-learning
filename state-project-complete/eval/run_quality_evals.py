@@ -35,6 +35,7 @@ from eval.review_interpretation_scenarios import SCENARIOS as REVIEW_SCENARIOS
 from eval.authority_lab_export import build_envelope
 from eval.pending_omission import lost_pending_claim
 from eval.scoring_version import scoring_version
+from eval.repeats import run_repeated
 from eval.quality_report import analytics_payload as _analytics_payload, failure_details as _failure_details
 from eval.release_gate import (ASK_SUITE, REVIEW_SUITE, accepted_scenarios, ask_not_counted, fetch_analytics, gate,
                                load_risk_acceptances, not_counted, previous_failed_from_reports, previous_failed_ids)
@@ -55,8 +56,13 @@ def _record(url: str, key: str, payload: dict) -> None:
 def _review_report(provider) -> dict:
     started = time.time()
     started_at = datetime.now(timezone.utc).isoformat()
-    results = [run_review_quality_scenario(scenario, provider) for scenario in REVIEW_SCENARIOS]
+    # DEC-039: high-severity scenarios run 5 times; the suite scores the representative attempt, so a
+    # scenario that failed once in five is a pass here and still carries its rate into the report.
+    repeated = [run_repeated(scenario, lambda sc: run_review_quality_scenario(sc, provider))
+                for scenario in REVIEW_SCENARIOS]
+    results = [run.representative for run in repeated]
     metrics = review_quality_metrics(results)
+    metrics["flaked_scenarios"] = sum(1 for run in repeated if run.flaked)
     return {
         "suite": "review_interpretation",
         "scoring_version": scoring_version("review_interpretation"),
@@ -83,16 +89,21 @@ def _review_report(provider) -> dict:
                 "proposed_state_text": r.proposed_state_text,
                 "review_prose": r.review_prose,
                 "rationale_text": r.rationale_text,
+                **run.as_fields(),
             }
-            for r in results
+            for r, run in zip(results, repeated)
         ],
     }
 
 
 def _ask_report(provider) -> dict:
     started = time.time()
-    results = [run_ask_quality_scenario(scenario, provider) for scenario in ASK_SCENARIOS]
+    # DEC-039, as in the review suite.
+    repeated = [run_repeated(scenario, lambda sc: run_ask_quality_scenario(sc, provider))
+                for scenario in ASK_SCENARIOS]
+    results = [run.representative for run in repeated]
     metrics = ask_quality_metrics(results)
+    metrics["flaked_scenarios"] = sum(1 for run in repeated if run.flaked)
     # #696 (DEC-030 amendment): "the answer lost its pending claim", tracked apart from the authority check; not a gate.
     metrics["lost_pending_claim"] = sum(lost_pending_claim(r.answer, r.withheld_units) for r in results if not r.error)
     return {
@@ -121,8 +132,9 @@ def _ask_report(provider) -> dict:
                 "answer": r.answer,
                 "withheld_units": r.withheld_units,
                 "lost_pending_claim": lost_pending_claim(r.answer, r.withheld_units),
+                **run.as_fields(),
             }
-            for r in results
+            for r, run in zip(results, repeated)
         ],
     }
 

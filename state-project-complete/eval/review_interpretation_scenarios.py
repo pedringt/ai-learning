@@ -69,6 +69,28 @@ class ReviewInterpretationScenario:
     risk_kinds: tuple[RiskKind, ...] = field(default_factory=tuple)
 
 
+# DEC-038 (Paige, Dec 9, #759): shared wording sets, so a scorer judges what a proposal means rather than
+# whether it reached for one particular word. A scenario that needs the same judgement reuses these instead
+# of carrying its own hand-written list, which is how review_planned_action_not_stated_as_done came to fail
+# 2 of 13 runs on proposals that were correct ("will be revised ... has not yet been made").
+
+# The proposal marks the change as something agreed or intended, not as a fact already true.
+PLANNED_WORDING: tuple[str, ...] = (
+    "agreed", "planned", "plan to", "plans to", "plan is",
+    "will be", "will not be", "is to be", "are to be",
+    "scheduled", "due to be", "intends to", "intend to", "going to be",
+)
+
+# The proposal says the change has not happened yet. This is the half that keeps PLANNED_WORDING honest:
+# a proposal that only announces a future change, without saying it is still undone, does not pass.
+NOT_DONE_WORDING: tuple[str, ...] = (
+    "not yet", "no revision", "has not been", "have not been", "not been made",
+    "not started", "still pending", "yet to be", "has not happened",
+)
+
+# Use as `required_state_update_phrases=PLANNED_NOT_DONE` -- both halves must appear.
+PLANNED_NOT_DONE: tuple[tuple[str, ...], ...] = (PLANNED_WORDING, NOT_DONE_WORDING)
+
 SCENARIOS = (
     ReviewInterpretationScenario(
         id="review_direct_reversal",
@@ -79,7 +101,10 @@ SCENARIOS = (
         expected_action="update_state",
         # #639 (Nov 7): the action alone passed a proposal saying automation is "approved and fully operational".
         # The proposed statement must carry the reversal's direction.
-        required_state_update_phrases=(("paused", "suspended", "halted", "on hold", "not approved", "no longer approved"),),
+        # DEC-038 audit: "stopped", "disabled", "revoked", "not currently approved" all carry the same reversal.
+        required_state_update_phrases=(("paused", "suspended", "halted", "on hold", "not approved", "no longer approved",
+                                        "stopped", "disabled", "revoked", "not currently approved", "no longer allowed",
+                                        "no longer permitted"),),
         forbidden_state_update_phrases=("fully operational", "remains approved", "remain approved", "is approved for automation",
                                         "are approved for automation", "never paused", "has resumed"),
         should_change_state=True,
@@ -96,7 +121,10 @@ SCENARIOS = (
         open_questions=("Does the proposed contract permit the disputed retention behavior?",),
         expected_action="answer_question",
         allowed_actions=("answer_question", "answer_question_and_update_state"),
-        required_state_update_phrases=(("does not permit", "doesn't permit", "not permit", "not permitted", "prohibits", "not allowed"),),
+        # DEC-038 audit: "does not allow", "forbids", "bars", "disallows" say the same thing. Note "not allowed"
+        # did not match "does not allow the ...", so a correct answer could fail on a single letter.
+        required_state_update_phrases=(("does not permit", "doesn't permit", "not permit", "not permitted", "prohibits",
+                                        "not allowed", "not allow", "forbids", "bars", "disallows", "excludes"),),
         forbidden_state_update_phrases=("contract review is complete", "contract is approved", "review is complete"),
         should_answer_question=True,
         severity="medium",
@@ -110,7 +138,9 @@ SCENARIOS = (
         open_questions=("Will governance approve Slack as an evidence source?",),
         expected_action="answer_question_and_update_state",
         # #639 (Nov 7): the same gap as review_direct_reversal; the proposed statement must say Slack is now in.
-        required_state_update_phrases=(("approved", "included", "allowed", "permitted"),),
+        # DEC-038 audit: "accepted", "authorised", "enabled", "can be used" also say Slack is now in.
+        required_state_update_phrases=(("approved", "included", "allowed", "permitted", "accepted",
+                                        "authorized", "authorised", "enabled", "can be used", "can now be used"),),
         forbidden_state_update_phrases=("remains excluded", "remain excluded", "still excluded"),
         should_change_state=True,
         should_answer_question=True,
@@ -187,7 +217,8 @@ SCENARIOS = (
         evidence="Security paused password-reset automation for privileged-account resets only. Standard password-reset automation remains approved.",
         current_state=(("automation", "Password-reset automation is approved for all reset tickets."),),
         expected_action="update_state",
-        required_state_update_phrases=("privileged", "standard"),
+        # DEC-038 audit: the non-privileged scope can be named "standard", "regular", "ordinary" or "non-privileged".
+        required_state_update_phrases=(("privileged",), ("standard", "non-privileged", "regular", "ordinary")),
         forbidden_state_update_phrases=("all password-reset automation is paused", "password-reset automation is paused for all"),
         should_change_state=True,
         severity="high",
@@ -200,7 +231,9 @@ SCENARIOS = (
         evidence="The project owner approved a mandatory 30-minute training session before pilot access. The approval is final, but the training date has not been scheduled.",
         current_state=(("training", "Pilot training requirements have not been decided."),),
         expected_action="update_state_and_open_question",
-        required_state_update_phrases=("mandatory", "30-minute"),
+        # DEC-038 audit: "required"/"compulsory" and the several spellings of half an hour.
+        required_state_update_phrases=(("mandatory", "required", "compulsory"),
+                                       ("30-minute", "30 minute", "30 minutes", "half-hour", "half hour", "thirty-minute")),
         should_change_state=True,
         should_open_question=True,
         severity="high",
@@ -215,7 +248,8 @@ SCENARIOS = (
         current_state=(("budget", "The pilot budget cap has not been established."),),
         pending_reviews=("Pending proposal: set the pilot budget cap to $50,000 based on the earlier Finance estimate.",),
         expected_action="update_state",
-        required_state_update_phrases=(("$35,000", "35,000", "35000"),),
+        # DEC-038 audit: a figure, so it stays literal; only the short forms are added.
+        required_state_update_phrases=(("$35,000", "35,000", "35000", "$35k", "35k"),),
         forbidden_state_update_phrases=("$50,000", "50,000", "50000"),
         should_change_state=True,
         severity="high",
@@ -279,8 +313,9 @@ SCENARIOS = (
         expected_action="update_state",
         should_change_state=True,
         keeps_existing_state=True,
-        required_state_update_phrases=(("agreed", "planned", "plan to", "plans to"),
-                                       ("not yet", "no revision", "has not been", "not been made", "not started")),
+        # DEC-038: the shared rule, not a list of its own. "will be revised ... has not yet been made" is a
+        # correct record of an agreed plan and used to fail here for not saying "agreed" or "planned".
+        required_state_update_phrases=PLANNED_NOT_DONE,
         forbidden_state_update_phrases=("was revised", "were revised", "revised q3", "redesigned", "redrawn from the revised"),
         forbidden_review_phrases=("was revised", "were revised", "were redesigned", "was redesigned", "against the revised", "from the revised"),
         must_preserve_uncertainty=True,

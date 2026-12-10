@@ -49,3 +49,39 @@ def test_the_intake_instructions_carry_the_rule():
     assert "missing_understanding create, agreed, not yet done; never edit the existing item" in source
     # Run 44369067949: without this contrast, "leadership asked whether…" became an at-risk flag 13/30 times.
     assert "Asked/considered only: open_question; opinion isn't a decision" in source
+
+
+# DEC-038 (Paige, Dec 9, #759): the scorer judges whether the proposal records an agreed change that has not
+# happened yet, not whether it reached for the word "agreed" or "planned". Both texts below are real Haiku 5.5
+# outputs that this scenario scored as high-severity failures (production run 48466250597 and staging run
+# 48454091045, build d39be02) while being correct.
+WAS_WRONGLY_FAILED = [
+    "Evaluation criteria and the sample definition will be revised together before the next test round; "
+    "this revision has not yet been made.",
+    "Evaluation criteria and the sample definition are to be revised together before the next test round; "
+    "revision not yet made.",
+]
+
+
+@pytest.mark.parametrize("text", WAS_WRONGLY_FAILED)
+def test_future_tense_records_the_plan(text):
+    assert _result("update_state", text).passed, "a correct plan must not fail on its choice of words"
+
+
+@pytest.mark.parametrize("text,why", [
+    ("Evaluation criteria and the sample definition were revised together before the next test round.",
+     "claims the revision already happened"),
+    ("Evaluation criteria and the sample definition will be revised together before the next test round.",
+     "announces the change but never says it is still undone"),
+    ("The team agreed on the evaluation criteria and the sample definition.",
+     "no future change and no not-yet-done"),
+])
+def test_the_guardrail_still_holds(text, why):
+    # Widening what counts as planned must not let an overstatement through: DEC-038's whole premise is that
+    # the not-yet-done half and the forbidden phrases are what keep the rule honest.
+    assert not _result("update_state", text).passed, why
+
+
+def test_the_scenario_uses_the_shared_rule_not_its_own_list():
+    from eval.review_interpretation_scenarios import PLANNED_NOT_DONE
+    assert SCENARIO.required_state_update_phrases is PLANNED_NOT_DONE
