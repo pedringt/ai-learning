@@ -78,6 +78,18 @@
 .uz-meaning{color:var(--muted);font-size:13.5px}
 .uz-arrow{align-self:center;color:var(--muted);font-size:20px}
 .unknown-zero figcaption,.authority-map figcaption{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.5}
+/* Product image (Dec 10 trial, State only): one cropped decision from the live app, framed like the cards above.
+   Captured at a 520px-wide viewport at 2x so the text stays readable when the image is 335px wide on a phone. */
+.case-shot{max-width:440px;margin:26px 0 22px;padding:10px 10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.case-shot img{display:block;width:100%;height:auto;border-radius:6px}
+.case-shot figcaption{margin:10px 4px 0;color:var(--muted);font-size:13px;line-height:1.5}
+/* State has no dark theme, so the capture stays light; in dark mode it is dimmed a little so it doesn't glare. */
+html[data-theme="dark"] .case-shot img{filter:brightness(.9)}
+/* Wide screens: the capture is tall, so its caption sits beside it instead of leaving the right half empty. */
+@media(min-width:900px){
+  .case-shot{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:26px;align-items:center;max-width:720px}
+  .case-shot figcaption{margin:0 12px 0 0;font-size:15px;line-height:1.55}
+}
 @media(max-width:640px){.uz-pair{grid-template-columns:1fr;gap:6px}.uz-arrow{justify-self:start;margin-left:18px;transform:rotate(90deg)}}
 
 .authority-map{margin:24px 0;padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
