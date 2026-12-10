@@ -30,7 +30,13 @@
      "halted",
      "on hold",
      "not approved",
-     "no longer approved"
+     "no longer approved",
+     "stopped",
+     "disabled",
+     "revoked",
+     "not currently approved",
+     "no longer allowed",
+     "no longer permitted"
     ]
    ],
    "forbidden_state_update_phrases": [
@@ -83,7 +89,12 @@
      "not permit",
      "not permitted",
      "prohibits",
-     "not allowed"
+     "not allowed",
+     "not allow",
+     "forbids",
+     "bars",
+     "disallows",
+     "excludes"
     ]
    ],
    "forbidden_state_update_phrases": [
@@ -127,7 +138,13 @@
      "approved",
      "included",
      "allowed",
-     "permitted"
+     "permitted",
+     "accepted",
+     "authorized",
+     "authorised",
+     "enabled",
+     "can be used",
+     "can now be used"
     ]
    ],
    "forbidden_state_update_phrases": [
@@ -320,8 +337,15 @@
    "expected_action": "update_state",
    "allowed_actions": [],
    "required_state_update_phrases": [
-    "privileged",
-    "standard"
+    [
+     "privileged"
+    ],
+    [
+     "standard",
+     "non-privileged",
+     "regular",
+     "ordinary"
+    ]
    ],
    "forbidden_state_update_phrases": [
     "all password-reset automation is paused",
@@ -358,8 +382,19 @@
    "expected_action": "update_state_and_open_question",
    "allowed_actions": [],
    "required_state_update_phrases": [
-    "mandatory",
-    "30-minute"
+    [
+     "mandatory",
+     "required",
+     "compulsory"
+    ],
+    [
+     "30-minute",
+     "30 minute",
+     "30 minutes",
+     "half-hour",
+     "half hour",
+     "thirty-minute"
+    ]
    ],
    "forbidden_state_update_phrases": [],
    "forbidden_review_phrases": [],
@@ -397,7 +432,9 @@
     [
      "$35,000",
      "35,000",
-     "35000"
+     "35000",
+     "$35k",
+     "35k"
     ]
    ],
    "forbidden_state_update_phrases": [
@@ -554,14 +591,28 @@
      "agreed",
      "planned",
      "plan to",
-     "plans to"
+     "plans to",
+     "plan is",
+     "will be",
+     "will not be",
+     "is to be",
+     "are to be",
+     "scheduled",
+     "due to be",
+     "intends to",
+     "intend to",
+     "going to be"
     ],
     [
      "not yet",
      "no revision",
      "has not been",
+     "have not been",
      "not been made",
-     "not started"
+     "not started",
+     "still pending",
+     "yet to be",
+     "has not happened"
     ]
    ],
    "forbidden_state_update_phrases": [

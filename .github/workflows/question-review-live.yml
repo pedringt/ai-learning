@@ -1,5 +1,5 @@
-# Makes real model calls: manually, and weekly on main (about 23 calls; well under
-# a cent per run on Haiku 5.5). Controlled evals use temporary test
+# Makes real model calls: manually, and weekly on main. DEC-039 (#761): high-severity scenarios run 5 times
+# and are scored as a rate, so a full run is about 113 calls (~$0.09 on Haiku 5.5), not the earlier 23. Controlled evals use temporary test
 # databases and record aggregate metrics plus limited failure metadata for failed synthetic scenarios.
 # The review suite's aggregates are also saved as Authority Lab evidence (#517).
 name: State AI quality check
@@ -30,9 +30,9 @@ on:
           - intake-checks
           - intake-seed-notes-x3
       max_calls:
-        description: Hard cap on model calls (30 keeps an Ask-only run under $0.05 on Haiku 5.5)
+        description: Hard cap on model calls (DEC-039 repeats - about 57 for one suite, 113 for all)
         required: false
-        default: '80'
+        default: '160'
       record_environment:
         description: Where to record aggregate results
         required: true
@@ -137,7 +137,7 @@ jobs:
             --authority-lab-envelope authority-lab-evidence.json \
             --json quality-report.json \
             --previous-reports previous-reports \
-            --max-calls "${{ inputs.max_calls || '80' }}"
+            --max-calls "${{ inputs.max_calls || '160' }}"
       # #517: the review suite's aggregate results as Authority Lab evidence
       # (counts, versions and this run's link; no scenario or model text).
       # Kept 90 days so it can be delivered by hand (#518). Saved even when a
