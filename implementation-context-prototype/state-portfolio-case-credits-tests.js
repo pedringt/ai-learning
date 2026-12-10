@@ -44,19 +44,23 @@ check('Tastemake: six sections in the approved order',JSON.stringify(tasteSectio
 check('Tastemake: each section has exactly one heading',tasteSections.length===TASTE_SECTIONS.length&&tasteSections.every(x=>x.h2s===1),JSON.stringify(tasteSections));
 // Nov 16 (Paige): marking titles that don't fit is part of Tastemake; AI-suggested rewording is still research,
 // and the figure must say so.
-// Nov 17 (Paige): the step timeline became a narrative; the rewording stays labelled as an unreleased prototype.
-check('Tastemake: the second example keeps its research-prototype label for the rewording',
-  /<section class="section feedback-example">[\s\S]*AI-generated rewriting remains experimental[\s\S]*<p class="progression-note">The rewriting experiment was an early prototype[\s\S]*manually prepared suggestions\. It was not a released feature or an external-user study\.<\/p>/.test(tastemake)
+// Nov 17 (Paige): the step timeline became a narrative.
+// Dec 10 (Paige's rewrite): the five paragraphs became one, which says the AI rewrite was tried and not shipped.
+check('Tastemake: the second example says the AI rewrite was tried and something narrower shipped',
+  /<section class="section feedback-example">[\s\S]*I tried letting AI rewrite the pattern[\s\S]*So I shipped something narrower that software can enforce[\s\S]*<\/section>/.test(tastemake)
   &&!tastemake.includes('<figure class="progression"'));
 check('Tastemake: the two tests are one labelled figure, 98% beside 53%',
   /<figure class="test-compare" aria-labelledby="test-compare-label">[\s\S]*>98%<[\s\S]*>53%<[\s\S]*<\/figure>/.test(tastemake));
-check('Tastemake: the three findings are a list with their own headings',
-  (tastemake.match(/<li class="finding"><h3 class="finding-title">/g)||[]).length===3&&tastemake.includes('<ul class="findings-list" role="list">'));
+// Dec 10 (Paige's rewrite): the three finding cards became one paragraph; the third moved into "What’s next".
+check('Tastemake: what testing shaped is one paragraph, and the shortfall leads "What’s next"',
+  !tastemake.includes('findings-list"')&&/<h2>What testing shaped<\/h2>\s*<p>Testing also changed the experience\./.test(tastemake)
+  &&/<section class="section current-conclusion">[\s\S]*<p>Tastemake is better at spotting broad similarities/.test(tastemake));
 check('Tastemake: the old correction table and pipeline list are gone',!tastemake.includes('taste-effects')&&!tastemake.includes('How the work is split today'));
 
 const legal=withoutEditMarkers(fs.readFileSync(path.join(root,'legal-ai-governance.html'),'utf8'));
 // Section labels are h2 headings styled as kickers; their wording is edited in the portfolio editor.
-check('Legal AI: the three section labels are h2 headings',(legal.match(/<h2 class="kicker">[^<]+<\/h2>/g)||[]).length===3&&!/<div class="kicker">/.test(legal));
+// Dec 10 (Paige's rewrite): "How I tested the idea" was cut, leaving two labelled sections.
+check('Legal AI: the two section labels are h2 headings',(legal.match(/<h2 class="kicker">[^<]+<\/h2>/g)||[]).length===2&&!/<div class="kicker">/.test(legal));
 check('Legal AI: the label headings keep the kicker look',/\.legal-paper \.paper-section>h2\.kicker:not\(#_\):not\(#_\)\{font-size:12px!important/.test(legal));
 // Nov 4 (Paige): the recommendation section opens with its own heading; the old "Where I landed" label is gone.
 check('Legal AI: the recommendation opens with its own h2, with no extra label or duplicate heading',

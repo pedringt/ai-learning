@@ -106,28 +106,22 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
 
 <div class="ph-example">
   <span class="example-label">State eval · November 2026</span>
-  <p data-edit="project-health-21"><span class="lead-in">What failed.</span> Two saved runs of State’s review checks failed the same scenario. A meeting note said the team had agreed to revise its evaluation criteria before the next test round. State didn’t reliably record that as a plan rather than as something already done.</p>
-  <p data-edit="project-health-22"><span class="lead-in">What Project Health showed.</span> Both times it put the failing scenario at the top of the quality view, with the failed check and the evidence. It didn’t diagnose the cause.</p>
-  <p data-edit="project-health-23"><span class="lead-in">What it left to me.</span> Whether State or the test needed to change. Repeated 30 times, the scenario passed 24 of 30. I decided an agreed plan must be recorded as a plan, never as done, changed State’s instructions, and made the check stricter to match.</p>
-  <p data-edit="project-health-24"><span class="lead-in">What happened next.</span> Under the stricter check it passed 28 of 30 runs, and the full review suite passed 471 of 480. The release check and the first production run each passed all 16 scenarios. That clean pass isn’t the measure; the repeated 28 of 30 is, which is why I run a scenario more than once before trusting it.</p>
+  <p data-edit="project-health-21">Example: State’s tests failed the same case twice. A meeting note said the team planned to revise its evaluation criteria, and State sometimes recorded it as already done. Project Health put that failure at the top, with the evidence. Deciding what to fix was my job. I tightened State’s instructions and made the test stricter. The case then passed 28 of 30 runs, up from 24. It still failed twice, which is why one clean release check doesn’t count as proof.</p>
 </div>
-
-<p data-edit="project-health-25"><span class="lead-in">Delivery and quality are judged separately.</span> If a release fails to deploy while the previous version stays live, Project Health flags the release for engineering and reports no confirmed impact on users, without marking product quality as failing.</p>
 </section>
 
 <section class="section">
 <div class="kicker" data-edit="project-health-26">Investigate</div>
 <h2 data-edit="project-health-27">Investigate starts with the specific problem</h2>
-<p data-edit="project-health-28">When a signal needs more context, Investigate drafts a handoff: what happened, what is known, what is still uncertain, and what should happen next. It takes one of two paths:</p><ul data-edit="project-health-29"><li><strong>A failed eval.</strong> Rules use the recorded results to assemble the explanation, without another model call.</li><li><strong>A release or deployment problem.</strong> A bounded, read-only AI investigation examines the available evidence, such as deployment status and logs, and drafts the handoff.</li></ul><p data-edit="project-health-30">Neither path changes code, configuration, or deployments. An investigation of a real problem is kept as a shared record, and it stays open until I record an outcome, such as Resolved or Accepted limitation. A project turning Healthy doesn’t close it.</p>
+<p data-edit="project-health-28">When a signal needs more context, Investigate drafts a handoff: what happened, what is known, what is still uncertain, and what should happen next. It takes one of two paths:</p><ul data-edit="project-health-29"><li><strong>A failed test.</strong> Software builds the summary from the recorded results. No AI needed.</li><li><strong>A release problem.</strong> AI reads the deployment status and logs and drafts the summary. It can’t change anything.</li></ul><p data-edit="project-health-30">An investigation stays open until I record an outcome.</p>
 </section>
 
 <section class="section">
 <div class="kicker" data-edit="project-health-31">What testing changed</div>
-<h2 data-edit="project-health-32">QA changed the product</h2>
-<h3 data-edit="project-health-33">The dashboard said “Healthy” when it didn’t know.</h3>
+<h2 data-edit="project-health-32">The dashboard said “Healthy” when it didn’t know.</h2>
 <p data-edit="project-health-34"><span class="lead-in">What QA found.</span> In an October production check, two projects read “Everything looks healthy right now” without the evidence to back it:</p>
 <ul data-edit="project-health-35"><li>A slow first load timed out before State’s quality data arrived.</li><li>Authority Lab, another of my prototypes, had no quality checks connected at all.</li></ul>
-<p data-edit="project-health-36"><span class="lead-in">What changed.</span> A signal that fails to load now marks the project Incomplete, names what couldn’t be checked, and offers a retry. A project with nothing measuring quality says so instead of calling itself healthy. Authority Lab later gained automated tests, and its status now reads “Healthy on what’s measured”, naming the one thing still unmeasured: the full lifecycle walkthrough.</p>
+<p data-edit="project-health-36"><span class="lead-in">What changed.</span> A signal that fails to load now marks the project Incomplete, names what couldn’t be checked, and offers a retry. A project with nothing measuring quality says so instead of calling itself healthy.</p>
 <figure class="ph-status-compare" aria-labelledby="ph-status-caption">
   <div class="ph-status-pair">
     <div class="ph-status ph-status-before">
@@ -146,20 +140,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,Bl
   </div>
   <figcaption id="ph-status-caption">State’s status when its quality data didn’t load. Recreated from the October QA check and the fix.</figcaption>
 </figure>
-
-<table class="ph-changes">
-<caption>Activity feed</caption>
-<thead><tr><th scope="col">Before</th><th scope="col">After</th></tr></thead>
-<tbody>
-<tr><td data-label="Before">Each failed deployment attempt appeared as its own “Deployment failed” entry.</td><td data-label="After">Failed attempts a few minutes apart are grouped into one incident that shows how many attempts failed.</td></tr>
-</tbody>
-</table>
 </section>
 
 <section class="section">
 <div class="kicker" data-edit="project-health-38">Where I landed</div>
-<h2 data-edit="project-health-39">What held up</h2>
-<p data-edit="project-health-40">Bringing project information into one dashboard was only part of the problem. The harder part was making sure that missing information, outdated results, and failed checks didn’t create a misleading picture of how a project was doing. Project Health became as much about knowing when not to trust a status as knowing where to investigate next.</p>
+<p data-edit="project-health-40">Project Health became as much about knowing when not to trust a status as knowing where to look next.</p>
 <div class="case-meta case-credits" data-edit="project-health-41"><span><b>My role</b> Product framing, requirements, UX direction, decisions, eval review, QA, and release review</span><span><b>AI collaborator</b> All code, test implementation, technical research, and editing help on this page (ChatGPT and Claude)</span></div>
 </section>
 
