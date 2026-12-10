@@ -135,7 +135,7 @@ var icon=(function(){var c=document.createElement('canvas');c.width=128;c.height
   var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(0.85,1.12,1);s.renderOrder=11;scene.add(s);return s})();
 
 var st={x:-24,z:4.85,th:Math.PI/2,v:0};
-var path=[],arriving=null,faceT=null,walkT=0,stuck=0,near=null,camSnap=true;
+var path=[],arriving=null,faceT=null,walkT=0,stuck=0,carWait=0,noProgT=0,noProgD=0,near=null,camSnap=true;
 var marker=M(new THREE.RingGeometry(0.32,0.48,24),glow(0xffffff,0.85),0,0.22,0,null,true);marker.rotation.x=-Math.PI/2;marker.receiveShadow=false;marker.visible=false;
 // the ring sits just above whatever ground it lands on and is pulled forward in depth, so it never flickers against paving or lawn
 marker.material.depthWrite=false;marker.material.polygonOffset=true;marker.material.polygonOffsetFactor=-4;marker.material.polygonOffsetUnits=-60;marker.renderOrder=6;
@@ -172,7 +172,7 @@ function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=
   var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
 function walkTo(x,z,place){
   x=Math.max(-55,Math.min(55,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(27,z));
-  path=[];arriving=place||null;faceT=null;stuck=0;
+  path=[];arriving=place||null;faceT=null;stuck=0;carWait=0;noProgT=0;noProgD=1e9;
   var N=navGrid(),a=navOpen(N,navCell(N,st.x,st.z)),b0=navCell(N,x,z),b=navOpen(N,b0),moved=b!==b0,r=navRoute(N,a,b);
   if(moved){x=N.x0+b[0]*N.C;z=N.z0+b[1]*N.C}
   if(r&&r.length){r.forEach(function(c,i){path.push(i===r.length-1?{x:x,z:z}:{x:N.x0+c[0]*N.C,z:N.z0+c[1]*N.C})})}
@@ -182,6 +182,10 @@ function walkTo(x,z,place){
 }
 walkToPlace=function(p){walkTo(p.door[0],p.door[1],p)};
 function stopWalk(){path=[];arriving=null;marker.visible=false}
+// Dec 9 (#760): a walk the town could not finish. Only the place's id goes out, never a position, and only on the
+// production hosts for a visitor who has not opted out. Nothing is sent when the visitor stops a walk themselves.
+function gaveUp(){var to=arriving&&arriving.id?arriving.id:'spot';stopWalk();
+  try{if(window.siteTrack)window.siteTrack('town_walk_gave_up',{place:to})}catch(_){}}
 
 var WALKERS=[];
 // ---------- townspeople and a car that drives through and yields to you ----------

@@ -364,7 +364,8 @@ var MOVERS=MOVERS||[],SIG=[];
       if(q<0){ // the arm and signal head over the lane, and the street names on the pole
         var arm=cyl(0.06,0.06,2.6,6,G,px,4.45,pz+1.3);arm.rotation.x=Math.PI/2;box(0.34,1.0,0.3,G,px,4.0,pz+2.4);box(0.5,1.16,0.04,0x15181b,px-0.17,4.0,pz+2.4);
         [0xff3b2f,0xffc23a,0x3fe07a].forEach(function(c,i){var l=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),lampM(c));l.position.set(px+0.17,4.3-i*0.3,pz+2.4);scene.add(l);S.L.push(l)});
-        blade('Main St',px,3.5,pz,0);blade('Palm Ave',px,3.14,pz,Math.PI/2)}
+        // Dec 9: each blade hangs off the pole. Centred on it, the pole ran straight through the lettering.
+        blade('Main St',px+0.9,3.5,pz,0);blade('Palm Ave',px,3.14,pz-0.9,Math.PI/2)}
       solid(px,pz,0.1,0.1)})});
   critters.push(function(t,dt){SIG.forEach(function(S){var on=Math.abs(st.x-S.x)<2.6&&Math.abs(st.z)<6.1;
     S.k=on?Math.min(1.6,S.k+dt):Math.max(0,S.k-dt*1.3);S.red=S.k>0.7?1:0;var amber=S.k>0.05&&S.k<=0.7;

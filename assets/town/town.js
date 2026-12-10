@@ -1098,7 +1098,13 @@ function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE
       if(nearTown){var Ms=[];list.forEach(function(p,i){var m4=new THREE.Matrix4();im.getMatrixAt(i,m4);Ms.push(m4)});PALMI.push({im:im,list:list,M:Ms,hid:[]})}})});
   critters.push(function(t){PALMU.uT.value=reduce?0:t})}
 var TREEG=[];   // each leafy tree is its own group, so one that blocks the view can be hidden whole (Paige, Dec 9)
-function tree(x,z,k,sp){ // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
+// Dec 9: a trunk stood in front of the Fountain Park sign and a frond across the Welcome sign. Trees planted inside
+// these boxes are pushed out to the nearest edge, so both faces of a sign stay readable.
+var SIGNCLEAR=[{x:-33.6,z:7.6,w:4.4,d:4.4},{x:-51.6,z:17.6,w:3.9,d:4.8}];
+function offSigns(x,z){SIGNCLEAR.forEach(function(s){var dx=x-s.x,dz=z-s.z;
+  if(Math.abs(dx)<s.w&&Math.abs(dz)<s.d){
+    if(s.w-Math.abs(dx)<s.d-Math.abs(dz))x=s.x+(dx<0?-s.w:s.w);else z=s.z+(dz<0?-s.d:s.d)}});return [x,z]}
+function tree(x,z,k,sp){var _o=offSigns(x,z);x=_o[0];z=_o[1]; // sp: 0 = a royal palm, 1 = a mix of palms and sea grape, or a name: coco, royal, grape, poinciana, trumpet
   if(sp===0||sp==='pine'||sp==='spruce'||sp==='poplar')sp='royal';
   if(sp===1){var r=rnd();sp=r<0.5?'coco':r<0.7?'royal':'grape'}
   if(sp==='birch')sp='coco';
@@ -1784,7 +1790,8 @@ var MOVERS=MOVERS||[],SIG=[];
       if(q<0){ // the arm and signal head over the lane, and the street names on the pole
         var arm=cyl(0.06,0.06,2.6,6,G,px,4.45,pz+1.3);arm.rotation.x=Math.PI/2;box(0.34,1.0,0.3,G,px,4.0,pz+2.4);box(0.5,1.16,0.04,0x15181b,px-0.17,4.0,pz+2.4);
         [0xff3b2f,0xffc23a,0x3fe07a].forEach(function(c,i){var l=new THREE.Mesh(new THREE.SphereGeometry(0.11,10,8),lampM(c));l.position.set(px+0.17,4.3-i*0.3,pz+2.4);scene.add(l);S.L.push(l)});
-        blade('Main St',px,3.5,pz,0);blade('Palm Ave',px,3.14,pz,Math.PI/2)}
+        // Dec 9: each blade hangs off the pole. Centred on it, the pole ran straight through the lettering.
+        blade('Main St',px+0.9,3.5,pz,0);blade('Palm Ave',px,3.14,pz-0.9,Math.PI/2)}
       solid(px,pz,0.1,0.1)})});
   critters.push(function(t,dt){SIG.forEach(function(S){var on=Math.abs(st.x-S.x)<2.6&&Math.abs(st.z)<6.1;
     S.k=on?Math.min(1.6,S.k+dt):Math.max(0,S.k-dt*1.3);S.red=S.k>0.7?1:0;var amber=S.k>0.05&&S.k<=0.7;
@@ -2150,7 +2157,7 @@ var icon=(function(){var c=document.createElement('canvas');c.width=128;c.height
   var s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false}));s.scale.set(0.85,1.12,1);s.renderOrder=11;scene.add(s);return s})();
 
 var st={x:-24,z:4.85,th:Math.PI/2,v:0};
-var path=[],arriving=null,faceT=null,walkT=0,stuck=0,near=null,camSnap=true;
+var path=[],arriving=null,faceT=null,walkT=0,stuck=0,carWait=0,noProgT=0,noProgD=0,near=null,camSnap=true;
 var marker=M(new THREE.RingGeometry(0.32,0.48,24),glow(0xffffff,0.85),0,0.22,0,null,true);marker.rotation.x=-Math.PI/2;marker.receiveShadow=false;marker.visible=false;
 // the ring sits just above whatever ground it lands on and is pulled forward in depth, so it never flickers against paving or lawn
 marker.material.depthWrite=false;marker.material.polygonOffset=true;marker.material.polygonOffsetFactor=-4;marker.material.polygonOffsetUnits=-60;marker.renderOrder=6;
@@ -2187,7 +2194,7 @@ function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=
   var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
 function walkTo(x,z,place){
   x=Math.max(-55,Math.min(55,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(27,z));
-  path=[];arriving=place||null;faceT=null;stuck=0;
+  path=[];arriving=place||null;faceT=null;stuck=0;carWait=0;noProgT=0;noProgD=1e9;
   var N=navGrid(),a=navOpen(N,navCell(N,st.x,st.z)),b0=navCell(N,x,z),b=navOpen(N,b0),moved=b!==b0,r=navRoute(N,a,b);
   if(moved){x=N.x0+b[0]*N.C;z=N.z0+b[1]*N.C}
   if(r&&r.length){r.forEach(function(c,i){path.push(i===r.length-1?{x:x,z:z}:{x:N.x0+c[0]*N.C,z:N.z0+c[1]*N.C})})}
@@ -2197,6 +2204,10 @@ function walkTo(x,z,place){
 }
 walkToPlace=function(p){walkTo(p.door[0],p.door[1],p)};
 function stopWalk(){path=[];arriving=null;marker.visible=false}
+// Dec 9 (#760): a walk the town could not finish. Only the place's id goes out, never a position, and only on the
+// production hosts for a visitor who has not opted out. Nothing is sent when the visitor stops a walk themselves.
+function gaveUp(){var to=arriving&&arriving.id?arriving.id:'spot';stopWalk();
+  try{if(window.siteTrack)window.siteTrack('town_walk_gave_up',{place:to})}catch(_){}}
 
 var WALKERS=[];
 // ---------- townspeople and a car that drives through and yields to you ----------
@@ -2366,7 +2377,12 @@ $('zin').onclick=function(){setZoom(zoomT/1.3)};$('zout').onclick=function(){set
 function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math.round(st.x*10)/10,z:Math.round(st.z*10)/10,night:night}))}catch(e){}}
 $('rot').addEventListener('click',flipView);$('rst').addEventListener('click',resetView);
 $('nite').addEventListener('click',function(){night=night?0:1;this.textContent=night?'☀':'☾';this.setAttribute('aria-label',night?'Switch to day':'Switch to night');save()});
-$('go').addEventListener('click',function(){save()});
+$('go').addEventListener('click',function(){save();
+  // Dec 9: how many of the people who open /town actually go in, and how long they waited first.
+  // window.siteTrack exists only on the production hosts, and not for a browser that opted out or sends GPC/DNT.
+  try{if(window.siteTrack){window.siteTrack('town_entered',null);
+    var w=(window.__town&&window.__town.loadMs)||0,b=w<3000?'0-3s':w<6000?'3-6s':w<12000?'6-12s':'12s+';
+    window.siteTrack('town_load',{wait:b})}}catch(_){}});
 try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(!(sv&&sv.seen))wide=1;if(sv&&sv.seen){$('intro').style.display='none';
   if(typeof sv.x==='number'&&typeof sv.z==='number'&&free(sv.x,sv.z,0.3)){st.x=sv.x;st.z=sv.z;fol.x=sv.x;fol.z=sv.z}
   if(sv.night){night=1;nightK=1;applyNight();$('nite').textContent='☀';$('nite').setAttribute('aria-label','Switch to day')}}}catch(e){}
@@ -2558,7 +2574,11 @@ function step(dt){
     if(path.length){
       var t=path[0],dx=t.x-st.x,dz=t.z-st.z,dist=Math.sqrt(dx*dx+dz*dz);
       // Paige, Dec 8: the camera keeps the side you were on. It turns only at places with no open room to look into (Town Hall, Career Path, the park), where the far side would hide you or the place
-      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);arriving=null}}}   // Paige, Dec 9: the view you set is kept through walks and arrivals; only Reset view and Flip change it
+      if(dist<0.5){path.shift();if(!path.length){marker.visible=false;if(arriving){
+        // Dec 9 (#760): a route that runs out short of the door is a walk that failed, not an arrival. It used to be
+        // treated as one, so the visitor was left standing wherever the path ended and nothing recorded it.
+        var dr=arriving.door,away=dr?Math.hypot(st.x-dr[0],st.z-dr[1]):0;
+        if(away>2.5)gaveUp();else{faceT=Math.atan2(arriving.x-st.x,arriving.z-st.z);arriving=null}}}}   // Paige, Dec 9: the view you set is kept through walks and arrivals; only Reset view and Flip change it
       else{mvx=dx/dist;mvz=dz/dist}
     }else{
       var kf=(keys.f?1:0)-(keys.b?1:0),kr=(keys.r?1:0)-(keys.l?1:0);if(!kf&&!kr)keyAng=null;else if(keyAng===null)keyAng=camAngT;   // the heading is fixed when the key goes down: the camera's lean must not bend the walk
@@ -2572,24 +2592,37 @@ function step(dt){
   // Paige, Dec 9: the camera does not lean or turn by itself while you walk. Only a drag, Flip or Reset view turns it.
   if(dragHold>0)dragHold-=dt;
   if(!moving&&faceT!==null)st.th+=angDiff(faceT,st.th)*Math.min(1,8*dt);
-  var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false;
+  var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false,carHold=false,carBlock=false;
   var CL=colliders.concat(DRVS.map(function(g){return {x:g.position.x,z:g.position.z,w:g.userData.len||4.6,d:2.0}})); // moving cars are solid too
   for(var i=0;i<CL.length;i++){
     var c=CL[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
     if(Math.abs(ox)<hw&&Math.abs(oz)<hd){var px=hw-Math.abs(ox),pz=hd-Math.abs(oz);
       var sl=path.length?st.v*dt:(Math.max(c.w,c.d)<1.7?st.v*dt*0.7:0); // slide round the obstacle on a click-walk; with the keys only round small things (a bin, a post), never along a fence or wall
       // a driving car in the way (a click on one lands on the road under it): stop beside it; pushing on against it made her shake
-      if(i>=colliders.length&&path.length){sl=0;stopWalk()}
+      if(i>=colliders.length&&path.length){carBlock=true;if(carWait<1.5){sl=0;carHold=true}}
       var sz=(mvz||oz)>=0?1:-1,sx=(mvx||ox)>=0?1:-1;
       // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
       if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
         if(px<pz){if(!free(c.x,c.z+sz*(hd+0.1),0.55)){sz=-sz;if(!free(c.x,c.z+sz*(hd+0.1),0.55))sl=0}}else{if(!free(c.x+sx*(hw+0.1),c.z,0.55)){sx=-sx;if(!free(c.x+sx*(hw+0.1),c.z,0.55))sl=0}}}
       if(px<pz){nx=c.x+(ox<0?-hw:hw);nz+=sz*sl}else{nz=c.z+(oz<0?-hd:hd);nx+=sx*sl}bumped=true}
   }
-  if(bumped&&path.length){stuck+=dt;if(stuck>4){stopWalk();stuck=0}}else if(!bumped)stuck=0;
+  // Dec 9: a car across the route holds the walk rather than cancelling it (that lost the arcade on a long walk).
+  // She stands still for a moment so a passing car goes by without shoving her about; a car still there after that
+  // is one waiting for her, so she walks round it as she would any obstacle, and the stuck timer still ends a walk
+  // that gets nowhere.
+  carWait=carBlock?carWait+dt:0;
+  if(carHold){nx=st.x;nz=st.z}
   var px0=st.x,pz0=st.z;
   st.x=Math.max(EDGE.x0,Math.min(EDGE.x1,nx));st.z=Math.max(-40,Math.min(EDGE.z1,nz));
   if(moving&&!path.length&&(st.x!==nx||(st.z!==nz&&nz>0))&&performance.now()-edgeSaid>9000){edgeSaid=performance.now();toast('','That’s the edge of town.')}
+  // Dec 9 (#760): one watchdog for a walk that is getting nowhere, whatever is in the way — a car, a kerb, or a
+  // route that ran short. She keeps going while she is making ground, and gives up only when she has stopped
+  // making any. The old per-cause timers cancelled a good walk at the first passing car and let other walks loop
+  // for ever.
+  if(path.length){var tg=path[path.length-1],rem=Math.hypot(st.x-tg.x,st.z-tg.z);
+    if(rem<noProgD-0.5){noProgD=rem;noProgT=0}
+    else{noProgT+=dt;if(noProgT>6)gaveUp()}}
+  else{noProgD=1e9;noProgT=0}
   // out on the pier: past the beach line, kept between the rails and on the end platform
   if(nz<-40&&onPier(st.x,-40.5)&&onPier(nx,nz)){st.z=Math.max(PIER.z1-1.7,nz);var hw=st.z<PIER.z1+1.7?1.7:0.8;st.x=Math.max(PIER.x-hw,Math.min(PIER.x+hw,nx))}
   if(!(GAG&&GAG['in'])){person.position.set(st.x,person.position.y+(groundY(st.x,st.z)-person.position.y)*Math.min(1,dt*12),st.z);person.rotation.y=st.th;}
