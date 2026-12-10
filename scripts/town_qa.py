@@ -8,7 +8,7 @@ What it checks, on the local files (it starts its own static server; nothing is 
   3. a guided walk reaches the door of every place;
   4. the crossing signal turns red when the visitor stands on a crossing, and green again after;
   5. the bus waits at its stop and then drives on;
-  6. clicking a parked car runs the officer sequence and ends back at Town Hall;
+  6. clicking a parked car runs the officer sequence, ends back at Town Hall, and awards the Joyrider secret mission;
   7. one picture of each named camera view (window.__town.views), by day, plus the street by night.
 
 Pictures go to --out (default: a temporary folder, printed at the end). For the pictures the town is held still
@@ -127,7 +127,9 @@ async def run(out, only, update=False):
             said = await until("document.getElementById('say').classList.contains('on')||getComputedStyle(document.getElementById('say')).opacity>0.5", 60)
             hx, hz = await pg.evaluate("(function(){var p=%s.places.filter(function(q){return q.id==='hall'})[0];return p.door})()" % T)
             back = await until('Math.hypot(%s.st.x-(%s),%s.st.z-(%s))<2.5' % (T, hx, T, hz), 80)
-            add('car', bool(said and back), 'officer spoke: %s, back at Town Hall: %s' % (said, back))
+            # Dec 10: the Joyrider secret mission is awarded once the officer has walked the visitor back
+            joy = await until("(JSON.parse(localStorage.getItem('cs-town-missions')||'{}').car===1)", 20)
+            add('car', bool(said and back and joy), 'officer spoke: %s, back at Town Hall: %s, Joyrider awarded: %s' % (said, back, joy))
         await pg.evaluate(T + '.speed(1)')
         if want('pictures') and out:
             # the page's own panels are kept out of the pictures (a style rule, because the page re-shows the place card every frame)

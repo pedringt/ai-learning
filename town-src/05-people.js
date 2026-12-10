@@ -282,7 +282,8 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
     if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);say('Officer',"Nice try. I'm taking you back to Town Hall.")}return}
   if(G.ph===6){G['in']=0;PL.sit=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
   if(G.ph===7){cop(0);
-    if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;doorOff();G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className=''}return}
+    if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;doorOff();G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className='';
+      if(!prog.car){prog.car=1;saveProg();toast('Secret mission','Joyrider')}}return}   // Paige, Dec 10: awarded once the officer has walked you back, not on getting in
   if(G.t>0.8)GAG=null});
 // fireflies for night time
 var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);

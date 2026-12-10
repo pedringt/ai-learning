@@ -68,12 +68,15 @@ Added Dec 9, 2026 (Paige), after a walk to the arcade was found to give up silen
 | Event | Property | When |
 |---|---|---|
 | `town_entered` | — | the "Explore the town" button is pressed. Against `/town` page views, this is how many visitors actually go in. |
-| `town_load` | `wait`: `0-3s` / `3-6s` / `6-12s` / `12s+` | sent with `town_entered`: how long the town took to be ready on that device. A bucket, never the raw number. |
+| `town_ready` | `wait`: `0-3s` / `3-6s` / `6-12s` / `12-30s` / `30s+` | the town finished loading. Sent from `bootDone()`, not from the Explore button, so it also covers returning visitors, who skip the intro entirely. A bucket, never the raw time. |
+| `town_slow` | — | twenty seconds have passed and the town is still not ready, so the loading screen offers the classic site. This is the only signal that a visitor was left waiting; it should be rare, and a rise in it is the thing to act on. |
 | `town_walk_gave_up` | `place`: a place id, or `spot` for a walk to a clicked spot | the town could not finish a walk and abandoned it. Nothing is sent when the visitor stops a walk themselves. |
+
+`town_ready` replaced `town_load` on Dec 10. `town_load` fired on the Explore click, which returning visitors never press, so its absence meant nothing and it could not be used as a load-health signal.
 
 `town_walk_gave_up` should be rare. If one place keeps appearing, that place is unreachable from somewhere, which is #760.
 
-**Cost.** `town_entered` is 1 event; `town_load` is 2 (event plus property); `town_walk_gave_up` is 2 and only on failure. So an ordinary visit adds 3 to the monthly count.
+**Cost.** `town_entered` is 1 event; `town_ready` is 2 (event plus property); `town_slow` is 1 and only on a slow load; `town_walk_gave_up` is 2 and only on failure. So an ordinary visit adds 3 to the monthly count.
 
 `tools/town/test/town-analytics.test.js` fails if a call is added that could carry free text, if an event is not listed here, or if the town reaches Umami directly instead of through `window.siteTrack`.
 
