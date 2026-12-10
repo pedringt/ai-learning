@@ -144,7 +144,7 @@ html body main[data-accent="tastemake"] .correction-split .split-not {
   background: #fff;
 }
 html body main[data-accent="tastemake"] .correction-split .split-text { color: #3b3445; }
-/* Two tests: the quality result reads as the drop */
+/* Two tests: both results share one colour and carry no direction arrows (Dec 10): they come from different tests. */
 html body main[data-accent="tastemake"] .test-compare {
   border: 1.5px solid var(--cc-ink);
   box-shadow: 4px 4px 0 var(--cc-ink);
@@ -157,7 +157,6 @@ html body main[data-accent="tastemake"] .test-compare .example-label {
   background: var(--cc-accent);
   color: var(--cc-ink);
 }
-html body main[data-accent="tastemake"] .test-metric + .test-metric .metric-value { color: #a3134f; }
 
 /* ---------- Project Health ---------- */
 /* the shared grid-card rule uses !important, so these must too */
@@ -230,15 +229,6 @@ html body main[data-accent="state"] .testing-showed .test-finding > h3::before {
   letter-spacing: 0;
 }
 html body main[data-accent="state"] .testing-showed .test-finding .ask-mismatch { margin: 14px 0; }
-
-/* ---------- Tastemake: direction cues on the two test results ---------- */
-html body main[data-accent="tastemake"] .test-metric h3::before {
-  display: inline-block;
-  margin-right: 6px;
-  font-weight: 900;
-}
-html body main[data-accent="tastemake"] .test-metric:first-child h3::before { content: "↑" / ""; }
-html body main[data-accent="tastemake"] .test-metric + .test-metric h3::before { content: "↓" / ""; color: #a3134f; }
 
 /* ---------- Project Health: Healthy-without-evidence vs Incomplete ---------- */
 html body main[data-accent="project-health"] .ph-status-compare { max-width: 820px; margin: 22px 0 6px; }

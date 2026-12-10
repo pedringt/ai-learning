@@ -129,13 +129,14 @@ body.v88-dark .card{box-shadow:none}
 <p data-edit="meridian-6">Four findings changed the proposal.</p>
 
 <div class="finding-grid">
-<div class="qcard finding"><h3 class="finding-head" data-edit="meridian-7">Rep workflow</h3><p data-edit="meridian-8">The project manager said reps usually send a quick acknowledgment and come back to the ticket later. The reps said most of them don&rsquo;t. I&rsquo;d built my response-time target on that, so I lowered it.</p></div>
+<div class="qcard finding"><h3 class="finding-head" data-edit="meridian-7">Rep workflow</h3><p data-edit="meridian-8">The project manager said reps usually send a quick acknowledgment and come back to the ticket later. The reps said most of them don&rsquo;t. I&rsquo;d built my response-time target on that, so I expected less time saved.</p></div>
 <div class="qcard finding"><h3 class="finding-head" data-edit="meridian-10">Billing and account information</h3><p data-edit="meridian-11">The team was losing time looking up billing information that was already in its ticketing system, just hidden from some people. A settings change could fix that with no AI.</p><p data-edit="meridian-12">Other gaps were harder: AI would need the right account details to draft a useful reply, and some billing data could be a day old. I left those as open requirements.</p></div>
 <div class="qcard finding"><h3 class="finding-head" data-edit="meridian-13">High-risk requests</h3><p data-edit="meridian-14">In the proposed workflow, requests about money, account access or security go straight to a person, with no AI draft. I added a separate software check meant to enforce that.</p></div>
 <div class="qcard finding"><h3 class="finding-head" data-edit="meridian-15">Knowledge quality</h3><p data-edit="meridian-16">The team&rsquo;s help articles had outdated and conflicting information, so AI could find the right article and still give a wrong answer. A full cleanup wasn&rsquo;t realistic before a pilot. I&rsquo;d track failures caused by bad articles separately and fix each article as it came up.</p></div>
 </div>
 
 <h2 data-edit="meridian-18">Where AI, software, and people fit</h2>
+<p class="small flow-caption" data-edit="meridian-19"><em>The learning prototype covered basic classification, high-risk checks, and retrieval, but not the full escalation workflow.</em></p>
 
 <div class="flow-diagram">
 <div class="flow-title">Ticket arrives → human handoff</div>
@@ -172,7 +173,6 @@ body.v88-dark .card{box-shadow:none}
 <div class="flow-connector"></div>
 <div class="flow-step"><span class="flow-num">7</span><div class="flow-content owner-human"><span class="owner-tag">Human</span><b>Move to human-only handling when needed</b><span>carry the conversation history forward instead of making the customer start over</span></div></div>
 </div>
-<p class="small flow-caption" data-edit="meridian-19"><em>The learning prototype covered basic classification, high-risk checks, and retrieval, but not the full escalation workflow.</em></p>
 
 <h2 data-edit="meridian-20">The safety check that passed the wrong test</h2>
 <p data-edit="meridian-21">The prototype used fixed rules, not an AI model. When I rechecked it, its high-risk check had missed several requests, including one about an administrator password.</p>

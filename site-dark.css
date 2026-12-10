@@ -705,9 +705,6 @@ html:where([data-theme="dark"]) body main[data-accent="tastemake"] .test-compare
 html:where([data-theme="dark"]) body main[data-accent="tastemake"] .test-compare .example-label{
   color:rgb(21 17 26) !important;
 }
-html:where([data-theme="dark"]) body main[data-accent="tastemake"] .test-metric + .test-metric .metric-value{
-  color:rgb(239 118 168);
-}
 html:where([data-theme="dark"]) body main[data-accent="project-health"] .grid2 > .card{
   box-shadow:3px 3px 0 rgb(0 0 0 / 0.6) !important;
 }
@@ -729,9 +726,6 @@ html:where([data-theme="dark"]) body main[data-accent="state"] .testing-showed .
 }
 html:where([data-theme="dark"]) body main[data-accent="state"] .testing-showed .test-finding > h3::before{
   color:rgb(21 17 26) !important;
-}
-html:where([data-theme="dark"]) body main[data-accent="tastemake"] .test-metric + .test-metric h3::before{
-  color:rgb(239 118 168);
 }
 html:where([data-theme="dark"]) body main[data-accent="project-health"] .ph-status{
   background-color:rgb(23 20 28);
