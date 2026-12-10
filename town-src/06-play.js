@@ -67,11 +67,9 @@ function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math
 $('rot').addEventListener('click',flipView);$('rst').addEventListener('click',resetView);
 $('nite').addEventListener('click',function(){night=night?0:1;this.textContent=night?'☀':'☾';this.setAttribute('aria-label',night?'Switch to day':'Switch to night');save()});
 $('go').addEventListener('click',function(){save();
-  // Dec 9: how many of the people who open /town actually go in, and how long they waited first.
-  // window.siteTrack exists only on the production hosts, and not for a browser that opted out or sends GPC/DNT.
-  try{if(window.siteTrack){window.siteTrack('town_entered',null);
-    var w=(window.__town&&window.__town.loadMs)||0,b=w<3000?'0-3s':w<6000?'3-6s':w<12000?'6-12s':'12s+';
-    window.siteTrack('town_load',{wait:b})}}catch(_){}});
+  // Dec 9: how many of the people who open /town actually go in. The wait itself is reported from bootDone as
+  // town_ready, because returning visitors skip the intro and never click this.
+  try{if(window.siteTrack)window.siteTrack('town_entered',null)}catch(_){}});
 try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(!(sv&&sv.seen))wide=1;if(sv&&sv.seen){$('intro').style.display='none';
   if(typeof sv.x==='number'&&typeof sv.z==='number'&&free(sv.x,sv.z,0.3)){st.x=sv.x;st.z=sv.z;fol.x=sv.x;fol.z=sv.z}
   if(sv.night){night=1;nightK=1;applyNight();$('nite').textContent='☀';$('nite').setAttribute('aria-label','Switch to day')}}}catch(e){}

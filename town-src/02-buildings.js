@@ -75,9 +75,15 @@ function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/thr
 var BOOT=BOOT||null;
 function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()})}
 function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;e.style.animation='none';e.style.transform='scaleX('+(0.25+0.65*(BOOT.n?BOOT.d/BOOT.n:1))+')'}
+// Dec 10: how long the town took to be ready, reported from here rather than from the Explore click. Returning
+// visitors skip the intro and never click it, so the old town_load could not see them at all.
+var BOOTSAID=0;
+function bootSaid(){if(BOOTSAID)return;BOOTSAID=1;
+  var w=LOADMS||0,b=w<3000?'0-3s':w<6000?'3-6s':w<12000?'6-12s':w<30000?'12-30s':'30s+';
+  try{if(window.siteTrack)window.siteTrack('town_ready',{wait:b})}catch(_){}}
 function bootStep(add){bootState();if(add){BOOT.n++;return}BOOT.d++;bootBar();bootCheck()}
 function bootCheck(){if(BOOT.end||BOOT.d<BOOT.n||!BOOT.s)return;BOOT.end=1;requestAnimationFrame(function(){requestAnimationFrame(bootDone)})}   // two frames on, so the last arrivals have been drawn once
-function bootDone(){if(!LOADMS)LOADMS=performance.now();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
+function bootDone(){if(!LOADMS)LOADMS=performance.now();bootSaid();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
 function decoModel(p){bootStep(1);var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.blockTop=c.block;p.top=c.top;
   if(open){p.cut=new THREE.Group();p.cutN=new THREE.Group();p.roofG=new THREE.Group();[p.cut,p.cutN,p.roofG].forEach(function(g){scene.add(g)})}
   // the painted sign sits on the stepped parapet; it turns with the view, so two short posts carry it on the garden side

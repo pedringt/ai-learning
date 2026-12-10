@@ -7,12 +7,17 @@ const fs = require('fs');
 const path = require('path');
 
 const SRC = path.join(__dirname, '..', '..', '..', 'town-src');
-const EVENTS = ['town_entered', 'town_load', 'town_walk_gave_up'];
+const EVENTS = ['town_entered', 'town_ready', 'town_slow', 'town_walk_gave_up'];
 const PROPS = ['wait', 'place'];
 
+// town.html is read too: the slow-load watchdog is inline there on purpose, so that it still runs when town.js
+// never arrives. An unscanned file would be a hole in the rule below.
+const PAGE = path.join(__dirname, '..', '..', '..', 'town.html');
 function sources() {
-  return fs.readdirSync(SRC).filter(f => f.endsWith('.js'))
+  const out = fs.readdirSync(SRC).filter(f => f.endsWith('.js'))
     .map(f => ({ file: f, text: fs.readFileSync(path.join(SRC, f), 'utf8') }));
+  out.push({ file: 'town.html', text: fs.readFileSync(PAGE, 'utf8') });
+  return out;
 }
 
 function calls() {

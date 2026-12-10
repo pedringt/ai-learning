@@ -201,7 +201,8 @@ var ACH=[
  {id:'books',name:'Bookworm',desc:'Open three books in the Library.',done:function(){return booksRead()>=3},count:function(){return Math.min(3,booksRead())+'/3'}},
  {id:'hello',name:'Say hello',desc:'Open a link at the Post Office.',done:function(){return !!prog.stops.post}},
  {id:'tour',name:'Full tour',desc:'Complete every stop’s mission.',done:function(){return stopsDone()===MSTOPS.length}},
- {id:'castle',name:'Beachcomber',desc:'Found the sandcastle on the beach.',hidden:true,done:function(){return !!prog.egg}}];   // hidden until found (draft wording for Paige)
+ {id:'castle',name:'Beachcomber',desc:'Found the sandcastle on the beach.',hidden:true,done:function(){return !!prog.egg}},
+ {id:'joyride',name:'Joyrider',desc:'Tried a car that wasn’t yours.',hidden:true,done:function(){return !!prog.car}}];   // hidden until found (draft wording for Paige)
 // Missions cover the stops that have links (Fountain Park is just for fun, so it has none).
 var MSTOPS=places.filter(function(p){return (p.actions&&p.actions.length)||(p.items&&p.items.length)});
 function booksRead(){return Object.keys(prog.urls).filter(function(u){return (URLMAP[u]||[]).some(function(h){return h.id==='library'})}).length}

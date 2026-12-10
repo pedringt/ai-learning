@@ -204,7 +204,8 @@ var ACH=[
  {id:'books',name:'Bookworm',desc:'Open three books in the Library.',done:function(){return booksRead()>=3},count:function(){return Math.min(3,booksRead())+'/3'}},
  {id:'hello',name:'Say hello',desc:'Open a link at the Post Office.',done:function(){return !!prog.stops.post}},
  {id:'tour',name:'Full tour',desc:'Complete every stop’s mission.',done:function(){return stopsDone()===MSTOPS.length}},
- {id:'castle',name:'Beachcomber',desc:'Found the sandcastle on the beach.',hidden:true,done:function(){return !!prog.egg}}];   // hidden until found (draft wording for Paige)
+ {id:'castle',name:'Beachcomber',desc:'Found the sandcastle on the beach.',hidden:true,done:function(){return !!prog.egg}},
+ {id:'joyride',name:'Joyrider',desc:'Tried a car that wasn’t yours.',hidden:true,done:function(){return !!prog.car}}];   // hidden until found (draft wording for Paige)
 // Missions cover the stops that have links (Fountain Park is just for fun, so it has none).
 var MSTOPS=places.filter(function(p){return (p.actions&&p.actions.length)||(p.items&&p.items.length)});
 function booksRead(){return Object.keys(prog.urls).filter(function(u){return (URLMAP[u]||[]).some(function(h){return h.id==='library'})}).length}
@@ -885,9 +886,15 @@ function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/thr
 var BOOT=BOOT||null;
 function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()})}
 function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;e.style.animation='none';e.style.transform='scaleX('+(0.25+0.65*(BOOT.n?BOOT.d/BOOT.n:1))+')'}
+// Dec 10: how long the town took to be ready, reported from here rather than from the Explore click. Returning
+// visitors skip the intro and never click it, so the old town_load could not see them at all.
+var BOOTSAID=0;
+function bootSaid(){if(BOOTSAID)return;BOOTSAID=1;
+  var w=LOADMS||0,b=w<3000?'0-3s':w<6000?'3-6s':w<12000?'6-12s':w<30000?'12-30s':'30s+';
+  try{if(window.siteTrack)window.siteTrack('town_ready',{wait:b})}catch(_){}}
 function bootStep(add){bootState();if(add){BOOT.n++;return}BOOT.d++;bootBar();bootCheck()}
 function bootCheck(){if(BOOT.end||BOOT.d<BOOT.n||!BOOT.s)return;BOOT.end=1;requestAnimationFrame(function(){requestAnimationFrame(bootDone)})}   // two frames on, so the last arrivals have been drawn once
-function bootDone(){if(!LOADMS)LOADMS=performance.now();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
+function bootDone(){if(!LOADMS)LOADMS=performance.now();bootSaid();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
 function decoModel(p){bootStep(1);var c=DECO[p.id],open=p.inside||p.interior;p.model=true;p.blockTop=c.block;p.top=c.top;
   if(open){p.cut=new THREE.Group();p.cutN=new THREE.Group();p.roofG=new THREE.Group();[p.cut,p.cutN,p.roofG].forEach(function(g){scene.add(g)})}
   // the painted sign sits on the stepped parapet; it turns with the view, so two short posts carry it on the garden side
@@ -2304,7 +2311,8 @@ critters.push(function(t,dt){var G=GAG;if(!G||G.ph<1){if(CLEARED){CLEARED.materi
     if(G.t>1.2){G.ph=6;G.t=0;st.th=Math.atan2(G.ox-st.x,G.oz-st.z);say('Officer',"Nice try. I'm taking you back to Town Hall.")}return}
   if(G.ph===6){G['in']=0;PL.sit=0;icon.visible=true;OFF.g.rotation.y=Math.atan2(st.x-G.ox,st.z-G.oz);cop(0);door(1-(G.t-0.5)/0.7);if(G.t>1.9){G.ph=7;G.t=0;fadeEl.className='on'}return}
   if(G.ph===7){cop(0);
-    if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;doorOff();G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className=''}return}
+    if(G.t>0.6){st.x=-24;st.z=4.85;st.th=Math.PI/2;fol.x=st.x;fol.z=st.z;camSnap=true;OFF.g.visible=false;doorOff();G.g.userData.hold=0;G.ph=8;G.t=0;fadeEl.className='';
+      if(!prog.car){prog.car=1;saveProg();toast('Secret mission','Joyrider')}}return}   // Paige, Dec 10: awarded once the officer has walked you back, not on getting in
   if(G.t>0.8)GAG=null});
 // fireflies for night time
 var FLIES=new THREE.Group();FLIES.visible=false;scene.add(FLIES);
@@ -2380,11 +2388,9 @@ function save(){try{localStorage.setItem('cs-town',JSON.stringify({seen:1,x:Math
 $('rot').addEventListener('click',flipView);$('rst').addEventListener('click',resetView);
 $('nite').addEventListener('click',function(){night=night?0:1;this.textContent=night?'☀':'☾';this.setAttribute('aria-label',night?'Switch to day':'Switch to night');save()});
 $('go').addEventListener('click',function(){save();
-  // Dec 9: how many of the people who open /town actually go in, and how long they waited first.
-  // window.siteTrack exists only on the production hosts, and not for a browser that opted out or sends GPC/DNT.
-  try{if(window.siteTrack){window.siteTrack('town_entered',null);
-    var w=(window.__town&&window.__town.loadMs)||0,b=w<3000?'0-3s':w<6000?'3-6s':w<12000?'6-12s':'12s+';
-    window.siteTrack('town_load',{wait:b})}}catch(_){}});
+  // Dec 9: how many of the people who open /town actually go in. The wait itself is reported from bootDone as
+  // town_ready, because returning visitors skip the intro and never click this.
+  try{if(window.siteTrack)window.siteTrack('town_entered',null)}catch(_){}});
 try{var sv=JSON.parse(localStorage.getItem('cs-town')||'null');if(!(sv&&sv.seen))wide=1;if(sv&&sv.seen){$('intro').style.display='none';
   if(typeof sv.x==='number'&&typeof sv.z==='number'&&free(sv.x,sv.z,0.3)){st.x=sv.x;st.z=sv.z;fol.x=sv.x;fol.z=sv.z}
   if(sv.night){night=1;nightK=1;applyNight();$('nite').textContent='☀';$('nite').setAttribute('aria-label','Switch to day')}}}catch(e){}
