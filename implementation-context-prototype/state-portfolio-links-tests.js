@@ -81,12 +81,13 @@ check('no site page links to the #595 capture trial',trialLinks.length===0,trial
 
 // Nov 29 (Paige): the portfolio's own pages open in the same tab, so Back and the pages' Home / Back links work and
 // reviewers don't pile up copies of the home page. New tabs are for other sites, the State app and the résumé PDF.
+// Dec 10: cheat sheets link the résumé from their top bar as ../resume.pdf, so that path counts as the résumé too.
 const sitePages=[...pages,...fs.readdirSync(path.join(root,'cheat-sheets')).filter(f=>f.endsWith('.html')).map(f=>'cheat-sheets/'+f)];
 const ownNewTab=[];
 for(const page of sitePages){
   for(const m of fs.readFileSync(path.join(root,page),'utf8').matchAll(/<a\b[^>]*>/g)){
     const tag=m[0],href=(tag.match(/\bhref="([^"]*)"/)||[])[1]||'';
-    const own=href==='https://www.contextswitch.tech/'||(href&&!/^(https?:|mailto:|#|\/?resume\.pdf$|\$\{)/.test(href));
+    const own=href==='https://www.contextswitch.tech/'||(href&&!/^(https?:|mailto:|#|(?:\.\.\/|\/)?resume\.pdf$|\$\{)/.test(href));
     if(own&&/target="_blank"/.test(tag))ownNewTab.push(page+': '+href);
   }
 }

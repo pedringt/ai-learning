@@ -1849,3 +1849,15 @@ html body main:is(.case-system-page, .case-shell, .edge-wrap, .map-wrap) :is(.re
 html body main .case-credits { margin-top: 30px; }
 html body main .case-credits + .case-study-footer { margin-top: 0; border-top: 0; }
 html body main .case-scope { margin: 14px 0 0; color: var(--muted, #6b6672); font-style: italic; }
+
+/* ---------- Dec 10 review: phone polish ---------- */
+/* Applied Work, narrow screens: the State tag ran under the big "01". A smaller numeral, and tags that stop
+   short of it and wrap. */
+@media (max-width: 560px){
+  html body #ai-cs-mock #portfolio .applied-featured-three > .card.applied-major::before { font-size: 48px; inset: 16px 16px auto auto; }
+  html body #ai-cs-mock #portfolio .applied-featured-three > .card.applied-major > .tag { max-width: calc(100% - 58px) !important; white-space: normal; line-height: 1.35; }
+}
+/* "See all applied work" was 16px tall to tap. Same text size, 44px of height. */
+@media (max-width: 860px){
+  html body #ai-cs-mock .home-see-all { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; }
+}
