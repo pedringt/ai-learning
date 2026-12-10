@@ -73,9 +73,9 @@ var places=[
   blurb:'Please Rewind is a daily movie puzzle game set in an independent video store. I designed and built it, and it\'s live now with a new puzzle every day.',
   actions:[["Play today's puzzle",'https://pleaserewindgame.com/']]},
  {id:'park',fun:true,name:'Fountain Park',kind:'Just for fun',x:-44,z:13,w:5.4,d:5.4,h:0,classic:SITE,
-  blurb:'Nothing to read here. Take a breath.'}
+  blurb:'Nothing to read here. Take a breath.',door:[-48.6,10.6]}
 ];
-places.forEach(function(p){var s=p.z<0?1:-1;p.s=s;p.door=[p.x,-s*7];p.actions=p.actions||[];p.items=p.items||[];if(p.inside)p.tip='Step up to look inside: the objects are '+(TOUCH?'tappable':'clickable')+' too.';if(TOUCH&&p.blurbT)p.blurb=p.blurbT});
+places.forEach(function(p){var s=p.z<0?1:-1;p.s=s;p.door=p.door||[p.x,-s*7];p.actions=p.actions||[];p.items=p.items||[];if(p.inside)p.tip='Step up to look inside: the objects are '+(TOUCH?'tappable':'clickable')+' too.';if(TOUCH&&p.blurbT)p.blurb=p.blurbT});
 
 // ---------- DOM helpers ----------
 var $=function(id){return document.getElementById(id)};
@@ -128,7 +128,7 @@ function openDirectory(){
 }
 var CAREER=[['Applied-AI product work','Independent, now. Built State, Tastemake and Project Health.'],['Project manager','Synapse Studios, 2016 to 2022. Several client teams at once.'],['QA analyst','Synapse Studios, from 2013.']];
 var SKILLS=[
- ['Applied AI product',[['State: live tool','https://state.contextswitch.tech/'],['State case study',SITE+'implementation-context.html'],['Tastemake case study',SITE+'tastemake.html'],['Where AI Earned Its Place in State',SITE+'state-architecture-cost.html']]],
+ ['Applied AI product',[['State: live tool','https://state.contextswitch.tech/'],['State case study',SITE+'implementation-context.html'],['Tastemake: live tool','https://tastemake.vercel.app/'],['Tastemake case study',SITE+'tastemake.html'],['Where AI Earned Its Place in State',SITE+'state-architecture-cost.html']]],
  ['Quality and testing',[['Debugging AI Systems',SITE+'debugging-ai-systems.html'],['Testing probabilistic systems',CS+'Testing_and_Evaluating_AI_Systems.html'],['AI product evals',CS+'AI_Product_Evals_Cheat_Sheet.html']]],
  ['Project and release management',[['Project Health dashboard',SITE+'project-health.html'],['Project Health case study',SITE+'project-health-case-study.html'],['AI pilot to production',CS+'ai-pilot-to-production.html']]],
  ['AI governance and risk',[['Evaluating a Legal AI Opportunity',SITE+'legal-ai-governance.html'],['AI Governance Handbook',SITE+'ai-governance-handbook.html'],['AI governance, safety and privacy',CS+'AI_Governance_Risk_PM_Cheat_Sheet.html']]],
@@ -1072,13 +1072,16 @@ function palmHide(cx,cy,cz,vx,vz,off){
   var sx=vx-cx,sz=vz-cz,L2=sx*sx+sz*sz||1;
   for(var g=0;g<PALMI.length;g++){var G=PALMI[g],ch=false;
     for(var i=0;i<G.list.length;i++){var p=G.list[i],t=((p[0]-cx)*sx+(p[1]-cz)*sz)/L2,want=false;
-      if(!off&&t>0.04&&t<0.96){var dx=cx+sx*t-p[0],dz=cz+sz*t-p[1],d=Math.sqrt(dx*dx+dz*dz),h=cy*(1-t)+1.2*t,top=9.5*(0.78+0.24*p[2]);
+      // a trunk right in front of the camera fills the view even when it is not on the line to the visitor
+      if(!off&&(p[0]-cx)*(p[0]-cx)+(p[1]-cz)*(p[1]-cz)<2.9)want=true;
+      else if(!off&&t>0.04&&t<0.96){var dx=cx+sx*t-p[0],dz=cz+sz*t-p[1],d=Math.sqrt(dx*dx+dz*dz),h=cy*(1-t)+1.2*t,top=9.5*(0.78+0.24*p[2]);
         // low on the trunk only the trunk is in the way; near the top the whole crown is
         if(h<top+1){var r=(h>top-3.5?3.4:1.1)+(G.hid[i]?0.6:0);want=d<r}}
       if(want!==!!G.hid[i]){G.hid[i]=want;G.im.setMatrixAt(i,want?PALM0:G.M[i]);ch=true}}
     if(ch){G.im.instanceMatrix.needsUpdate=true;renderer.shadowMap.needsUpdate=true}}
   for(var q=0;q<TREEG.length;q++){var T=TREEG[q],tt=((T.x-cx)*sx+(T.z-cz)*sz)/L2,w2=false;
-    if(!off&&tt>0.04&&tt<0.97){var ex=cx+sx*tt-T.x,ez=cz+sz*tt-T.z,dd=Math.sqrt(ex*ex+ez*ez),hh=cy*(1-tt)+1.2*tt,kk=T.k,lo=T.low?1.0*kk:2.0*kk,hi=T.low?3.4*kk:6.2*kk;
+    if(!off&&(T.x-cx)*(T.x-cx)+(T.z-cz)*(T.z-cz)<2.9)w2=true;
+    else if(!off&&tt>0.04&&tt<0.97){var ex=cx+sx*tt-T.x,ez=cz+sz*tt-T.z,dd=Math.sqrt(ex*ex+ez*ez),hh=cy*(1-tt)+1.2*tt,kk=T.k,lo=T.low?1.0*kk:2.0*kk,hi=T.low?3.4*kk:6.2*kk;
       if(hh<hi){w2=dd<(hh>lo?(T.low?3.1:2.9)*kk:0.9)+(T.g.visible?0:0.6)}}
     if(w2===T.g.visible){T.g.visible=!w2;renderer.shadowMap.needsUpdate=true}}}
 function buildPalms(){if(!PALMS.length)return;var tex=palmTexture(),mt=new THREE.MeshLambertMaterial({map:tex,alphaTest:0.4,side:THREE.DoubleSide,vertexColors:true});
