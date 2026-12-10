@@ -94,5 +94,43 @@ check('Do Not Track stops it',A.blockReason(fakeWin({nav:{doNotTrack:'1'}}))==='
   }
 }
 
+// Site Insights sink (Dec 10, DEC-040): Paige's own collector, portfolio pages only.
+{
+  const spy=()=>{const calls={beacon:[],fetch:[]};return{calls,nav:{sendBeacon:(u,b)=>{calls.beacon.push([u,b]);return true;}},fetch:(u,o)=>{calls.fetch.push([u,o]);return Promise.resolve();}};};
+  const s=spy(),w=fakeWin({nav:s.nav});w.fetch=s.fetch;w.document={referrer:'https://www.linkedin.com/feed/update/1?x=1'};
+  A.start(w,fakeDoc());w.siteTrack('town_entered',null);
+  check('portfolio pages send a page view and events to the collector',s.calls.beacon.length===2&&JSON.parse(s.calls.beacon[0][1]).type==='pageview'&&JSON.parse(s.calls.beacon[1][1]).name==='town_entered');
+  check('the collector URL is the production Worker, over https',/^https:\/\/site-insights\.please-rewind\.workers\.dev\/collect$/.test(s.calls.beacon[0][0]));
+  const sb=spy(),wb=fakeWin({host:'localhost',nav:sb.nav});wb.fetch=sb.fetch;wb.document={referrer:''};A.start(wb,fakeDoc());
+  check('a blocked host sends nothing to the collector',sb.calls.beacon.length===0&&sb.calls.fetch.length===0);
+  const sg=spy(),wg=fakeWin({nav:Object.assign({globalPrivacyControl:true},sg.nav)});wg.fetch=sg.fetch;wg.document={referrer:''};A.start(wg,fakeDoc());
+  check('Global Privacy Control sends nothing to the collector',sg.calls.beacon.length===0&&sg.calls.fetch.length===0);
+  const so=spy(),wo=fakeWin({store:{paigeOwnerMode:'true'},nav:so.nav});wo.fetch=so.fetch;wo.document={referrer:''};A.start(wo,fakeDoc());
+  check('an opted-out browser (?nostats) sends nothing to the collector',so.calls.beacon.length===0&&so.calls.fetch.length===0);
+  const ss=spy(),wst=fakeWin({host:'state.contextswitch.tech',nav:ss.nav});wst.fetch=ss.fetch;wst.document={referrer:''};A.start(wst,fakeDoc());
+  check('State pages send nothing to the collector',ss.calls.beacon.length===0&&ss.calls.fetch.length===0);
+  check('propToken keeps one short lower-case token and drops anything address-like',
+    A.propToken({depth:50})==='50'&&A.propToken({type:'Email'})==='email'&&A.propToken({host:'a@b.com'})===''&&A.propToken({x:'https://x.test'})===''&&A.propToken(null)===''&&A.propToken({w:'a'.repeat(99)}).length===40);
+  const w2=fakeWin({search:'?utm_source=LinkedIn&email=a@b.c&q=secret',nav:{language:'en-US'}});
+  w2.document={referrer:'https://www.linkedin.com/feed/update/1?x=1'};w2.screen={width:390,height:844};
+  const pv=A.sinkPayload(w2,'pageview');
+  check('a page view payload has the path, utm tokens, referrer origin, screen and language only',
+    pv.type==='pageview'&&pv.path==='/tastemake'&&pv.utm_source==='linkedin'&&pv.referrer==='https://www.linkedin.com'&&pv.screen==='390x844'&&pv.lang==='en-US'&&!JSON.stringify(pv).includes('secret')&&!JSON.stringify(pv).includes('@'),JSON.stringify(pv));
+  const ev=A.sinkPayload(w2,'event','contact_click',{type:'linkedin'});
+  check('an event payload has its name and one token property, and no referrer or screen',ev.name==='contact_click'&&ev.prop==='linkedin'&&!('referrer' in ev)&&!('screen' in ev));
+  const s2=spy(),w3=fakeWin({nav:s2.nav});w3.fetch=s2.fetch;w3.document={referrer:''};
+  A.makeSink(w3,'https://collector.example/collect')('event','read_depth',{depth:75});
+  check('with a URL set, the sink posts a beacon to it',s2.calls.beacon.length===1&&s2.calls.beacon[0][0]==='https://collector.example/collect'&&JSON.parse(s2.calls.beacon[0][1]).name==='read_depth');
+  const s3=spy();s3.nav.sendBeacon=()=>false;const w4=fakeWin({nav:s3.nav});w4.fetch=s3.fetch;w4.document={referrer:''};
+  A.makeSink(w4,'https://collector.example/collect')('pageview');
+  check('if the beacon is refused it falls back to a keepalive fetch without credentials',s3.calls.fetch.length===1&&s3.calls.fetch[0][1].keepalive===true&&s3.calls.fetch[0][1].credentials==='omit');
+  const boom=fakeWin({nav:{sendBeacon(){throw new Error('x');}}});boom.document={referrer:''};
+  let threw=false;try{A.makeSink(boom,'https://collector.example/collect')('pageview');}catch(_){threw=true;}
+  check('a failing sink never breaks the page',!threw);
+  check('an empty URL gives a sink that does nothing',(()=>{const s4=spy(),w5=fakeWin({nav:s4.nav});w5.document={referrer:''};A.makeSink(w5,'')('pageview');return s4.calls.beacon.length===0;})());
+  check('error tokens carry the error kind, script file and line only',
+    A.errorToken('TypeError','https://www.contextswitch.tech/assets/town/town.js?v=3',812)==='typeerror:town.js:812'&&A.errorToken('',' ',0)==='error'&&A.errorToken('a'.repeat(50),'b'.repeat(40)+'.js',9).length<=40);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if(fail)process.exit(1);

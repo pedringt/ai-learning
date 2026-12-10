@@ -22,6 +22,9 @@
   // Query parameters kept on page URLs. Everything else (and the #hash) is dropped before sending.
   var KEPT_PARAMS=['utm_source','utm_medium','utm_campaign','ref'];
   var CONTACT_HOSTS={'www.linkedin.com':'linkedin','linkedin.com':'linkedin','github.com':'github'};
+  // Second sink (Site Insights, Dec 10, DEC-040): Paige's own collector, a Cloudflare Worker. Empty means OFF.
+  // Portfolio pages only (State keeps its own usage events). Same opt-outs, same trimming, one short token per event.
+  var COLLECTOR_URL='https://site-insights.please-rewind.workers.dev/collect';
 
   function optOutFromUrl(win){
     try{
@@ -88,6 +91,55 @@
     return ['outbound_click',{host:host.replace(/^www\./,'').slice(0,60)}];
   }
 
+  // ---- Site Insights sink -------------------------------------------------------------------------------------
+  // One short token from an event's data object: {depth:50} -> '50', {type:'email'} -> 'email'. Never free text.
+  function propToken(data){
+    if(!data||typeof data!=='object') return '';
+    var k=Object.keys(data)[0];
+    if(k===undefined) return '';
+    var raw=String(data[k]).toLowerCase();
+    if(/@|:\/\/|^www\./.test(raw)) return '';
+    return raw.replace(/[^a-z0-9_.:-]/g,'_').slice(0,40);
+  }
+
+  function sinkPayload(win,type,name,data){
+    var page=trimUrl(win.location.href,win.location.href),url;
+    try{ url=new URL(page); }catch(_){ return null; }
+    var p={type:type,path:url.pathname};
+    ['utm_source','utm_medium','utm_campaign','ref'].forEach(function(k){ var v=url.searchParams.get(k); if(v) p[k]=v; });
+    if(type==='pageview'){
+      var ref=''; try{ ref=win.document&&win.document.referrer?new URL(win.document.referrer).origin:''; }catch(_){}
+      if(ref) p.referrer=ref;
+      if(win.screen&&win.screen.width&&win.screen.height) p.screen=Math.round(win.screen.width)+'x'+Math.round(win.screen.height);
+      var nav=win.navigator||{}; if(nav.language) p.lang=String(nav.language).slice(0,12);
+    }else{
+      p.name=name;
+      var t=propToken(data); if(t) p.prop=t;
+    }
+    return p;
+  }
+
+  // Fire and forget. sendBeacon first (survives the page closing), then a keepalive fetch. Failure is silent by design.
+  function makeSink(win,url){
+    if(!url) return function(){};
+    return function(type,name,data){
+      try{
+        var p=sinkPayload(win,type,name,data); if(!p) return;
+        var body=JSON.stringify(p),nav=win.navigator||{};
+        if(typeof nav.sendBeacon==='function'&&nav.sendBeacon(url,body)) return;
+        if(typeof win.fetch==='function') win.fetch(url,{method:'POST',body:body,keepalive:true,mode:'cors',credentials:'omit',headers:{'content-type':'text/plain'}}).catch(function(){});
+      }catch(_){}
+    };
+  }
+
+  // A scrubbed, once-per-kind error signal for the sink only (never sent to Umami). 'typeerror:town.js:812' at most.
+  function errorToken(name,file,line){
+    var n=String(name||'error').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'error';
+    var f=String(file||'').split('?')[0].split('#')[0].split('/').pop().toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,14);
+    var l=parseInt(line,10); l=isFinite(l)&&l>0?String(l):'';
+    return [n,f,l].filter(Boolean).join(':').slice(0,40);
+  }
+
   function start(win,doc){
     optOutFromUrl(win);
     if(blockReason(win)) return false;
@@ -110,15 +162,30 @@
     function flush(){
       while(queue.length&&ready()){ var q=queue.shift(); win.umami.track(q[0],q[1]||undefined); }
     }
+    var sink=makeSink(win,tag==='portfolio'?COLLECTOR_URL:'');
     function track(name,data){
       if(queue.length<50) queue.push([name,data]);
       flush();
+      sink('event',name,data);
     }
     s.addEventListener('load',flush);
     win.siteTrack=track;
 
     // State keeps its own first-party usage events (context-analytics.js); Umami adds only page views there.
     if(tag!=='portfolio') return true;
+
+    sink('pageview');
+
+    // Errors go to the Site Insights sink only: at most 5 distinct ones per page view, no message text, no URLs.
+    var seenErr={},nErr=0;
+    function reportError(name,file,line){
+      var t=errorToken(name,file,line);
+      if(!t||seenErr[t]||nErr>=5) return;
+      seenErr[t]=true; nErr++;
+      sink('event','client_error',{kind:t});
+    }
+    win.addEventListener('error',function(e){ reportError(e&&e.error&&e.error.name,e&&e.filename,e&&e.lineno); });
+    win.addEventListener('unhandledrejection',function(e){ reportError('rejection','',0); });
 
     doc.addEventListener('click',function(e){
       var a=e.target&&e.target.closest&&e.target.closest('a[href]');
@@ -148,7 +215,7 @@
   }
 
   if(typeof module!=='undefined'&&module.exports){
-    module.exports={start:start,blockReason:blockReason,optOutFromUrl:optOutFromUrl,beforeSend:beforeSend,trimUrl:trimUrl,linkEvent:linkEvent,HOSTS:HOSTS,WEBSITE_ID:WEBSITE_ID};
+    module.exports={start:start,blockReason:blockReason,optOutFromUrl:optOutFromUrl,beforeSend:beforeSend,trimUrl:trimUrl,linkEvent:linkEvent,HOSTS:HOSTS,WEBSITE_ID:WEBSITE_ID,propToken:propToken,sinkPayload:sinkPayload,makeSink:makeSink,errorToken:errorToken};
   }else{
     start(window,document);
   }

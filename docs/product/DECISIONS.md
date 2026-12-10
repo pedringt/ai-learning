@@ -945,3 +945,23 @@ Cost and time per run rise: 21 of 29 scenarios are high-severity, so a full run 
 
 **Revisit when**
 The weekly run's cost matters, a real defect is found sitting under the 2-of-5 line, or rates show a scenario is persistently noisy and should be rewritten instead of repeated.
+
+### DEC-040 — The portfolio also sends visits to Paige's own collector (Site Insights)
+
+**Status:** Decided (Paige, Dec 10)
+**Date:** 2026-12-10
+**Related:** DEC-037, docs/product/SITE_ANALYTICS.md, DATA_PRIVACY.md, repo `pedringt/site-insights`
+
+**Decision**
+- **Why:** Umami's free plan (DEC-037) has no API, one website, and no error or load-health data. Paige wants one private view across her projects of who visits, what they do, and what goes wrong. Umami Pro ($20/month, API and MCP access) was priced and declined; she chose to build her own.
+- **What:** the portfolio loader sends page views, events and a scrubbed `client_error` to a Cloudflare Worker and D1 database she owns. Umami stays on for about two weeks so the numbers can be compared. Version 1 is the portfolio and the town; Tastemake, then connectors for State and Please Rewind, come later.
+- **Visitor id:** a keyed hash that resets monthly, so a next-day return is recognised. Paige chose month over day.
+- **Retention:** raw events deleted after about 6 months. Paige chose 6 months.
+- **Access:** a private dashboard behind Cloudflare Access with an emailed one-time code. Alerts go to Paige's phone (needs Remote Control).
+- **Privacy:** same gates as Umami (production hosts, GPC, DNT, `?nostats`). No IP address, cookie, typed text, full URL or raw user agent is stored.
+
+**Risk**
+Cloudflare's free plan allows 100k Worker requests a day per account, shared with Please Rewind's Worker, so a flood of junk to `/collect` could use it up. The origin allow-list and body-size cap limit this but cannot rate-limit a determined caller. City is approximate (carriers, VPNs). Visitor counts are estimates.
+
+**Revisit when**
+Please Rewind traffic grows enough to compete for the Worker allowance, the dashboard is built and compared against Umami, or a second project is added.
