@@ -28,7 +28,7 @@
 .theme-toggle-corner:hover{color:var(--ink);border-color:var(--ink)}
 .theme-toggle-corner:focus-visible{outline:2px solid #6b5cff;outline-offset:2px}
 @media print{.theme-toggle-corner,.topbar .theme-toggle{display:none !important}}
-/* Cheat sheets (Dec 10): the same destinations as the site header (Home, Applied Work, Library, Résumé) and the
+/* Cheat sheets (Dec 10): the same destinations as the site header (Home, Applied Work, Library) and the
    Classic | Town switch, in the sheet's own bar. Both themes; the sheets load no other shared stylesheet. */
 html[data-cheat-sheet] .bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
 html[data-cheat-sheet] .bar-nav{display:flex;flex-wrap:wrap;gap:0 20px;margin-left:auto;font-size:13px;font-weight:750;letter-spacing:0}
@@ -54,6 +54,30 @@ html[data-cheat-sheet] .bar .view-switch a:hover{color:var(--ink)}
   html[data-cheat-sheet] .bar .view-switch>*{padding:0 6px}
   html[data-cheat-sheet] .bar .theme-toggle-corner{right:16px}
   html[data-cheat-sheet] .bar-nav{gap:0 16px}
+}
+/* Phones (Dec 11): the mark alone is the home link, as on the site header, so the separate Home link is hidden.
+   From 360px up everything sits on one row; narrower, the two links keep their own second row. */
+@media(max-width:560px){
+  html[data-cheat-sheet] .bar-home{display:inline-flex;align-items:center;min-height:44px;font-size:0}
+  html[data-cheat-sheet] .bar-home i{margin-right:3px;vertical-align:0}
+  html[data-cheat-sheet] .bar-nav a:first-child{display:none}
+  html[data-cheat-sheet] .bar .view-switch .view-switch-3d{display:none}
+}
+@media(min-width:360px) and (max-width:560px){
+  html[data-cheat-sheet] .bar{flex-wrap:nowrap;padding-top:8px;padding-bottom:8px;column-gap:14px}
+  html[data-cheat-sheet] .bar-nav{order:2;flex:0 1 auto;flex-wrap:nowrap;margin-left:0;gap:0 14px;white-space:nowrap}
+  html[data-cheat-sheet] .bar .view-switch{order:3;margin-right:42px;font-size:11.5px}
+  html[data-cheat-sheet] .bar .view-switch>*{padding:0 7px}
+  html[data-cheat-sheet] .bar .theme-toggle-corner{top:50%}
+}
+@media(min-width:360px) and (max-width:389px){
+  html[data-cheat-sheet] .bar{column-gap:9px}
+  html[data-cheat-sheet] .bar-nav{gap:0 10px}
+  html[data-cheat-sheet] .bar .view-switch{margin-right:40px}
+  html[data-cheat-sheet] .bar .view-switch>*{padding:0 6px}
+}
+@media(max-width:359px){
+  html[data-cheat-sheet] .bar .theme-toggle-corner{top:calc(14px + 22px)}
 }
 @media print{html[data-cheat-sheet] .bar-nav,html[data-cheat-sheet] .bar .view-switch{display:none !important}}
 @media(max-width:860px){.topbar .theme-toggle{margin-left:8px}}
@@ -458,6 +482,31 @@ html:where([data-theme="dark"]) body main .case-study-footer > a:hover{
 html:where([data-theme="dark"]) body main .case-scope{
   color:var(--muted, rgb(166 162 172));
 }
+:where(html[data-theme="dark"]) .case-shot-window{
+  background-color:rgb(23 20 28);
+  border-bottom-color:rgb(63 65 68);
+  border-left-color:rgb(63 65 68);
+  border-right-color:rgb(63 65 68);
+  border-top-color:rgb(63 65 68);
+  color:rgb(180 185 191);
+}
+:where(html[data-theme="dark"]) .case-shot-bar{
+  background-color:rgb(23 20 28);
+  border-bottom-color:rgb(63 65 68);
+}
+:where(html[data-theme="dark"]) .case-shot-bar i{
+  background-color:rgb(58 60 64);
+}
+:where(html[data-theme="dark"]) .case-shot-bar b{
+  color:rgb(166 171 179);
+}
+@media (max-width: 700px){
+:where(html[data-theme="dark"]) .case-shot-full{
+  background-color:rgb(23 20 28);
+  border-top-color:rgb(63 65 68);
+  color:rgb(203 207 214);
+}
+}
 :where(html[data-theme="dark"]) #ai-cs-mock{
   background-color:rgb(45 40 32);
   color:rgb(227 223 230);
@@ -638,31 +687,6 @@ html:where([data-theme="dark"]) body .home-state-secondary{
 }
 :where(html[data-theme="dark"]) .flagship-hero .case-subtitle{
   color:var(--muted,rgb(183 183 183));
-}
-:where(html[data-theme="dark"]) .case-shot-window{
-  background-color:rgb(23 20 28);
-  border-bottom-color:rgb(63 65 68);
-  border-left-color:rgb(63 65 68);
-  border-right-color:rgb(63 65 68);
-  border-top-color:rgb(63 65 68);
-  color:rgb(180 185 191);
-}
-:where(html[data-theme="dark"]) .case-shot-bar{
-  background-color:rgb(23 20 28);
-  border-bottom-color:rgb(63 65 68);
-}
-:where(html[data-theme="dark"]) .case-shot-bar i{
-  background-color:rgb(58 60 64);
-}
-:where(html[data-theme="dark"]) .case-shot-bar b{
-  color:rgb(166 171 179);
-}
-@media (max-width: 700px){
-:where(html[data-theme="dark"]) .case-shot-full{
-  background-color:rgb(23 20 28);
-  border-top-color:rgb(63 65 68);
-  color:rgb(203 207 214);
-}
 }
 html:where([data-theme="dark"]) body main.case-system-page[data-accent]{
   --cc-ink:rgb(227 221 233);

@@ -130,7 +130,17 @@
     },
     {
       "source": "/cheat-sheets/AI_Customer_Success_Guide_to_Debugging_Claude_Agents.pdf",
-      "destination": "/cheat-sheets/AI_Customer_Success_Guide_to_Debugging_Claude_Agents",
+      "destination": "/cheat-sheets/debugging-claude-agents",
+      "permanent": true
+    },
+    {
+      "source": "/cheat-sheets/AI_Customer_Success_Guide_to_Debugging_Claude_Agents.html",
+      "destination": "/cheat-sheets/debugging-claude-agents",
+      "permanent": true
+    },
+    {
+      "source": "/cheat-sheets/AI_Customer_Success_Guide_to_Debugging_Claude_Agents",
+      "destination": "/cheat-sheets/debugging-claude-agents",
       "permanent": true
     },
     {

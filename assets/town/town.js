@@ -45,7 +45,7 @@ var places=[
    ['AI product evals',CS+'AI_Product_Evals_Cheat_Sheet.html',S3],
    ['Testing probabilistic systems',CS+'Testing_and_Evaluating_AI_Systems.html',S3],
    ['Reliability and observability',CS+'AI_Production_Reliability_and_Observability.html',S3],
-   ['Debugging Claude-based agents',CS+'AI_Customer_Success_Guide_to_Debugging_Claude_Agents.html',S3],
+   ['Debugging Claude-based agents',CS+'debugging-claude-agents.html',S3],
    ['Managed agents and tracing',CS+'Claude_Managed_Agents_Tracing_Cheat_Sheet.html',S3],
    ['AI governance, safety and privacy',CS+'AI_Governance_Risk_PM_Cheat_Sheet.html',S3]]},
  {id:'cases',name:'Case Study Office',kind:'Applied work',interior:true,x:-5,z:14,w:12,d:8,h:6,color:0xb7a7c9,roof:0x5e4f7a,classic:SITE,
@@ -70,7 +70,7 @@ var places=[
   blurb:'Get in touch, or take a résumé with you.',note:'paige.edrington@gmail.com',
   actions:[['Résumé (PDF)',SITE+'resume.pdf'],['LinkedIn','https://www.linkedin.com/in/paige-edrington-38214722']]},
  {id:'arcade',name:'Arcade',kind:'Side project',inside:true,rf:'flat',wall:'stucco',x:38,z:-13,w:8,d:7,h:4,color:0x8d7bd6,roof:0x4a3f8a,classic:SITE,
-  blurb:'Please Rewind is a daily movie puzzle game set in an independent video store. I designed and built it, and it\'s live now with a new puzzle every day.',
+  blurb:'Please Rewind is a daily movie puzzle game set in an independent video store. I designed it and run it, and it\'s live now with a new puzzle every day.',
   actions:[["Play today's puzzle",'https://pleaserewindgame.com/']]},
  {id:'park',fun:true,name:'Fountain Park',kind:'Just for fun',x:-44,z:13,w:5.4,d:5.4,h:0,classic:SITE,
   blurb:'Nothing to read here. Take a breath.',door:[-48.6,10.6]}
@@ -132,7 +132,7 @@ var SKILLS=[
  ['Quality and testing',[['Debugging AI Systems',SITE+'debugging-ai-systems.html'],['Testing probabilistic systems',CS+'Testing_and_Evaluating_AI_Systems.html'],['AI product evals',CS+'AI_Product_Evals_Cheat_Sheet.html']]],
  ['Project and release management',[['Project Health dashboard',SITE+'project-health.html'],['Project Health case study',SITE+'project-health-case-study.html'],['AI pilot to production',CS+'ai-pilot-to-production.html']]],
  ['AI governance and risk',[['Evaluating a Legal AI Opportunity',SITE+'legal-ai-governance.html'],['AI Governance Handbook',SITE+'ai-governance-handbook.html'],['AI governance, safety and privacy',CS+'AI_Governance_Risk_PM_Cheat_Sheet.html']]],
- ['Customer support and debugging',[['AI Support Workflow Exercise',SITE+'meridian.html'],['Debugging Claude-based agents',CS+'AI_Customer_Success_Guide_to_Debugging_Claude_Agents.html']]]];
+ ['Customer support and debugging',[['AI Support Workflow Exercise',SITE+'meridian.html'],['Debugging Claude-based agents',CS+'debugging-claude-agents.html']]]];
 function openSkills(){
   sheetCtx='skills';sheetBody.textContent='';
   var h=el('h2','Skills and career');h.id='sheetTitle';sheetBody.appendChild(h);
