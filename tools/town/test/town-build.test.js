@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { build, OUT } = require('../build.js');
+const { build, fingerprint, OUT } = require('../build.js');
 
 test('assets/town/town.js matches town-src (run `make town-build` after editing a source file)', () => {
   assert.ok(fs.existsSync(OUT), 'assets/town/town.js is missing: run `make town-build`');
@@ -24,6 +24,8 @@ test('the shader warm-up note is the build fingerprint, not a browser-reported s
   const built = build();
   const stamp = /\nvar TOWN_BUILD='([0-9a-f]{12})';\n/.exec(built);
   assert.ok(stamp, 'the built script declares TOWN_BUILD');
+  assert.notStrictEqual(fingerprint('var a=1;'), fingerprint('var a=2;'), 'a changed script gets a new fingerprint');
+  assert.strictEqual(fingerprint('var a=1;'), fingerprint('var a=1;'));
   const play = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'town-src', '06-play.js'), 'utf8');
   assert.ok(play.includes('var WARMSIG=TOWN_BUILD;'));
   assert.ok(!/decodedBodySize|encodedBodySize|transferSize/.test(play));
