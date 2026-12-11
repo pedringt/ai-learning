@@ -15,5 +15,12 @@
 
   /* Mobile page picker. */
   const mobile=document.getElementById('v922MobileNav');
-  if(mobile) mobile.addEventListener('change',()=>{ location.href=mobile.value; });
+  /* The résumé is a PDF: open it in a new tab and put the picker back on the current page, so the page stays. */
+  if(mobile){
+    const current=(mobile.querySelector('option[selected]')||mobile.options[0]).value;
+    mobile.addEventListener('change',()=>{
+      if(/\.pdf$/i.test(mobile.value)){ window.open(mobile.value,'_blank','noopener'); mobile.value=current; return; }
+      location.href=mobile.value;
+    });
+  }
 })();

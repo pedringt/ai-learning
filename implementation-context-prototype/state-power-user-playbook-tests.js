@@ -41,7 +41,8 @@ check('the assumption-test prompt is preserved word for word under its label',
 
 check('no em dashes in the page',!html.includes('—'));
 
-const missing=[...html.matchAll(/href="([^"#:]+)(?:#[^"]*)?"/g)].map(m=>m[1]).filter(f=>!fs.existsSync(path.join(root,f)));
+// Dec 10: the top bar's Town link is the clean URL /town, served from town.html.
+const missing=[...html.matchAll(/href="([^"#:]+)(?:#[^"]*)?"/g)].map(m=>m[1]).filter(f=>!fs.existsSync(path.join(root,f))&&!fs.existsSync(path.join(root,f+'.html')));
 check('every internal link points to a file that exists',missing.length===0,missing.join(', '));
 
 const index=fs.readFileSync(path.join(root,'index.html'),'utf8');

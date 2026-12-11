@@ -354,16 +354,7 @@
 </style>
 
 <style id="view-switch">
-/* Classic | Town switch beside the dark mode button; mirrors the switch inside /town. */
-.topbar .view-switch{display:inline-flex;align-items:center;flex:0 0 auto;height:36px;margin:0 0 0 14px;padding:3px;border:1px solid var(--border);border-radius:999px;font-size:13px;font-weight:650;line-height:1}
-.topbar .view-switch>*{display:inline-flex;align-items:center;height:100%;padding:0 12px;border-radius:999px;text-decoration:none;white-space:nowrap}
-.topbar .view-switch [aria-current]{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
-.topbar .view-switch a{color:var(--muted);transition:color 160ms ease,background-color 160ms ease}
-.topbar .view-switch a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
-.topbar .view-switch a:focus-visible{outline:2px solid var(--rd-violet,#6b5cff);outline-offset:2px}
-@media(max-width:860px){.topbar .view-switch{margin-left:8px}}
-@media(max-width:560px){.topbar .view-switch{height:32px;margin-left:0;font-size:12px}.topbar .view-switch>*{padding:0 8px}}
-@media print{.topbar .view-switch{display:none}}
+/* Classic | Town switch: moved to site-shell.css (Dec 10) so every page shares it. */
 </style>
 <style id="issue176-final-polish">
 #ai-cs-mock [data-page="portfolio"] .applied-secondary-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;align-items:stretch!important;grid-auto-rows:auto!important}
@@ -674,7 +665,7 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
 <div class="app-root" id="ai-cs-mock">
 
 <main class="shell" id="main-content">
-<div class="topbar"><div class="topinner"><button aria-label="Go to home" class="brand-button" data-brand-home="" type="button"><span class="brand">Context <span>Switch</span></span></button><nav aria-label="Primary pages" class="nav"><button class="active" data-view="home" aria-current="page">Home</button><button data-view="portfolio">Applied Work</button><button data-view="learn">Library</button></nav><div class="top-actions"><select aria-label="Choose page" id="mobileNav"><option value="home">Home</option><option value="portfolio">Applied Work</option><option value="learn">Library</option></select><div class="view-switch" role="group" aria-label="Choose a view"><span aria-current="true">Classic</span><a href="/town" title="See this portfolio as a small 3D town">Town</a></div></div></div></div>
+<div class="topbar"><div class="topinner"><button aria-label="Go to home" class="brand-button" data-brand-home="" type="button"><span class="brand">Context <span>Switch</span></span></button><nav aria-label="Primary pages" class="nav"><button class="active" data-view="home" aria-current="page">Home</button><button data-view="portfolio">Applied Work</button><button data-view="learn">Library</button></nav><div class="top-actions"><select aria-label="Choose page" id="mobileNav"><option value="home">Home</option><option value="portfolio">Applied Work</option><option value="learn">Library</option></select><div class="view-switch" role="group" aria-label="Choose a view"><span aria-current="true">Classic</span><a href="/town" aria-label="3D Town: see this portfolio as a small 3D town" title="See this portfolio as a small 3D town"><span class="view-switch-3d">3D&nbsp;</span>Town</a></div></div></div></div>
 <section class="view active" data-page="home" id="home">
 <div class="hero rd-hero"><div class="rd-hero-copy"><h1 tabindex="-1" data-edit="home-1">Making AI useful takes <span>human judgment.</span></h1><p class="lead" data-edit="home-2">I build and test AI products, drawing on more than eight years of experience in software delivery. I look at where AI can help, which decisions should stay with people, and whether the benefit is worth the cost and effort.</p><div class="rd-actions"><a class="rd-button" href="#portfolio">See the work →</a><a class="rd-button rd-button-secondary" href="#experience">Explore my experience ↓</a></div></div>
 <aside class="rd-stage" aria-label="Featured product: State">
@@ -756,7 +747,7 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
       <div data-edit="home-17"><strong>Quality loop</strong><span>Scenario evals and Project Health surface failures and missing signals so I can review them.</span></div>
     </div>
     <div class="home-state-button-row">
-      <a class="home-state-button home-state-button-primary" href="https://state.contextswitch.tech/" data-state-app-link target="_blank" rel="noopener noreferrer">Open State</a>
+      <a class="home-state-button home-state-button-primary" href="https://state.contextswitch.tech/" data-state-app-link target="_blank" rel="noopener noreferrer">Open State <span aria-hidden="true">↗</span></a>
       <a class="home-state-button home-state-button-secondary" href="implementation-context.html">Case study →</a>
     </div>
   </div>
@@ -764,11 +755,11 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
 <div class="home-feature-stack-right">
 <article class="home-feature-card home-feature-lead">
   <div><span class="home-project-kicker" data-topic="User flows &amp; feedback">User flows &amp; feedback</span><h2 data-edit="home-18">Tastemake</h2><p data-edit="home-19">A recommendation prototype that lets people correct what it learns about their taste. I work through user flows, test feedback behavior, and refine the product based on what happens.</p></div>
-  <div class="home-feature-actions"><a class="home-state-primary" href="https://tastemake.vercel.app/" target="_blank" rel="noopener noreferrer">Open Tastemake</a><a class="home-state-secondary" href="tastemake.html">Case study →</a></div>
+  <div class="home-feature-actions"><a class="home-state-primary" href="https://tastemake.vercel.app/" target="_blank" rel="noopener noreferrer">Open Tastemake <span aria-hidden="true">↗</span></a><a class="home-state-secondary" href="tastemake.html">Case study →</a></div>
 </article>
 <article class="home-feature-card">
-  <div><span class="home-project-kicker" data-topic="Quality &amp; release readiness">Quality &amp; release readiness</span><h2 data-edit="home-20">Project Health</h2><p data-edit="home-21">A dashboard for release readiness and issue triage. It brings quality and delivery signals together so I can investigate failures, identify missing evidence, and decide what needs attention.</p></div>
-  <div class="home-feature-actions"><a class="home-state-primary" href="project-health.html">Open Project Health</a><a class="home-state-secondary" href="project-health-case-study.html">Case study →</a></div>
+  <div><span class="home-project-kicker" data-topic="Quality &amp; release readiness">Quality &amp; release readiness</span><h2 data-edit="home-20">Project Health</h2><p data-edit="home-21">A dashboard for release readiness and issue triage. It brings quality and delivery signals together so I can investigate failures, identify missing evidence, and decide what needs attention. Testing caught it reading “Healthy” for two projects it hadn’t been able to check.</p></div>
+  <div class="home-feature-actions"><a class="home-state-primary" href="project-health.html">Open Project Health <span aria-hidden="true">↗</span></a><a class="home-state-secondary" href="project-health-case-study.html">Case study →</a></div>
 </article>
 </div>
 </div>
@@ -778,8 +769,8 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
 <section class="view" data-page="learn" id="learn">
 <div class="hero learning-hero page-intro">
 <div class="eyebrow">Library</div>
-<h2 aria-level="1" class="route-title" role="heading" tabindex="-1">Resources for making better AI product decisions</h2>
-<p class="lead">The frameworks, checklists and references I use across discovery, design, evaluation and delivery.</p>
+<h2 aria-level="1" class="route-title" role="heading" tabindex="-1">Working notes and references</h2>
+<p class="lead">The notes, checklists and references I learn from and use in my own projects.</p>
 </div>
 <section aria-label="Learning coverage areas" class="learning-stages">
 <div class="section-kicker"><span>Browse the library</span></div>
@@ -826,8 +817,8 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
 </details>
 
 <details class="learning-stage" id="ai-consulting-client-work">
-<summary><span class="stage-num">09</span><span class="stage-main"><b>AI Consulting &amp; Client Work</b><small>Move from vague AI interest to a clear, realistic recommendation a client can act on.</small><span class="topic-preview">discovery conversations · readiness · expectation setting · simple explanations · recommendations · uncertainty</span></span></summary>
-<div class="stage-body"><div class="stage-group"><h3>Client work use</h3><div class="learning-item"><p>Client work starts with the business problem, not an AI pitch. I explain tradeoffs plainly, surface missing evidence, set realistic expectations, and turn technical uncertainty into decisions a client can act on.</p></div><div class="learning-item"><p><strong>Evaluation as a client capability:</strong> For client work, I would turn eval evidence into launch and scale recommendations, then help the client maintain a quality loop after launch: production failures become new eval cases, which inform regression testing and updated thresholds and decisions.</p><p class="seen-in">Seen in: <a href="meridian.html">Meridian</a>; <a href="legal-ai-governance.html">Legal AI opportunity</a></p></div></div><div class="resource-row"><a class="resource-link" href="cheat-sheets/AI_Customer_Success_Guide_to_Debugging_Claude_Agents.html">Debugging Claude-Based AI Agents</a></div></div>
+<summary><span class="stage-num">09</span><span class="stage-main"><b>Making AI Decisions</b><small>Move from vague AI interest to a clear, realistic recommendation a team can act on.</small><span class="topic-preview">discovery conversations · readiness · expectation setting · simple explanations · recommendations · uncertainty</span></span></summary>
+<div class="stage-body"><div class="stage-group"><h3>Practice use</h3><div class="learning-item"><p>I start with the business problem, not an AI pitch. I explain tradeoffs plainly, surface missing evidence, set realistic expectations, and turn technical uncertainty into decisions people can act on.</p></div><div class="learning-item"><p><strong>Evaluation as an ongoing capability:</strong> I would turn eval evidence into launch and scale recommendations, then help the team keep a quality loop going after launch: production failures become new eval cases, which inform regression testing and updated thresholds and decisions.</p><p class="seen-in">Practiced in: <a href="meridian.html">Meridian</a> (a made-up company); <a href="legal-ai-governance.html">Legal AI opportunity</a> (a research exercise)</p></div></div></div>
 </details>
 
 <details class="learning-stage" id="ai-landscape-edge">
@@ -845,9 +836,9 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
 <section class="view" data-page="portfolio" id="portfolio"><header class="page-intro"><div class="eyebrow" data-edit="home-23">Applied Work</div><h2 class="section-title" tabindex="-1" data-edit="home-24">Software delivery experience, applied to AI</h2><p class="section-lead" data-edit="home-25">These are independent projects. I define the workflows, direct AI-assisted work, evaluate the results, and iterate. The case studies separate my decisions from AI-assisted implementation.</p></header>
 <div class="section-kicker applied-group-kicker" data-edit="home-26"><span>Featured work</span></div>
 <div class="applied-major-grid applied-featured-grid applied-featured-three">
-<div class="card applied-major applied-major-with-actions"><span class="tag">Flagship · Requirements &amp; review</span><h3><a class="applied-card-primary-link" href="implementation-context.html">State</a></h3><p class="card-intro" data-edit="home-27">A project information prototype that tracks what a team should treat as true now. It demonstrates requirements, review workflows, and quality evaluation when evidence is incomplete or conflicting.</p><div class="applied-card-actions"><a href="https://state.contextswitch.tech/" data-state-app-link target="_blank" rel="noopener noreferrer">Open State</a><a href="implementation-context.html">Case study →</a></div></div>
-<div class="card applied-major applied-major-with-actions"><span class="tag">User flows &amp; feedback</span><h3><a class="applied-card-primary-link" href="tastemake.html">Tastemake</a></h3><p class="card-intro" data-edit="home-28">Tastemake lets people see and correct what a recommender learns about their taste. It demonstrates user flows, feedback design, testing, and product iteration.</p><div class="applied-card-actions"><a href="https://tastemake.vercel.app/" target="_blank" rel="noopener noreferrer">Open Tastemake</a><a href="tastemake.html">Case study →</a></div></div>
-<div class="card applied-major applied-major-with-actions"><span class="tag">Quality &amp; release readiness</span><h3><a class="applied-card-primary-link" href="project-health-case-study.html">Project Health</a></h3><p class="card-intro" data-edit="home-29">A dashboard for release readiness and issue triage. It brings quality and delivery signals together so I can investigate failures, identify missing evidence, and decide what needs attention.</p><div class="applied-card-actions"><a href="project-health.html">Open Project Health</a><a href="project-health-case-study.html">Case study →</a></div></div>
+<div class="card applied-major applied-major-with-actions"><span class="tag">Flagship · Requirements &amp; review</span><h3><a class="applied-card-primary-link" href="implementation-context.html">State</a></h3><p class="card-intro" data-edit="home-27">State keeps a current picture of a project as new notes and documents arrive. Testing showed the record could be right while answers about it were wrong, so every answer is now checked against the record before it’s shown.</p><div class="applied-card-actions"><a href="https://state.contextswitch.tech/" data-state-app-link target="_blank" rel="noopener noreferrer">Open State <span aria-hidden="true">↗</span></a><a href="implementation-context.html">Case study →</a></div></div>
+<div class="card applied-major applied-major-with-actions"><span class="tag">User flows &amp; feedback</span><h3><a class="applied-card-primary-link" href="tastemake.html">Tastemake</a></h3><p class="card-intro" data-edit="home-28">Tastemake shows you what it thinks your taste is, so you can question it and correct it. I tested a rule that made its explanations more consistent, found it made them less useful, and didn’t ship it.</p><div class="applied-card-actions"><a href="https://tastemake.vercel.app/" target="_blank" rel="noopener noreferrer">Open Tastemake <span aria-hidden="true">↗</span></a><a href="tastemake.html">Case study →</a></div></div>
+<div class="card applied-major applied-major-with-actions"><span class="tag">Quality &amp; release readiness</span><h3><a class="applied-card-primary-link" href="project-health-case-study.html">Project Health</a></h3><p class="card-intro" data-edit="home-29">A dashboard for release readiness and issue triage. It brings quality and delivery signals together so I can investigate failures, identify missing evidence, and decide what needs attention. Testing caught it reading “Healthy” for two projects it hadn’t been able to check.</p><div class="applied-card-actions"><a href="project-health.html">Open Project Health <span aria-hidden="true">↗</span></a><a href="project-health-case-study.html">Case study →</a></div></div>
 </div>
 <div class="section-kicker applied-group-kicker" data-edit="home-30"><span>Supporting work</span></div>
 <div class="applied-secondary-grid applied-secondary-compact">
@@ -887,6 +878,8 @@ body.v88-dark #ai-cs-mock{background:#171419!important;color:#f3ede8!important;-
   root.querySelector('[data-brand-home]')?.addEventListener('click',()=>go('home'));
   if(mobile)mobile.addEventListener('change',()=>{
   const v=mobile.value;
+  // Dec 10: the résumé opens in a new tab and the picker goes back to the page being shown.
+  if(v.endsWith('.pdf')){ window.open(v,'_blank','noopener'); mobile.value=current||'home'; return; }
   if(v.endsWith('.html')||v.includes('.html#')){ location.href=v; return; }
   go(v);
 });
