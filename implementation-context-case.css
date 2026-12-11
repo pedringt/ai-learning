@@ -83,8 +83,8 @@
 .case-shot{max-width:440px;margin:26px 0 22px;padding:10px 10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--card)}
 .case-shot img{display:block;width:100%;height:auto;border-radius:6px}
 .case-shot figcaption{margin:10px 4px 0;color:var(--muted);font-size:13px;line-height:1.5}
-/* State has no dark theme, so the capture stays light; in dark mode it is dimmed a little so it doesn't glare. */
-html[data-theme="dark"] .case-shot img{filter:brightness(.9)}
+/* State has no dark theme, so the capture stays light at full brightness in dark mode, on a white mat. */
+html[data-theme="dark"] .case-shot img{box-sizing:border-box;padding:6px;background:#fff}
 /* Wide screens: the capture is tall, so its caption sits beside it instead of leaving the right half empty. */
 @media(min-width:900px){
   .case-shot{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:26px;align-items:center;max-width:720px}
