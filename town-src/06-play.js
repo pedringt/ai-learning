@@ -428,9 +428,9 @@ if(POST)$('grade').style.display='none';
 // frame waits for the warm-up (the gate in frame()), within a limit. Browsers without the extension, and any failure in here,
 // fall back to the old behaviour.
 // A returning visitor's browser already has all of it, and the warm-up would only cost them about a second, so the first drawn
-// frame leaves a note (cs-town-warm) and the warm-up is skipped while the note matches. The note is the size of this script, so a
+// frame leaves a note (cs-town-warm) and the warm-up is skipped while the note matches. The note is a fingerprint of this script (TOWN_BUILD, stamped by tools/town/build.js), so a
 // release that changes the town warms up once more. It holds nothing about the visitor.
-var WARMSIG='x';try{var wpe=performance.getEntriesByType('resource').filter(function(e){return /\/assets\/town\/town\.js/.test(e.name)})[0];if(wpe&&wpe.decodedBodySize)WARMSIG=String(wpe.decodedBodySize)}catch(e){}
+var WARMSIG=TOWN_BUILD;
 var WARM=(function(){
   try{
     if(!renderer.capabilities.isWebGL2)return null;

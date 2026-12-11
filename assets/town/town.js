@@ -1,6 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
+var TOWN_BUILD='a2c007ba4f08';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -2768,9 +2769,9 @@ if(POST)$('grade').style.display='none';
 // frame waits for the warm-up (the gate in frame()), within a limit. Browsers without the extension, and any failure in here,
 // fall back to the old behaviour.
 // A returning visitor's browser already has all of it, and the warm-up would only cost them about a second, so the first drawn
-// frame leaves a note (cs-town-warm) and the warm-up is skipped while the note matches. The note is the size of this script, so a
+// frame leaves a note (cs-town-warm) and the warm-up is skipped while the note matches. The note is a fingerprint of this script (TOWN_BUILD, stamped by tools/town/build.js), so a
 // release that changes the town warms up once more. It holds nothing about the visitor.
-var WARMSIG='x';try{var wpe=performance.getEntriesByType('resource').filter(function(e){return /\/assets\/town\/town\.js/.test(e.name)})[0];if(wpe&&wpe.decodedBodySize)WARMSIG=String(wpe.decodedBodySize)}catch(e){}
+var WARMSIG=TOWN_BUILD;
 var WARM=(function(){
   try{
     if(!renderer.capabilities.isWebGL2)return null;

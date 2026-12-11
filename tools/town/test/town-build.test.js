@@ -17,3 +17,14 @@ test('town.html loads the built script and holds no large inline script', () => 
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1].length);
   assert.ok(inline.every((n) => n < 2000), 'the town script belongs in town-src, not inline in town.html');
 });
+
+// #770: the warm-up's "already done" note must not depend on what the browser reports about the file. decodedBodySize reads 0
+// when the script comes from cache, which made every second visit warm up again and then stuck the note at a fallback value.
+test('the shader warm-up note is the build fingerprint, not a browser-reported size', () => {
+  const built = build();
+  const stamp = /\nvar TOWN_BUILD='([0-9a-f]{12})';\n/.exec(built);
+  assert.ok(stamp, 'the built script declares TOWN_BUILD');
+  const play = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'town-src', '06-play.js'), 'utf8');
+  assert.ok(play.includes('var WARMSIG=TOWN_BUILD;'));
+  assert.ok(!/decodedBodySize|encodedBodySize|transferSize/.test(play));
+});
