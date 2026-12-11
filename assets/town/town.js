@@ -885,7 +885,11 @@ function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/thr
 // done, so the town appears complete and nothing changes look afterwards (T-029).
 var BOOT=BOOT||null;
 function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()})}
-function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;e.style.animation='none';e.style.transform='scaleX('+(0.25+0.65*(BOOT.n?BOOT.d/BOOT.n:1))+')'}
+// While the shader warm-up (WARM, #770) is running, the arrivals fill the bar to 65% and the warm-up's own progress takes it on to
+// 95%, so the bar keeps moving through the wait that used to look like a hang at the end. It never moves backwards, and it is
+// full once the first frame has been drawn.
+function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;e.style.animation='none';
+  var k=BOOT.n?BOOT.d/BOOT.n:1,v=BOOT.s?1:WARM?0.25+0.4*k+0.3*WARM.prog():0.25+0.65*k;BOOT.bar=Math.max(BOOT.bar||0,v);e.style.transform='scaleX('+BOOT.bar+')'}
 // Dec 10: how long the town took to be ready, reported from here rather than from the Explore click. Returning
 // visitors skip the intro and never click it, so the old town_load could not see them at all.
 var BOOTSAID=0;
@@ -2783,7 +2787,7 @@ var WARM=(function(){
     var wr=setup(a);
 
     // ---- B: draw three vertices of everything into 1x1 targets, so the drawing states get built
-    var b=ctx(renderer.getContextAttributes()),g2=b.g,wr2=null,live=false,fence=null,made2=0,o={},cnt=0,lo=0,N=4,stage=0;
+    var b=ctx(renderer.getContextAttributes()),g2=b.g,wr2=null,live=false,fence=null,made2=0,o={},cnt=0,lo=0,N=4,stage=0,total=0;
     function on(){var k=cnt++;return live&&k>=lo&&k<lo+N}   // only this frame's few draw calls go through
     if(g2){
       ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','bufferData','texImage2D','texStorage2D','renderbufferStorage','renderbufferStorageMultisample'].forEach(function(k){o[k]=g2[k].bind(g2)});
@@ -2810,7 +2814,7 @@ var WARM=(function(){
       if(!stage){live=false;draw(wr2);made2=made;stage=1;lo=0;rounds++;return}
       var t=performance.now();cnt=0;live=true;draw(wr2);live=false;
       var f=g2.fenceSync(g2.SYNC_GPU_COMMANDS_COMPLETE,0);g2.flush();var dt=performance.now()-t;
-      lo+=N;if(dt<40)N=Math.min(N*2,4096);else if(dt>140)N=Math.max(4,N>>1);
+      total=cnt;lo+=N;if(dt<40)N=Math.min(N*2,4096);else if(dt>140)N=Math.max(4,N>>1);
       if(cnt<=lo){fence=f;stage=0}else g2.deleteSync(f)}
 
     var lastD=-1,lastT=-1e9,passes=0,rounds=0;
@@ -2828,6 +2832,8 @@ var WARM=(function(){
             else if(stage||(!pend.length&&made>made2))states()}
         }catch(e){end()}},
       busy:function(){return !dead&&(pend.length>0||!!fence||stage>0||(!!wr2&&made>made2))},
+      // how far along, 0 to 1, for the loading bar: compiling is most of it, building the drawing states the rest
+      prog:function(){if(dead||!made)return dead?1:0;var a=(made-pend.length)/made,b2=!wr2||(made2>=made&&!stage&&!fence)?1:stage&&total?Math.min(1,lo/total):0;return 0.7*a+0.3*b2},
       end:end,stat:function(){return {made:made,pending:pend.length,passes:passes,rounds:rounds,states:!!wr2,dead:dead}}};
   }catch(e){return null}
 })();
@@ -2888,9 +2894,9 @@ function frame(now){
   var B=bootState();
   if(!B.s){var hold=B.d<B.n&&now-B.t0<6000;
     if(WARM){WARM.tick(now,B.d);if(!hold){if(!B.w)B.w=now;hold=WARM.busy()&&now-B.w<12000}}
-    if(hold){requestAnimationFrame(frame);return}}
+    if(hold){if(WARM&&WARM.prog()>0)bootBar();requestAnimationFrame(frame);return}}
   if(POST)POST.render();else renderer.render(scene,camera);
-  if(!B.s){B.s=1;if(WARM){B.warm=WARM.stat();WARM.end();WARM=null}try{localStorage.setItem('cs-town-warm',WARMSIG)}catch(e){}bootCheck()}
+  if(!B.s){B.s=1;if(WARM){B.warm=WARM.stat();WARM.end();WARM=null}try{localStorage.setItem('cs-town-warm',WARMSIG)}catch(e){}bootBar();bootCheck()}
   placeCard();drawMini();if(STATS)statTick(now,rawDt);
   requestAnimationFrame(frame);
 }

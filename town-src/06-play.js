@@ -462,7 +462,7 @@ var WARM=(function(){
     var wr=setup(a);
 
     // ---- B: draw three vertices of everything into 1x1 targets, so the drawing states get built
-    var b=ctx(renderer.getContextAttributes()),g2=b.g,wr2=null,live=false,fence=null,made2=0,o={},cnt=0,lo=0,N=4,stage=0;
+    var b=ctx(renderer.getContextAttributes()),g2=b.g,wr2=null,live=false,fence=null,made2=0,o={},cnt=0,lo=0,N=4,stage=0,total=0;
     function on(){var k=cnt++;return live&&k>=lo&&k<lo+N}   // only this frame's few draw calls go through
     if(g2){
       ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','bufferData','texImage2D','texStorage2D','renderbufferStorage','renderbufferStorageMultisample'].forEach(function(k){o[k]=g2[k].bind(g2)});
@@ -489,7 +489,7 @@ var WARM=(function(){
       if(!stage){live=false;draw(wr2);made2=made;stage=1;lo=0;rounds++;return}
       var t=performance.now();cnt=0;live=true;draw(wr2);live=false;
       var f=g2.fenceSync(g2.SYNC_GPU_COMMANDS_COMPLETE,0);g2.flush();var dt=performance.now()-t;
-      lo+=N;if(dt<40)N=Math.min(N*2,4096);else if(dt>140)N=Math.max(4,N>>1);
+      total=cnt;lo+=N;if(dt<40)N=Math.min(N*2,4096);else if(dt>140)N=Math.max(4,N>>1);
       if(cnt<=lo){fence=f;stage=0}else g2.deleteSync(f)}
 
     var lastD=-1,lastT=-1e9,passes=0,rounds=0;
@@ -507,6 +507,8 @@ var WARM=(function(){
             else if(stage||(!pend.length&&made>made2))states()}
         }catch(e){end()}},
       busy:function(){return !dead&&(pend.length>0||!!fence||stage>0||(!!wr2&&made>made2))},
+      // how far along, 0 to 1, for the loading bar: compiling is most of it, building the drawing states the rest
+      prog:function(){if(dead||!made)return dead?1:0;var a=(made-pend.length)/made,b2=!wr2||(made2>=made&&!stage&&!fence)?1:stage&&total?Math.min(1,lo/total):0;return 0.7*a+0.3*b2},
       end:end,stat:function(){return {made:made,pending:pend.length,passes:passes,rounds:rounds,states:!!wr2,dead:dead}}};
   }catch(e){return null}
 })();
@@ -567,9 +569,9 @@ function frame(now){
   var B=bootState();
   if(!B.s){var hold=B.d<B.n&&now-B.t0<6000;
     if(WARM){WARM.tick(now,B.d);if(!hold){if(!B.w)B.w=now;hold=WARM.busy()&&now-B.w<12000}}
-    if(hold){requestAnimationFrame(frame);return}}
+    if(hold){if(WARM&&WARM.prog()>0)bootBar();requestAnimationFrame(frame);return}}
   if(POST)POST.render();else renderer.render(scene,camera);
-  if(!B.s){B.s=1;if(WARM){B.warm=WARM.stat();WARM.end();WARM=null}try{localStorage.setItem('cs-town-warm',WARMSIG)}catch(e){}bootCheck()}
+  if(!B.s){B.s=1;if(WARM){B.warm=WARM.stat();WARM.end();WARM=null}try{localStorage.setItem('cs-town-warm',WARMSIG)}catch(e){}bootBar();bootCheck()}
   placeCard();drawMini();if(STATS)statTick(now,rawDt);
   requestAnimationFrame(frame);
 }
