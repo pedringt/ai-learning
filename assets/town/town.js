@@ -2713,23 +2713,124 @@ var POST=(function(){
     {tC:{value:main.texture},tA:{value:null},tB:{value:bA.texture},px:{value:new THREE.Vector2()},apx:{value:new THREE.Vector2()},
      bloom:{value:.2},aoK:{value:.5},expo:{value:1.85}});
   var W=0,H=0;
-  function pass(m,target){quad.material=m;renderer.setRenderTarget(target);renderer.render(qscene,qcam)}
-  return {render:function(){
+  var R=renderer;   // the renderer drawing this pass: the town's own, or the shader warm-up's (WARM, below)
+  function pass(m,target){quad.material=m;R.setRenderTarget(target);R.render(qscene,qcam)}
+  return {render:function(other){R=other||renderer;
     var w=canvas.width,h=canvas.height;
     if(w!==W||h!==H){W=w;H=h;main.setSize(w,h);var qw=Math.max(2,w>>2),qh=Math.max(2,h>>2);bA.setSize(qw,qh);bB.setSize(qw,qh);var hw=Math.max(2,w>>1),hh=Math.max(2,h>>1);aoT.setSize(hw,hh);
       fin.uniforms.px.value.set(1/w,1/h);fin.uniforms.apx.value.set(1/hw,1/hh);aoM.uniforms.dp.value.set(1/hw,1/hh);bright.uniforms.px.value.set(1/w,1/h);}
     var e=camera.projectionMatrix.elements;aoM.uniforms.near.value=camera.near;aoM.uniforms.pX.value=e[0];aoM.uniforms.pY.value=e[5];
     fin.uniforms.bloom.value=0.2+0.8*nightK+(dark?0.3:0);bright.uniforms.th.value=0.92-0.3*Math.max(nightK,dark?1:0);   // less glare off pale sunlit walls by day
-    renderer.setRenderTarget(main);renderer.render(scene,camera);
+    R.setRenderTarget(main);R.render(scene,camera);
     aoM.uniforms.tD.value=main.depthTexture;pass(aoM,aoT);fin.uniforms.tA.value=aoT.texture;
     bright.uniforms.t.value=main.texture;pass(bright,bA);
     var qw=bA.width,qh=bA.height;
     for(var i=0;i<2;i++){blur.uniforms.t.value=bA.texture;blur.uniforms.d.value.set(1/qw,0);pass(blur,bB);
       blur.uniforms.t.value=bB.texture;blur.uniforms.d.value.set(0,1/qh);pass(blur,bA);}
-    pass(fin,null);
+    pass(fin,null);R=renderer;
   }};
 })();
 if(POST)$('grade').style.display='none';
+// ---------- shader warm-up (#770) ----------
+// The first time a browser draws with a shader it has to compile it. three.js r128 asks for each program's result straight after
+// linking it, so the first frame's ~58 programs compiled one after another with the page frozen: about 7-10 s in Safari's engine
+// on a fast laptop on a first-ever visit, and every iPhone browser uses that engine. The browser keeps what it compiled, so later
+// visits never showed it. Measured: about two thirds of that is compiling the shader text, the rest is the graphics chip building
+// each program's drawing state the first time something is drawn with it.
+// WARM does both ahead of time, in the background, while the files are still arriving, on two hidden 1x1 canvases:
+//   A  a renderer that "draws" the same scene with the same camera, except that drawing and uploading do nothing and three.js is
+//      never allowed to ask a program for anything. That makes it link the same programs without waiting for them, so the browser
+//      compiles them on its own time (KHR_parallel_shader_compile) and the loading screen keeps moving.
+//   B  once those are compiled, a second renderer set up like the town's own really draws the scene, but three vertices of each
+//      object into 1x1 targets. That makes the graphics chip build the drawing states. Safari's engine makes the page wait for
+//      that (its fence call does not return until the drawing is done), so B draws a few objects per frame: many short waits
+//      under the loading screen instead of one long one.
+// When the town's own renderer then draws its first frame, the same work is already done and kept by the browser. The first
+// frame waits for the warm-up (the gate in frame()), within a limit. Browsers without the extension, and any failure in here,
+// fall back to the old behaviour.
+// A returning visitor's browser already has all of it, and the warm-up would only cost them about a second, so the first drawn
+// frame leaves a note (cs-town-warm) and the warm-up is skipped while the note matches. The note is the size of this script, so a
+// release that changes the town warms up once more. It holds nothing about the visitor.
+var WARMSIG='x';try{var wpe=performance.getEntriesByType('resource').filter(function(e){return /\/assets\/town\/town\.js/.test(e.name)})[0];if(wpe&&wpe.decodedBodySize)WARMSIG=String(wpe.decodedBodySize)}catch(e){}
+var WARM=(function(){
+  try{
+    if(!renderer.capabilities.isWebGL2)return null;
+    try{if(localStorage.getItem('cs-town-warm')===WARMSIG)return null}catch(e){}
+    var NOP=function(){},dead=false;
+    function ctx(attrs){var cv=document.createElement('canvas');cv.width=cv.height=1;return {cv:cv,g:cv.getContext('webgl2',attrs)}}
+    function lose(g){try{var e=g&&g.getExtension('WEBGL_lose_context');if(e)e.loseContext()}catch(_){}}
+    // everything that changes the shader text or the drawing state has to match the town's renderer
+    function draw(r){
+      r.shadowMap.enabled=renderer.shadowMap.enabled;r.shadowMap.type=renderer.shadowMap.type;r.shadowMap.needsUpdate=true;
+      r.outputEncoding=renderer.outputEncoding;r.toneMapping=renderer.toneMapping;r.physicallyCorrectLights=renderer.physicallyCorrectLights;r.gammaFactor=renderer.gammaFactor;
+      r.localClippingEnabled=renderer.localClippingEnabled;r.clippingPlanes=renderer.clippingPlanes;
+      if(POST)POST.render(r);else r.render(scene,camera)}
+    function setup(c){var r=new THREE.WebGLRenderer({canvas:c.cv,context:c.g});r.debug.checkShaderErrors=false;r.shadowMap.autoUpdate=false;
+      ['EXT_color_buffer_float','EXT_color_buffer_half_float','OES_texture_float_linear'].forEach(function(n){r.extensions.get(n)});return r}
+
+    // ---- A: link the programs, wait for none
+    var a=ctx({antialias:false}),g=a.g,ext=g&&g.getExtension('KHR_parallel_shader_compile');
+    if(!ext){lose(g);return null}
+    var pend=[],made=0,link=g.linkProgram.bind(g),param=g.getProgramParameter.bind(g);
+    ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements','clear','bufferData','bufferSubData','texImage2D','texSubImage2D',
+     'texImage3D','texSubImage3D','texStorage2D','texStorage3D','compressedTexImage2D','generateMipmap','renderbufferStorage','renderbufferStorageMultisample',
+     'blitFramebuffer','copyTexImage2D','readPixels','useProgram'].forEach(function(k){if(g[k])g[k]=NOP});   // useProgram too: it waits for the compile
+    g.linkProgram=function(p){link(p);pend.push(p);made++};
+    // asking a program for anything real would make the browser finish compiling it there and then, so three.js is told each one
+    // has no uniforms and no attributes (it then sets none, which is fine: nothing is drawn)
+    g.getProgramParameter=function(p,k){return k===g.ACTIVE_UNIFORMS||k===g.ACTIVE_ATTRIBUTES?0:k===g.LINK_STATUS?true:param(p,k)};
+    g.getProgramInfoLog=function(){return ''};g.getShaderInfoLog=function(){return ''};g.getShaderParameter=function(){return true};
+    var wr=setup(a);
+
+    // ---- B: draw three vertices of everything into 1x1 targets, so the drawing states get built
+    var b=ctx(renderer.getContextAttributes()),g2=b.g,wr2=null,live=false,fence=null,made2=0,o={},cnt=0,lo=0,N=4,stage=0;
+    function on(){var k=cnt++;return live&&k>=lo&&k<lo+N}   // only this frame's few draw calls go through
+    if(g2){
+      ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','bufferData','texImage2D','texStorage2D','renderbufferStorage','renderbufferStorageMultisample'].forEach(function(k){o[k]=g2[k].bind(g2)});
+      g2.drawArrays=function(m,f,c){if(on())o.drawArrays(m,0,Math.min(c,3))};
+      g2.drawElements=function(m,c,t){if(on())o.drawElements(m,Math.min(c,3),t,0)};
+      g2.drawArraysInstanced=function(m,f,c,n){if(on())o.drawArraysInstanced(m,0,Math.min(c,3),Math.min(n,1))};
+      g2.drawElementsInstanced=function(m,c,t,f,n){if(on())o.drawElementsInstanced(m,Math.min(c,3),t,0,Math.min(n,1))};
+      // buffers keep their layout but only their first bytes; every index is 0, so the three vertices drawn are all vertex 0
+      g2.bufferData=function(t,d,u){
+        if(t===g2.ELEMENT_ARRAY_BUFFER)o.bufferData(t,12,u);
+        else if(typeof d==='number')o.bufferData(t,Math.min(d,2048),u);
+        else if(d)o.bufferData(t,ArrayBuffer.isView(d)?new Uint8Array(d.buffer,d.byteOffset,Math.min(d.byteLength,2048)):new Uint8Array(d,0,Math.min(d.byteLength,2048)),u)};
+      // textures and render targets keep their formats but are one pixel
+      g2.texImage2D=function(t,l,f){if(l!==0)return;var n=arguments.length;o.texImage2D(t,0,f,1,1,0,n>=9?arguments[6]:arguments[3],n>=9?arguments[7]:arguments[4],null)};
+      g2.texStorage2D=function(t,l,f){o.texStorage2D(t,1,f,1,1)};
+      g2.renderbufferStorage=function(t,f){o.renderbufferStorage(t,f,1,1)};
+      g2.renderbufferStorageMultisample=function(t,n,f){o.renderbufferStorageMultisample(t,n,f,1,1)};
+      ['drawRangeElements','bufferSubData','texSubImage2D','texImage3D','texSubImage3D','texStorage3D','compressedTexImage2D','generateMipmap','blitFramebuffer','copyTexImage2D','readPixels'].forEach(function(k){if(g2[k])g2[k]=NOP});
+      wr2=setup(b)}
+    // First a pass with drawing off, so three.js creates its programs and asks about them (quick now: they are compiled). Then a
+    // pass per frame that lets the next N draw calls through and waits for them at the fence; N grows while the waits stay short.
+    // Where the fence does not wait (other engines), the last one is polled instead (tick).
+    function states(){
+      if(!stage){live=false;draw(wr2);made2=made;stage=1;lo=0;rounds++;return}
+      var t=performance.now();cnt=0;live=true;draw(wr2);live=false;
+      var f=g2.fenceSync(g2.SYNC_GPU_COMMANDS_COMPLETE,0);g2.flush();var dt=performance.now()-t;
+      lo+=N;if(dt<40)N=Math.min(N*2,4096);else if(dt>140)N=Math.max(4,N>>1);
+      if(cnt<=lo){fence=f;stage=0}else g2.deleteSync(f)}
+
+    var lastD=-1,lastT=-1e9,passes=0,rounds=0;
+    function end(){if(dead)return;dead=true;pend.length=0;fence=null;
+      [wr,wr2].forEach(function(r){try{if(r){r.dispose();r.forceContextLoss()}}catch(e){}});if(!wr2)lose(g2)}
+    return {
+      // called every frame while the loading screen is up: a new pass of A when something has arrived (and now and then, for
+      // materials that changed without a boot step), see which programs the browser has finished, then B for the new ones
+      tick:function(now,done){if(dead)return;
+        try{
+          if(done!==lastD||now-lastT>900){lastD=done;lastT=now;draw(wr);g.flush();passes++}
+          for(var i=pend.length-1;i>=0;i--)if(param(pend[i],ext.COMPLETION_STATUS_KHR))pend.splice(i,1);
+          if(wr2){
+            if(fence){if(g2.clientWaitSync(fence,0,0)!==g2.TIMEOUT_EXPIRED){g2.deleteSync(fence);fence=null}}
+            else if(stage||(!pend.length&&made>made2))states()}
+        }catch(e){end()}},
+      busy:function(){return !dead&&(pend.length>0||!!fence||stage>0||(!!wr2&&made>made2))},
+      end:end,stat:function(){return {made:made,pending:pend.length,passes:passes,rounds:rounds,states:!!wr2,dead:dead}}};
+  }catch(e){return null}
+})();
 function frame(now){
   var rawDt=(now-last)/1000,dt=FROZEN?0:Math.min(0.05,rawDt);last=now;
   for(var si=1;si<SPEED;si++){step(dt);eggTick(dt)}   // test fast-forward: extra whole steps, never a bigger one
@@ -2782,9 +2883,14 @@ function frame(now){
   // Nothing is drawn until the textures, buildings and people are in (or 6 seconds have passed). The graphics chip compiles each
   // shader the first time it draws with it, and compiles them side by side when they all turn up in one frame: one pause under the
   // loading screen is shorter than a pause for the town and then another for each model that arrives later.
-  var B=bootState();if(!B.s&&B.d<B.n&&now-B.t0<6000){requestAnimationFrame(frame);return}
+  // (#770) While waiting, the shader warm-up above compiles the programs in the background, and the first frame also waits for it
+  // to finish, for at most 12 more seconds: that frame then finds its shaders already compiled instead of freezing the page.
+  var B=bootState();
+  if(!B.s){var hold=B.d<B.n&&now-B.t0<6000;
+    if(WARM){WARM.tick(now,B.d);if(!hold){if(!B.w)B.w=now;hold=WARM.busy()&&now-B.w<12000}}
+    if(hold){requestAnimationFrame(frame);return}}
   if(POST)POST.render();else renderer.render(scene,camera);
-  if(!B.s){B.s=1;bootCheck()}
+  if(!B.s){B.s=1;if(WARM){B.warm=WARM.stat();WARM.end();WARM=null}try{localStorage.setItem('cs-town-warm',WARMSIG)}catch(e){}bootCheck()}
   placeCard();drawMini();if(STATS)statTick(now,rawDt);
   requestAnimationFrame(frame);
 }
