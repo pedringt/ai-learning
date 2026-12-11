@@ -6,18 +6,24 @@
 //   node tools/town/build.js --check   exit 1 if assets/town/town.js is out of date (used by the tests)
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'town-src');
 const OUT = path.join(ROOT, 'assets', 'town', 'town.js');
 
+function fingerprint(text) { return crypto.createHash('sha256').update(text).digest('hex').slice(0, 12); }
+
 function build() {
   const files = fs.readdirSync(SRC).filter((n) => n.endsWith('.js')).sort();
   const body = files.map((n) => fs.readFileSync(path.join(SRC, n), 'utf8').replace(/\n+$/, '')).join('\n');
-  return `// BUILT FILE: do not edit. Edit town-src/*.js and run \`make town-build\`. Sources, in order: ${files.join(', ')}\n(function(){\n'use strict';\n${body}\n})();\n`;
+  // TOWN_BUILD is a fingerprint of the sources. The shader warm-up (#770) stores it so a returning visitor skips the warm-up
+  // until the script changes. (The browser's reported file size cannot do this job: it reads 0 when the file comes from cache.)
+  const stamp = fingerprint(body);
+  return `// BUILT FILE: do not edit. Edit town-src/*.js and run \`make town-build\`. Sources, in order: ${files.join(', ')}\n(function(){\n'use strict';\nvar TOWN_BUILD='${stamp}';\n${body}\n})();\n`;
 }
 
-module.exports = { build, OUT };
+module.exports = { build, fingerprint, OUT };
 
 if (require.main === module) {
   const text = build();

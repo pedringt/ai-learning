@@ -1867,3 +1867,29 @@ html body main .case-scope { margin: 14px 0 0; color: var(--muted, #6b6672); fon
    flex boxes, which drop the space before the arrow: put it back, matching the Applied Work links. */
 html body #ai-cs-mock .home-feature-actions { padding-top: 20px; }
 html body #ai-cs-mock :is(.home-feature-actions, .home-state-button-row) a > span[aria-hidden="true"] { margin-left: .22em; }
+
+/* Applied Work cards on phones (Dec 11): "Open State ↗" and "Case study →" were 16px tall to tap. Same text size,
+   44px of height. The links become flex boxes, which drop the space before the arrow, so it is put back. */
+@media (max-width: 760px){
+  html body #ai-cs-mock .applied-major-with-actions .applied-card-actions { padding-top: 4px !important; row-gap: 0 !important; }
+  html body #ai-cs-mock .applied-major-with-actions .applied-card-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+  html body #ai-cs-mock .applied-major-with-actions .applied-card-actions a > span[aria-hidden="true"] { margin-left: .22em; }
+}
+
+/* Product images on the case studies (State Dec 10; Tastemake and Project Health Dec 11): the whole app window,
+   captured from the live product at 1280px wide (2x),
+   in a plain window frame. The frame uses fixed colors so it looks the same in the light and dark themes: the
+   capture is a light app either way. On phones the image is small, so a label says it opens full size. */
+.case-shot{max-width:820px;margin:22px 0 24px}
+.case-shot-window{display:block;overflow:hidden;border:1px solid #c9cdd3;border-radius:14px;background:#f0f2f0;color:#4a4f57;text-decoration:none}
+.case-shot-window:focus-visible{outline:2px solid var(--rd-violet,#6b5cff);outline-offset:3px}
+.case-shot-bar{display:flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-bottom:1px solid #c9cdd3;background:#e6e8ea}
+.case-shot-bar i{width:8px;height:8px;border-radius:50%;background:#b9bec6}
+.case-shot-bar b{margin-left:8px;font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#5c626b}
+.case-shot img{display:block;width:100%;height:auto}
+.case-shot-full{display:none}
+.case-shot figcaption{margin:10px 2px 0;color:var(--muted);font-size:13px;line-height:1.5}
+@media(max-width:700px){
+  .case-shot-full{display:flex;align-items:center;justify-content:center;gap:.3em;min-height:36px;border-top:1px solid #c9cdd3;background:#e6e8ea;font-size:12.5px;font-weight:650;color:#2b2f36}
+}
+@media print{.case-shot-full{display:none}}

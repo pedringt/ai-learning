@@ -180,10 +180,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #boot b{display:block;font-size:clamp(30px,6vw,52px);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1;text-shadow:0 3px 0 rgba(8,12,18,.8),0 0 28px rgba(255,138,92,.35)}
 #boot span{display:block;margin:18px 0 12px;font-size:13px;font-weight:900;letter-spacing:.28em;text-transform:uppercase;color:#ffb38f}
 #boot i{display:block;width:min(300px,70vw);height:10px;margin:0 auto;background:rgba(8,12,18,.8);border:2px solid rgba(255,255,255,.88);border-radius:6px;overflow:hidden}
-#boot em{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#ffd08a);transform-origin:0 50%;transform:scaleX(.04);animation:bootcreep 5s cubic-bezier(.1,.6,.3,1) forwards;transition:transform .3s}
+#boot em{display:block;height:100%;background:linear-gradient(90deg,#ff8a5c,#ffd08a);transform-origin:0 50%;transform:scaleX(.04);transition:transform 1.2s cubic-bezier(.3,.5,.3,1);will-change:transform}
 #boot a{display:none;margin:22px auto 0;padding:9px 16px;border:2px solid rgba(255,255,255,.88);border-radius:8px;color:#fff;text-decoration:none;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;background:rgba(8,12,18,.55)}
 #boot a:hover,#boot a:focus{background:rgba(255,255,255,.16)}
-@keyframes bootcreep{to{transform:scaleX(.25)}}
 @media (prefers-reduced-motion:reduce){#boot em{animation:none;transform:scaleX(.3);transition:none}#boot{transition:none}}
 #card.mini{padding:10px 104px 10px 14px}#card.mini p,#card.mini .acts,#card.mini .note,#card.mini .items{display:none}#card.mini h2{font-size:16px;margin:0}
 #card .cbtn{position:absolute;top:7px;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:var(--card);border:1px solid var(--line);color:var(--ink)}
@@ -233,6 +232,10 @@ button{font:inherit;color:inherit;cursor:pointer}
    "it wouldn't open" looks like. At 20s we say so and offer the classic site; the 45s removal stays as the last
    resort. Inline on purpose: this has to work even if town.js never arrives. Never set a class on #boot itself
    -- bootDone() returns early if #boot has one, and the loading screen would then never clear. */
+/* The opening creep of the loading bar. It is a transition, like every later move (bootBar in town.js), so the browser
+   itself carries the bar from wherever it is drawn to each new target and it can never snap back. */
+requestAnimationFrame(function(){requestAnimationFrame(function(){var e=document.querySelector('#boot em');
+  if(e&&!e.style.transform){e.style.transitionDuration='5s';e.style.transform='scaleX(.25)'}})});
 setTimeout(function(){var b=document.getElementById('boot'),a=document.getElementById('bootout');
   if(!b||b.className||!a)return;a.style.display='inline-block';
   try{if(window.siteTrack)window.siteTrack('town_slow',null)}catch(_){}},20000);

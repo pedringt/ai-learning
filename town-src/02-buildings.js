@@ -74,7 +74,23 @@ function gltfReady(){return GLTFREADY||(GLTFREADY=loadScript('/assets/vendor/thr
 // done, so the town appears complete and nothing changes look afterwards (T-029).
 var BOOT=BOOT||null;
 function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()})}
-function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;e.style.animation='none';e.style.transform='scaleX('+(0.25+0.65*(BOOT.n?BOOT.d/BOOT.n:1))+')'}
+// While the shader warm-up (WARM, #770) is running, the arrivals fill the bar to 65% and the warm-up's own progress takes it on to
+// 95%, so the bar keeps moving through the wait that used to look like a hang at the end. It never moves backwards, and it is
+// full once the first frame has been drawn.
+// Paige, Dec 11: the bar was jumpy, then jerky after a first fix that restarted an animation from "where the bar is now".
+// While the page is busy unpacking models it only knows where the bar was when it got busy, so the bar lurched forward and
+// snapped back. Now every move, the opening creep included (town.html), is a plain transition: this only names the target and
+// the browser carries the bar there from wherever it is really drawn. The target sits 3% ahead of the real progress, capped at
+// 95%, so the bar keeps easing forward between updates. Only the first drawn frame fills it.
+// The target is only ever handed over at the start of a drawn frame (barSet): that is the one moment the browser's idea of
+// where the bar is matches the screen. Handing it over in the middle of a busy stretch made Safari's engine snap the bar back.
+function barSet(){BOOT.raf=0;var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e||BOOT.fin)return;
+  if(BOOT.s){BOOT.fin=1;e.style.transitionDuration='.4s';e.style.transform='scaleX(1)';return}
+  var to=Math.max(BOOT.to||0,Math.min(0.95,BOOT.bar+0.03));if(BOOT.to&&to-BOOT.to<0.01)return;
+  BOOT.to=to;e.style.transitionDuration='';e.style.transform='scaleX('+to+')'}
+function bootBar(){if(BOOT.fin)return;
+  var k=BOOT.n?BOOT.d/BOOT.n:1,v=BOOT.s?1:WARM?0.25+0.4*k+0.3*WARM.prog():0.25+0.65*k;BOOT.bar=Math.max(BOOT.bar||0,v);
+  if(!BOOT.raf)BOOT.raf=requestAnimationFrame(barSet)}
 // Dec 10: how long the town took to be ready, reported from here rather than from the Explore click. Returning
 // visitors skip the intro and never click it, so the old town_load could not see them at all.
 var BOOTSAID=0;

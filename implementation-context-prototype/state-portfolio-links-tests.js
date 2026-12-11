@@ -89,7 +89,7 @@ const ownNewTab=[];
 for(const page of sitePages){
   for(const m of fs.readFileSync(path.join(root,page),'utf8').matchAll(/<a\b[^>]*>/g)){
     const tag=m[0],href=(tag.match(/\bhref="([^"]*)"/)||[])[1]||'';
-    const own=href==='https://www.contextswitch.tech/'||(href&&!/^(https?:|mailto:|#|(?:\.\.\/|\/)?resume\.pdf$|assets\/case-shots\/[^?#]+\.png$|\$\{)/.test(href));
+    const own=href==='https://www.contextswitch.tech/'||(href&&!/^(https?:|mailto:|#|(?:\.\.\/|\/)?resume\.pdf$|assets\/case-shots\/[^?#]+\.webp$|\$\{)/.test(href));
     if(own&&/target="_blank"/.test(tag))ownNewTab.push(page+': '+href);
   }
 }
