@@ -1861,3 +1861,9 @@ html body main .case-scope { margin: 14px 0 0; color: var(--muted, #6b6672); fon
 @media (max-width: 860px){
   html body #ai-cs-mock .home-see-all { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; }
 }
+
+/* Home featured cards (Dec 10, round 3). The button row is pushed down with margin-top:auto, so a longer card
+   sentence (or any card at phone width) left no space above it: keep at least 20px. The "Open …" buttons are
+   flex boxes, which drop the space before the arrow: put it back, matching the Applied Work links. */
+html body #ai-cs-mock .home-feature-actions { padding-top: 20px; }
+html body #ai-cs-mock :is(.home-feature-actions, .home-state-button-row) a > span[aria-hidden="true"] { margin-left: .22em; }
