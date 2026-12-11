@@ -77,8 +77,23 @@ function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()}
 // While the shader warm-up (WARM, #770) is running, the arrivals fill the bar to 65% and the warm-up's own progress takes it on to
 // 95%, so the bar keeps moving through the wait that used to look like a hang at the end. It never moves backwards, and it is
 // full once the first frame has been drawn.
-function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;e.style.animation='none';
-  var k=BOOT.n?BOOT.d/BOOT.n:1,v=BOOT.s?1:WARM?0.25+0.4*k+0.3*WARM.prog():0.25+0.65*k;BOOT.bar=Math.max(BOOT.bar||0,v);e.style.transform='scaleX('+BOOT.bar+')'}
+// Paige, Dec 11: the bar was jumpy. The page is busy unpacking models between updates and paints nothing while it is, so the
+// bar stood still and then moved in a few big steps. Each update now starts one animation from wherever the bar is drawn:
+// a glide to the real progress, then a slow drift of up to 8% more, which the browser keeps drawing while the page is busy.
+// The drift stops at 95%; only the first drawn frame fills the bar.
+function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;
+  var m=getComputedStyle(e).transform,c=m&&m!=='none'?parseFloat(m.split('(')[1]):0.04;if(!(c>0))c=0.04;
+  var k=BOOT.n?BOOT.d/BOOT.n:1,v=BOOT.s?1:WARM?0.25+0.4*k+0.3*WARM.prog():0.25+0.65*k;BOOT.bar=Math.max(BOOT.bar||0,v);
+  if(BOOT.anim&&BOOT.tgt===BOOT.bar)return;BOOT.tgt=BOOT.bar;   // nothing new: leave the running glide and drift alone
+  var g=Math.max(c,BOOT.bar),end=BOOT.s?1:Math.max(g,Math.min(0.95,g+0.08)),still=false;
+  try{still=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){}
+  if(BOOT.anim){try{BOOT.anim.cancel()}catch(_){}BOOT.anim=null}
+  e.style.animation='none';
+  if(still||!e.animate){e.style.transform='scaleX('+g+')';return}
+  e.style.transform='scaleX('+c+')';
+  var gl=BOOT.s?300:900,cr=BOOT.s?0:6000,kf=[{transform:'scaleX('+c+')',easing:'cubic-bezier(.25,.6,.3,1)'},{transform:'scaleX('+g+')',offset:gl/(gl+cr),easing:'linear'}];
+  if(cr)kf.push({transform:'scaleX('+end+')'});
+  BOOT.anim=e.animate(kf,{duration:gl+cr,fill:'forwards'})}
 // Dec 10: how long the town took to be ready, reported from here rather than from the Explore click. Returning
 // visitors skip the intro and never click it, so the old town_load could not see them at all.
 var BOOTSAID=0;
