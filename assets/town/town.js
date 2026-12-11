@@ -1,7 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
-var TOWN_BUILD='a2c007ba4f08';
+var TOWN_BUILD='28ce4d02dfb2';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -889,23 +889,20 @@ function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()}
 // While the shader warm-up (WARM, #770) is running, the arrivals fill the bar to 65% and the warm-up's own progress takes it on to
 // 95%, so the bar keeps moving through the wait that used to look like a hang at the end. It never moves backwards, and it is
 // full once the first frame has been drawn.
-// Paige, Dec 11: the bar was jumpy. The page is busy unpacking models between updates and paints nothing while it is, so the
-// bar stood still and then moved in a few big steps. Each update now starts one animation from wherever the bar is drawn:
-// a glide to the real progress, then a slow drift of up to 8% more, which the browser keeps drawing while the page is busy.
-// The drift stops at 95%; only the first drawn frame fills the bar.
-function bootBar(){var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e)return;
-  var m=getComputedStyle(e).transform,c=m&&m!=='none'?parseFloat(m.split('(')[1]):0.04;if(!(c>0))c=0.04;
+// Paige, Dec 11: the bar was jumpy, then jerky after a first fix that restarted an animation from "where the bar is now".
+// While the page is busy unpacking models it only knows where the bar was when it got busy, so the bar lurched forward and
+// snapped back. Now every move, the opening creep included (town.html), is a plain transition: this only names the target and
+// the browser carries the bar there from wherever it is really drawn. The target sits 3% ahead of the real progress, capped at
+// 95%, so the bar keeps easing forward between updates. Only the first drawn frame fills it.
+// The target is only ever handed over at the start of a drawn frame (barSet): that is the one moment the browser's idea of
+// where the bar is matches the screen. Handing it over in the middle of a busy stretch made Safari's engine snap the bar back.
+function barSet(){BOOT.raf=0;var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e||BOOT.fin)return;
+  if(BOOT.s){BOOT.fin=1;e.style.transitionDuration='.4s';e.style.transform='scaleX(1)';return}
+  var to=Math.max(BOOT.to||0,Math.min(0.95,BOOT.bar+0.03));if(BOOT.to&&to-BOOT.to<0.01)return;
+  BOOT.to=to;e.style.transitionDuration='';e.style.transform='scaleX('+to+')'}
+function bootBar(){if(BOOT.fin)return;
   var k=BOOT.n?BOOT.d/BOOT.n:1,v=BOOT.s?1:WARM?0.25+0.4*k+0.3*WARM.prog():0.25+0.65*k;BOOT.bar=Math.max(BOOT.bar||0,v);
-  if(BOOT.anim&&BOOT.tgt===BOOT.bar)return;BOOT.tgt=BOOT.bar;   // nothing new: leave the running glide and drift alone
-  var g=Math.max(c,BOOT.bar),end=BOOT.s?1:Math.max(g,Math.min(0.95,g+0.08)),still=false;
-  try{still=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){}
-  if(BOOT.anim){try{BOOT.anim.cancel()}catch(_){}BOOT.anim=null}
-  e.style.animation='none';
-  if(still||!e.animate){e.style.transform='scaleX('+g+')';return}
-  e.style.transform='scaleX('+c+')';
-  var gl=BOOT.s?300:900,cr=BOOT.s?0:6000,kf=[{transform:'scaleX('+c+')',easing:'cubic-bezier(.25,.6,.3,1)'},{transform:'scaleX('+g+')',offset:gl/(gl+cr),easing:'linear'}];
-  if(cr)kf.push({transform:'scaleX('+end+')'});
-  BOOT.anim=e.animate(kf,{duration:gl+cr,fill:'forwards'})}
+  if(!BOOT.raf)BOOT.raf=requestAnimationFrame(barSet)}
 // Dec 10: how long the town took to be ready, reported from here rather than from the Explore click. Returning
 // visitors skip the intro and never click it, so the old town_load could not see them at all.
 var BOOTSAID=0;
