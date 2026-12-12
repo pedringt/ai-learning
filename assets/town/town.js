@@ -1,7 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
-var TOWN_BUILD='28ce4d02dfb2';
+var TOWN_BUILD='97ec42c1fc57';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -2230,9 +2230,12 @@ walkToPlace=function(p){walkTo(p.door[0],p.door[1],p)};
 function stopWalk(){path=[];arriving=null;marker.visible=false}
 // Dec 9 (#760): a walk the town could not finish. Only the place's id goes out, never a position, and only on the
 // production hosts for a visitor who has not opted out. Nothing is sent when the visitor stops a walk themselves.
-function gaveUp(){var to=arriving&&arriving.id?arriving.id:'spot';stopWalk();
+function gaveUp(){var pl=arriving,to=pl&&pl.id?pl.id:'spot',dr=pl&&pl.door;stopWalk();
+  // Paige, Dec 11 (#760): a walk to a place that cannot finish ends at that place's door, so the trip always ends
+  // where she asked. The camera is left to glide there. A walk to a clicked spot has no door, so it still says so.
+  if(dr&&free(dr[0],dr[1],0.3)){st.x=dr[0];st.z=dr[1];faceT=Math.atan2(pl.x-st.x,pl.z-st.z)}
   // Paige, Dec 9: say so. It used to stop silently, which looked the same as having arrived.
-  toast('','Couldn’t get there from here.');
+  else toast('','Couldn’t get there from here.');
   try{if(window.siteTrack)window.siteTrack('town_walk_gave_up',{place:to})}catch(_){}}
 
 var WALKERS=[];
