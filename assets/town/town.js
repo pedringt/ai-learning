@@ -1,7 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
-var TOWN_BUILD='28ce4d02dfb2';
+var TOWN_BUILD='7bdca7b3d026';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -908,7 +908,11 @@ function bootBar(){if(BOOT.fin)return;
 var BOOTSAID=0;
 function bootSaid(){if(BOOTSAID)return;BOOTSAID=1;
   var w=LOADMS||0,b=w<3000?'0-3s':w<6000?'3-6s':w<12000?'6-12s':w<30000?'12-30s':'30s+';
-  try{if(window.siteTrack)window.siteTrack('town_ready',{wait:b})}catch(_){}}
+  // Dec 11: the same band is sent a second time under `first` or `repeat` (FIRSTLOAD, in 06-play.js), so the load times of
+  // browsers meeting this build for the first time can be read apart from repeat loads. `wait` stays first and unchanged.
+  // __townReady tells the leave-while-loading watcher in town.html that this load finished.
+  window.__townReady=1;
+  try{if(window.siteTrack){if(FIRSTLOAD)window.siteTrack('town_ready',{wait:b,first:b});else window.siteTrack('town_ready',{wait:b,repeat:b})}}catch(_){}}
 function bootStep(add){bootState();if(add){BOOT.n++;return}BOOT.d++;bootBar();bootCheck()}
 function bootCheck(){if(BOOT.end||BOOT.d<BOOT.n||!BOOT.s)return;BOOT.end=1;requestAnimationFrame(function(){requestAnimationFrame(bootDone)})}   // two frames on, so the last arrivals have been drawn once
 function bootDone(){if(!LOADMS)LOADMS=performance.now();bootSaid();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
@@ -2768,11 +2772,13 @@ if(POST)$('grade').style.display='none';
 // A returning visitor's browser already has all of it, and the warm-up would only cost them about a second, so the first drawn
 // frame leaves a note (cs-town-warm) and the warm-up is skipped while the note matches. The note is a fingerprint of this script (TOWN_BUILD, stamped by tools/town/build.js), so a
 // release that changes the town warms up once more. It holds nothing about the visitor.
-var WARMSIG=TOWN_BUILD;
+// FIRSTLOAD is read once, before anything rewrites the note: 1 when this browser has not finished a load of this build (so the
+// shaders may be uncompiled), 0 when it has. It is also 1 when storage is unavailable. town_ready reports it (02-buildings.js).
+var WARMSIG=TOWN_BUILD;var FIRSTLOAD=1;try{if(localStorage.getItem('cs-town-warm')===WARMSIG)FIRSTLOAD=0}catch(e){}
 var WARM=(function(){
   try{
     if(!renderer.capabilities.isWebGL2)return null;
-    try{if(localStorage.getItem('cs-town-warm')===WARMSIG)return null}catch(e){}
+    if(!FIRSTLOAD)return null;
     var NOP=function(){},dead=false;
     function ctx(attrs){var cv=document.createElement('canvas');cv.width=cv.height=1;return {cv:cv,g:cv.getContext('webgl2',attrs)}}
     function lose(g){try{var e=g&&g.getExtension('WEBGL_lose_context');if(e)e.loseContext()}catch(_){}}
