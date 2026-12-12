@@ -288,6 +288,10 @@ function step(dt){
       // a driving car in the way (a click on one lands on the road under it): stop beside it; pushing on against it made her shake
       if(i>=colliders.length&&path.length){carBlock=true;if(carWait<1.5){sl=0;carHold=true}}
       var sz=(mvz||oz)>=0?1:-1,sx=(mvx||ox)>=0?1:-1;
+      // Dec 11 (#760): round a car in her way she goes by its back, and keeps to that. Traffic all drives toward -x, so the
+      // back is the +x end. Following her heading instead flipped her from side to side when her next point lay straight
+      // beyond the car, and neither she nor the car that had stopped for her ever moved.
+      if(i>=colliders.length&&path.length)sx=1;
       // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
       if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
         if(px<pz){if(!free(c.x,c.z+sz*(hd+0.1),0.55)){sz=-sz;if(!free(c.x,c.z+sz*(hd+0.1),0.55))sl=0}}else{if(!free(c.x+sx*(hw+0.1),c.z,0.55)){sx=-sx;if(!free(c.x+sx*(hw+0.1),c.z,0.55))sl=0}}}
