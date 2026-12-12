@@ -1,7 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
-var TOWN_BUILD='c23c1ad8d677';
+var TOWN_BUILD='b35b6b8aeead';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -2205,7 +2205,12 @@ function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,
     for(var k=d;k<=e;k++)for(var i=a;i<=b;i++)g[k*W+i]=1});
   // out past the beach there is only the pier to stand on
   for(var k2=0;k2<H;k2++){var zz=z0+k2*C;if(zz>=-40)break;for(var i2=0;i2<W;i2++){var xx=x0+i2*C,dxp=Math.abs(xx-PIER.x);if(!((dxp<=0.8&&zz>=PIER.z1)||(dxp<=1.7&&zz<=PIER.z1+1.7&&zz>=PIER.z1-1.7)))g[k2*W+i2]=1}}
-  return NAV={n:colliders.length,C:C,x0:x0,z0:z0,W:W,H:H,g:g}}
+  // Dec 11 (#760, Paige): planned walks keep to the pavements and cross the street straight over. The rows of the grid that
+  // lie on the road (out to where a passing car reaches, |z| < 4.3) are marked here, and navRoute makes them dear to walk on.
+  var rd=new Uint8Array(H);for(var k3=0;k3<H;k3++)if(Math.abs(z0+k3*C)<4.3)rd[k3]=1;
+  return NAV={n:colliders.length,C:C,x0:x0,z0:z0,W:W,H:H,g:g,rd:rd}}
+// how much of a straight line between two cells lies on the road, in cells
+function navRoad(N,a,b){var L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L*2)),r=0;for(var k=0;k<=n;k++)if(N.rd[Math.round(a[1]+(b[1]-a[1])*k/n)])r++;return L*r/(n+1)}
 function navCell(N,x,z){return [Math.max(0,Math.min(N.W-1,Math.round((x-N.x0)/N.C))),Math.max(0,Math.min(N.H-1,Math.round((z-N.z0)/N.C)))]}
 function navOpen(N,c){if(!N.g[c[1]*N.W+c[0]])return c; // nearest open cell, searching outward in rings
   for(var r=1;r<40;r++){var best=null,bd=1e9;for(var dz=-r;dz<=r;dz++)for(var dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dz))!==r)continue;
@@ -2217,9 +2222,12 @@ function navRoute(N,a,b){var W=N.W,H=N.H,g=N.g,S=a[1]*W+a[0],T=b[1]*W+b[0],cost=
   function hf(n){var dx=Math.abs(n%W-b[0]),dz=Math.abs((n/W|0)-b[1]);return Math.max(dx,dz)+0.414*Math.min(dx,dz)}
   while(heap.length){var cur=pop()[1];if(cur===T)break;if(done[cur])continue;done[cur]=1;
     var cx=cur%W,cz=cur/W|0;for(var dz=-1;dz<=1;dz++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;var nx=cx+dx,nz=cz+dz;if(nx<0||nz<0||nx>=W||nz>=H)continue;var n=nz*W+nx;
-      if(g[n]||done[n]||(dx&&dz&&(g[cz*W+nx]||g[nz*W+cx])))continue;var c=cost[cur]+(dx&&dz?1.414:1);if(c<cost[n]){cost[n]=c;from[n]=cur;push([c+hf(n),n])}}}
+      if(g[n]||done[n]||(dx&&dz&&(g[cz*W+nx]||g[nz*W+cx])))continue;var c=cost[cur]+(dx&&dz?1.414:1)*(N.rd[nz]?4:1);if(c<cost[n]){cost[n]=c;from[n]=cur;push([c+hf(n),n])}}}
   if(from[T]<0&&T!==S)return null;var cells=[];for(var n2=T;n2>=0;n2=from[n2]){cells.push([n2%W,n2/W|0]);if(n2===S)break}cells.reverse();
-  var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!navClear(N,cells[k],cells[m]))m--;out.push(cells[m]);k=m}return out}
+  // corners are dropped only where the straight line is clear and puts her on the road no longer than the found route did,
+  // so a walk along the pavement is not straightened back into a long diagonal down the street
+  var onRd=[0];for(var q=1;q<cells.length;q++)onRd.push(onRd[q-1]+(N.rd[cells[q][1]]?Math.hypot(cells[q][0]-cells[q-1][0],cells[q][1]-cells[q-1][1]):0));
+  var out=[],k=0;while(k<cells.length-1){var m=cells.length-1;while(m>k+1&&!(navClear(N,cells[k],cells[m])&&navRoad(N,cells[k],cells[m])<=onRd[m]-onRd[k]+1.5))m--;out.push(cells[m]);k=m}return out}
 function walkTo(x,z,place){
   x=Math.max(-55,Math.min(55,x));z=Math.max(onPier(x,z,0.6)?PIER.z1-1.7:-40,Math.min(27,z));
   path=[];arriving=place||null;faceT=null;stuck=0;carWait=0;noProgT=0;noProgD=1e9;
@@ -2633,6 +2641,10 @@ function step(dt){
       // a driving car in the way (a click on one lands on the road under it): stop beside it; pushing on against it made her shake
       if(i>=colliders.length&&path.length){carBlock=true;if(carWait<1.5){sl=0;carHold=true}}
       var sz=(mvz||oz)>=0?1:-1,sx=(mvx||ox)>=0?1:-1;
+      // Dec 11 (#760): round a car in her way she goes by its back, and keeps to that. Traffic all drives toward -x, so the
+      // back is the +x end. Following her heading instead flipped her from side to side when her next point lay straight
+      // beyond the car, and neither she nor the car that had stopped for her ever moved.
+      if(i>=colliders.length&&path.length)sx=1;
       // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
       if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
         if(px<pz){if(!free(c.x,c.z+sz*(hd+0.1),0.55)){sz=-sz;if(!free(c.x,c.z+sz*(hd+0.1),0.55))sl=0}}else{if(!free(c.x+sx*(hw+0.1),c.z,0.55)){sx=-sx;if(!free(c.x+sx*(hw+0.1),c.z,0.55))sl=0}}}
