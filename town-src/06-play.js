@@ -430,11 +430,13 @@ if(POST)$('grade').style.display='none';
 // A returning visitor's browser already has all of it, and the warm-up would only cost them about a second, so the first drawn
 // frame leaves a note (cs-town-warm) and the warm-up is skipped while the note matches. The note is a fingerprint of this script (TOWN_BUILD, stamped by tools/town/build.js), so a
 // release that changes the town warms up once more. It holds nothing about the visitor.
-var WARMSIG=TOWN_BUILD;
+// FIRSTLOAD is read once, before anything rewrites the note: 1 when this browser has not finished a load of this build (so the
+// shaders may be uncompiled), 0 when it has. It is also 1 when storage is unavailable. town_ready reports it (02-buildings.js).
+var WARMSIG=TOWN_BUILD;var FIRSTLOAD=1;try{if(localStorage.getItem('cs-town-warm')===WARMSIG)FIRSTLOAD=0}catch(e){}
 var WARM=(function(){
   try{
     if(!renderer.capabilities.isWebGL2)return null;
-    try{if(localStorage.getItem('cs-town-warm')===WARMSIG)return null}catch(e){}
+    if(!FIRSTLOAD)return null;
     var NOP=function(){},dead=false;
     function ctx(attrs){var cv=document.createElement('canvas');cv.width=cv.height=1;return {cv:cv,g:cv.getContext('webgl2',attrs)}}
     function lose(g){try{var e=g&&g.getExtension('WEBGL_lose_context');if(e)e.loseContext()}catch(_){}}

@@ -68,15 +68,22 @@ Added Dec 9, 2026 (Paige), after a walk to the arcade was found to give up silen
 | Event | Property | When |
 |---|---|---|
 | `town_entered` | — | the "Explore the town" button is pressed. Against `/town` page views, this is how many visitors actually go in. |
-| `town_ready` | `wait`: `0-3s` / `3-6s` / `6-12s` / `12-30s` / `30s+` | the town finished loading. Sent from `bootDone()`, not from the Explore button, so it also covers returning visitors, who skip the intro entirely. A bucket, never the raw time. |
+| `town_ready` | `wait`: `0-3s` / `3-6s` / `6-12s` / `12-30s` / `30s+`, and the same band again as `first` or `repeat` | the town finished loading. Sent from `bootDone()`, not from the Explore button, so it also covers returning visitors, who skip the intro entirely. A bucket, never the raw time. Since Dec 11 the band is also sent as `first` (this browser had not yet finished a load of this build of the town, so its shaders may be uncompiled: #770) or `repeat` (it had), so first loads can be read apart from repeat loads. |
 | `town_slow` | — | twenty seconds have passed and the town is still not ready, so the loading screen offers the classic site. This is the only signal that a visitor was left waiting; it should be rare, and a rise in it is the thing to act on. |
 | `town_walk_gave_up` | `place`: a place id, or `spot` for a walk to a clicked spot | the town could not finish a walk and abandoned it. Nothing is sent when the visitor stops a walk themselves. |
+| `town_left_loading` | `wait`: the same bands | the visitor left `/town` before the town was ready. `wait` is how long they had waited. Sent once, from an inline `pagehide` handler in `town.html`, so it still works when `town.js` never arrives. |
 
 `town_ready` replaced `town_load` on Dec 10. `town_load` fired on the Explore click, which returning visitors never press, so its absence meant nothing and it could not be used as a load-health signal.
 
+**Reading `first` and `repeat` (Dec 11, Paige).** `first` means the note the town leaves in the browser (`cs-town-warm`) did not match this build when the page opened. That is a browser's first finished load, and also its first load after each release that changes the town script, and every load in a browser that blocks storage. The second and third cases already have most shaders cached, so `first` overstates true cold loads a little.
+
+**Reading `town_left_loading` (Dec 11, Paige).** It undercounts: browsers can drop a send made as a page closes, mostly on phones, and a phone that only backgrounds the tab sends nothing. If Umami's own script had not loaded yet, only Paige's collector can receive it, and the collector accepts it only once the event name is on its list. `town_slow` followed by no `town_ready` remains the other sign of the same thing.
+
+**Paige's collector (DEC-040)** keeps one token per event, the first property, so it stores `wait` and not `first`/`repeat`. Telling them apart there needs a collector change.
+
 `town_walk_gave_up` should be rare. If one place keeps appearing, that place is unreachable from somewhere, which is #760.
 
-**Cost.** `town_entered` is 1 event; `town_ready` is 2 (event plus property); `town_slow` is 1 and only on a slow load; `town_walk_gave_up` is 2 and only on failure. So an ordinary visit adds 3 to the monthly count.
+**Cost.** `town_entered` is 1 event; `town_ready` is 3 (event plus two properties; 2 before Dec 11); `town_slow` is 1 and only on a slow load; `town_walk_gave_up` is 2 and only on failure; `town_left_loading` is 2 and only when someone leaves before the town is ready. So an ordinary visit adds 4 to the monthly count (3 before Dec 11).
 
 `tools/town/test/town-analytics.test.js` fails if a call is added that could carry free text, if an event is not listed here, or if the town reaches Umami directly instead of through `window.siteTrack`.
 
