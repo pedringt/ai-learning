@@ -96,7 +96,11 @@ function bootBar(){if(BOOT.fin)return;
 var BOOTSAID=0;
 function bootSaid(){if(BOOTSAID)return;BOOTSAID=1;
   var w=LOADMS||0,b=w<3000?'0-3s':w<6000?'3-6s':w<12000?'6-12s':w<30000?'12-30s':'30s+';
-  try{if(window.siteTrack)window.siteTrack('town_ready',{wait:b})}catch(_){}}
+  // Dec 11: the same band is sent a second time under `first` or `repeat` (FIRSTLOAD, in 06-play.js), so the load times of
+  // browsers meeting this build for the first time can be read apart from repeat loads. `wait` stays first and unchanged.
+  // __townReady tells the leave-while-loading watcher in town.html that this load finished.
+  window.__townReady=1;
+  try{if(window.siteTrack){if(FIRSTLOAD)window.siteTrack('town_ready',{wait:b,first:b});else window.siteTrack('town_ready',{wait:b,repeat:b})}}catch(_){}}
 function bootStep(add){bootState();if(add){BOOT.n++;return}BOOT.d++;bootBar();bootCheck()}
 function bootCheck(){if(BOOT.end||BOOT.d<BOOT.n||!BOOT.s)return;BOOT.end=1;requestAnimationFrame(function(){requestAnimationFrame(bootDone)})}   // two frames on, so the last arrivals have been drawn once
 function bootDone(){if(!LOADMS)LOADMS=performance.now();bootSaid();var b=document.getElementById('boot');if(!b||b.className)return;b.className='done';setTimeout(function(){b.remove()},600)}
