@@ -9,7 +9,13 @@ What it checks, on the local files (it starts its own static server; nothing is 
   4. the crossing signal turns red when the visitor stands on a crossing, and green again after;
   5. the bus waits at its stop and then drives on;
   6. clicking a parked car runs the officer sequence, ends back at Town Hall, and awards the Joyrider secret mission;
-  7. one picture of each named camera view (window.__town.views), by day, plus the street by night.
+  7. one picture of each named camera view (window.__town.views), by day, plus the street by night;
+  8. the Christmas decorations (town-src/04b-xmas.js): absent with the date pinned out of season, and with the date
+     pinned to December 25 they are built, raise no errors by day or night, and leave Town Hall and the park reachable.
+
+The decorations depend on the date, so every check except "season" runs with them pinned off (town.html?xmas=off): the
+reference pictures are of the undecorated town and match it all year. "season" loads the page a second time with the date
+pinned to December 25 and saves its own pictures (xmas-*.png), which are for looking at and are not compared.
 
 Pictures go to --out (default: a temporary folder, printed at the end). For the pictures the town is held still
 (window.__town.still: the clock stops and people, traffic and wildlife are hidden), so two runs of one build give
@@ -62,7 +68,7 @@ def serve():
 
 async def run(out, only, update=False):
     from playwright.async_api import async_playwright
-    srv, port = serve(); url = 'http://127.0.0.1:%d/town.html' % port
+    srv, port = serve(); base = 'http://127.0.0.1:%d/town.html' % port; url = base + '?xmas=off'
     results = []  # (name, passed, detail)
 
     def want(name): return not only or name in only
@@ -160,6 +166,41 @@ async def run(out, only, update=False):
             await pg.wait_for_timeout(20000)
             mb = await pg.evaluate("(function(){var n=0;performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation')).forEach(function(e){n+=e.encodedBodySize||0});return n})()") / 1e6
             add('weight', mb < BUDGET_MB, '%.2f MB of files fetched, uncompressed sizes (budget %.0f MB)' % (mb, BUDGET_MB))
+        if want('season'):
+            off = await pg.evaluate(T + '.xmas')
+            pg2 = await b.new_page(viewport={'width': 1100, 'height': 700}); errs2 = []
+            pg2.on('pageerror', lambda e: errs2.append(str(e)[:300]))
+            pg2.on('console', lambda m: m.type == 'error' and errs2.append(m.text[:300]))
+            await pg.close()
+            await pg2.goto(base + '?xmas=2026-12-25', timeout=300000, wait_until='domcontentloaded')
+            await pg2.wait_for_function('window.__town&&__town.people.length>8', timeout=300000)
+            await pg2.wait_for_function("!document.getElementById('boot')", timeout=300000)
+            await pg2.wait_for_timeout(12000)
+            await pg2.evaluate("document.getElementById('intro').style.display='none'")
+            on = await pg2.evaluate(T + '.xmas')
+            jan2 = await pg2.evaluate(T + ".xmasAt(Date.parse('2027-01-02T08:00:00Z'))")   # midnight Pacific
+            jan1 = await pg2.evaluate(T + ".xmasAt(Date.parse('2027-01-02T07:59:00Z'))")
+            await pg2.evaluate(T + '.setNight(1)'); await pg2.wait_for_timeout(5000)
+            if out:
+                await pg2.add_style_tag(content='#top,#tools,#hint,#mini,#missionsBtn,#card,#itemCard,#say,#toast,#placeTitle,#going,#debug{opacity:0!important}')
+                await pg2.evaluate(T + '.still(true)')
+                for name, cam in (('tree', [-24, 6, -4, -32.4, 5, 13]), ('street', [0, 14, 26, 0, 1, -2]), ('hall', [-24, 5, -5, -24, 4, 10])):
+                    await pg2.evaluate('%s.freeCam(%s)' % (T, json.dumps(cam))); await pg2.wait_for_timeout(2500)
+                    await pg2.screenshot(path=os.path.join(out, 'xmas-%s-night.png' % name), timeout=180000)
+                await pg2.evaluate(T + '.freeCam(null)'); await pg2.evaluate(T + '.still(false)')
+            await pg2.evaluate(T + '.setNight(0)'); await pg2.wait_for_timeout(2000)
+            await pg2.evaluate(T + '.speed(6)'); bad = []
+            for pid in ('park', 'hall'):
+                dx, dz = await pg2.evaluate("%s.places.filter(function(q){return q.id==='%s'})[0].door" % (T, pid))
+                await pg2.evaluate("%s.walk('%s')" % (T, pid))
+                ok = False
+                for _ in range(180):
+                    if await pg2.evaluate('Math.hypot(%s.st.x-(%s),%s.st.z-(%s))<0.9' % (T, dx, T, dz)): ok = True; break
+                    await pg2.wait_for_timeout(500)
+                if not ok: bad.append(pid)
+            good = (not off['on'] and off['bulbs'] == 0 and on['on'] and on['bulbs'] > 1000 and jan1 is True and jan2 is False and not errs2 and not bad)
+            add('season', good, 'off: %d lights; December 25: %d lights in %d meshes; down at midnight Pacific on January 2: %s; errors: %s; walks failed: %s'
+                % (off['bulbs'], on['bulbs'], on['meshes'], jan1 is True and jan2 is False, '; '.join(errs2[:3]) or 'none', ', '.join(bad) or 'none'))
         await b.close()
     srv.shutdown()
     return results
@@ -168,7 +209,7 @@ async def run(out, only, update=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', help='folder for the pictures (default: a new temporary folder)')
-    ap.add_argument('--only', nargs='*', help='run only these checks: errors weight walks signal bus car pictures')
+    ap.add_argument('--only', nargs='*', help='run only these checks: errors weight walks signal bus car pictures season')
     ap.add_argument('--update-reference', action='store_true', help='save this run\'s pictures as the reference set (after looking at them)')
     a = ap.parse_args()
     out = a.out or tempfile.mkdtemp(prefix='town-qa-'); os.makedirs(out, exist_ok=True)

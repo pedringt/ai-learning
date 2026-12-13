@@ -965,3 +965,24 @@ Cloudflare's free plan allows 100k Worker requests a day per account, shared wit
 
 **Revisit when**
 Please Rewind traffic grows enough to compete for the Worker allowance, the dashboard is built and compared against Umami, or a second project is added.
+
+### DEC-041 — The town is decorated for Christmas each year, and the decorations take themselves down
+
+**Status:** Decided (Paige, Dec 13)
+**Date:** 2026-12-13
+**Related:** `town-src/04b-xmas.js`, `tools/town/test/town-xmas.test.js`, docs/qa/TOWN.md, #770
+
+**Decision**
+- **When:** up from the day after Thanksgiving, down on January 2, at midnight Pacific time, every year. It is one moment for every visitor, wherever they are. The date is checked in the page, so no release is needed to put them up or take them down.
+- **Tree:** a tall evergreen in the town's colours (aqua, with pink and gold lights and a gold star) on the lawn of Fountain Park between the fountain and Town Hall.
+- **Buildings:** on all eight, lights along the roofline, a wreath, garland with bows, and lights round the front door (and the front windows where the building's shape allows: Town Hall, State, Case Study Office, Post Office).
+- **Main St:** lights wound up the palm trunks beside the street, a wreath on each street lamp, garland with a star on the festoon strings, and lit stars and snowflakes on the utility poles.
+- **Lights:** close together on their strings and many of them; they twinkle gently, and hold still for a visitor whose device asks for reduced motion.
+- **No analytics** were added for the decorations.
+
+**Risk**
+The decorations add about 8,800 small lights. They are drawn without real light sources, so the cost is 3 more shader programs (56 to 59), about 35 more draw calls and about 7% more triangles in the street view; frame rate on a real phone has not been measured. Any change to the town script makes every browser report one more `first` load in analytics (see #770).
+
+**Revisit when**
+A real phone shows a lower frame rate in season, or Paige wants a different look, dates, or decorations for another holiday.
+

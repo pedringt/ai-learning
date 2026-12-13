@@ -17,7 +17,7 @@ make qa-town
 ```
 
 Starts its own local server on a free port, makes no deploy and no model call, and takes roughly 10 to 12 minutes.
-A pass is seven PASS lines and exit code 0: `7 checks, 0 failed. Pictures: <folder>`.
+A pass is eight PASS lines and exit code 0: `8 checks, 0 failed. Pictures: <folder>`.
 
 | Check | What it does |
 |---|---|
@@ -28,12 +28,20 @@ A pass is seven PASS lines and exit code 0: `7 checks, 0 failed. Pictures: <fold
 | car | Clicks the parked pickup, waits for the officer's line and the return to Town Hall |
 | pictures | Saves one picture of each named camera view by day, plus the street by night |
 | weight | Adds up every file a first visit fetches (uncompressed sizes, so an upper bound on what the deployed page transfers) against the 10 MB budget |
+| season | Christmas decorations: none with the date pinned off; with the date pinned to December 25 they are built, raise no errors by day or night, and Town Hall and the park are still reachable. Saves `xmas-*-night.png` for looking at |
 
 Run part of it with `make qa-town ARGS="--only walks bus --out <folder>"`.
 
 It runs the town's clock faster through a test hook. A headless browser renders slowly, so its timings say nothing
 about frame rate on a real device (see section 4). The pictures are for looking at: two sets from the same build
 differ a lot (moving people, cars, water), so they cannot be compared automatically yet (T-028).
+
+**Seasonal decorations.** The Christmas decorations (`town-src/04b-xmas.js`, DEC-041) show from the day after Thanksgiving
+until January 2, Pacific time, so the town looks different for five weeks a year. Every check except `season` loads
+`town.html?xmas=off`, which keeps the reference pictures undecorated and comparable all year: do not update the reference
+set from a decorated town. To look at either state by hand, add `?xmas=on`, `?xmas=off` or a date such as
+`?xmas=2027-01-02` (noon Pacific that day) to the address. The override works on a local server and on the staging preview
+only; the live site ignores it.
 
 Run it before any manual pass. Do not spend a reviewer's time on what it already covers.
 
