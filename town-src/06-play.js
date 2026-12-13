@@ -521,7 +521,7 @@ var WARM=(function(){
 function frame(now){
   var rawDt=(now-last)/1000,dt=FROZEN?0:Math.min(0.05,rawDt);last=now;
   for(var si=1;si<SPEED;si++){step(dt);eggTick(dt)}   // test fast-forward: extra whole steps, never a bigger one
-  step(dt);eggTick(dt);
+  step(dt);eggTick(dt);if(XTICK)XTICK();
   var w=canvas.clientWidth,h=canvas.clientHeight,pr=renderer.getPixelRatio();
   if(canvas.width!==Math.floor(w*pr)||canvas.height!==Math.floor(h*pr)){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camSnap=true}
   var kk=1-Math.exp(-5*dt);zoom+=(zoomT-zoom)*(reduce?1:kk);

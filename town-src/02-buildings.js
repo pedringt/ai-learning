@@ -268,6 +268,7 @@ function palmGeo(kind,vi){var P=[],N=[],U=[],C=[],S=[],r=(vi+1)*7919+(kind==='co
     for(j=0;j<seg;j++){var a0=j/seg*6.2832,a1=(j+1)/seg*6.2832,x0=Math.cos(a0),z0=Math.sin(a0),x1=Math.cos(a1),z1=Math.sin(a1);
       quad([c0[0]+x0*r0,c0[1],c0[2]+z0*r0,x0,0,z0,j/seg,va,col,0.25*t0*t0],[c1[0]+x0*r1,c1[1],c1[2]+z0*r1,x0,0,z0,j/seg,vb,col,0.25*t1*t1],
            [c1[0]+x1*r1,c1[1],c1[2]+z1*r1,x1,0,z1,(j+1)/seg,vb,col,0.25*t1*t1],[c0[0]+x1*r0,c0[1],c0[2]+z1*r0,x1,0,z1,(j+1)/seg,va,col,0.25*t0*t0])}}
+  (palmGeo.T=palmGeo.T||{})[kind+vi]={H:H,ctr:ctr,rad:rad,top:coco?0.9:0.83};   // the trunk's line, for anything wound round it (Christmas lights)
   var T=ctr(1),n=coco?15:13,m=5;
   for(i=0;i<n;i++){var az=i*2.39996+R()*0.5,age=Math.pow(i/(n-1),0.85),e0=1.3-1.7*age,Lf=(coco?4.3:3.7)*(0.85+R()*0.3),droop=(coco?1.35:1.1)+R()*0.5+age*0.35,hw=coco?0.66:0.58,hang=0.16+0.3*age;
     var ca=Math.cos(az),sa=Math.sin(az),g0=0.82+R()*0.3,col2=[GS[0]*g0+0.16*age,GS[1]*g0+0.04*age,GS[2]*g0*(1-0.3*age)],pos=[T[0],T[1]-0.15,T[2]],rows=[];

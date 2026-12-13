@@ -249,10 +249,11 @@ var POLES=[],WIRES=[];
   g.fillStyle='#fff';g.font='700 26px system-ui,sans-serif';g.textAlign='center';g.fillText('BUS',32,42);
   var sm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});var bsg=box(0.14,0.6,0.6,sm,x+2.2,2.58,z+0.4),bse=new THREE.MeshLambertMaterial({color:0x1f6fb2});bsg.material=[sm,sm,bse,bse,bse,bse]})();
 parkedCar(-37,3.2,0xb8261c,'muscle');parkedCar(24,3.2,0x4f7cac);parkedCar(-8,3.2,0x3f9a8f,'hatch');parkedCar(40,3.2,0xf2efe6,'pickup');parkedCar(-52,3.2,0xe86a5c,'convert');var DRVS=[parkedCar(70,-2.6,0xe0b84a,'sedan',1),parkedCar(-50,-2.6,0xf2efe6,'hatch',1),parkedCar(150,-2.6,0x4f9fb0,'pickup',1)];
+var FESTOON={A:[[-23,-5.85],[-17.5,4.7],[-12,-5.85],[-1,4.7],[13,-5.85],[20.8,4.7],[28,-5.85]],Y:6.3};   // where the festoon strings hang (the Christmas garland follows them)
 // ---------- more street touches (Paige, Dec 8): festoon lights over Main St, a welcome sign, a postcard rack, coin binoculars ----------
 (function(){
   // festoon lights zigzag across the street between the utility poles on the north side and slim posts on the south kerb
-  var A=[[-23,-5.85],[-17.5,4.7],[-12,-5.85],[-1,4.7],[13,-5.85],[20.8,4.7],[28,-5.85]],Y=6.3,COL=[0xffd27a,0xff7ab8,0x7fe8dc,0xfff1c4],pts=[],N=0,per=13;
+  var A=FESTOON.A,Y=FESTOON.Y,COL=[0xffd27a,0xff7ab8,0x7fe8dc,0xfff1c4],pts=[],N=0,per=13;
   A.forEach(function(q){if(q[1]>0){solid(q[0],q[1],0.3,0.3);cyl(0.06,0.08,Y+0.1,8,0x3a4048,q[0],(Y+0.1)/2,q[1]);ell(0.1,0.1,0.1,0x3a4048,q[0],Y+0.15,q[1])}});
   var bm=new THREE.InstancedMesh(new THREE.SphereGeometry(0.085,8,6),new THREE.MeshBasicMaterial({fog:false}),(A.length-1)*per),m4=new THREE.Matrix4(),c=new THREE.Color();
   for(var i=0;i<A.length-1;i++){var a=A[i],b=A[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),sag=L*0.075;
