@@ -1,7 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 04b-xmas.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
-var TOWN_BUILD='7b6b3efce74f';
+var TOWN_BUILD='1aad2192268b';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -2054,10 +2054,12 @@ function lizard(x,z,c){var g=new THREE.Group();g.position.set(x,0.21,z);g.rotati
 // Up from the day after Thanksgiving until January 2, every year, on Pacific time: one moment for every visitor.
 // Paige's choices: an aqua tree with pink and gold lights on the lawn between the fountain and Town Hall; on every building,
 // lights along the roofline, a wreath, garland with bows, and lights round the door; down Main St, lights wound up the palm
-// trunks, wreaths on the street lamps, garland on the festoon strings, and lit shapes on the utility poles. The lights twinkle
+// trunks, wreaths on the street lamps, garland on the festoon strings, and lit shapes on the utility poles; on the beach,
+// lights along the pier, on the beach palms, the lifeguard hut and the kiosk, a sand snowman and a small tree; and a wreath
+// on the front of the bus. The lights twinkle
 // gently (and hold still for a visitor who asks for reduced motion), and they sit close together on their strings.
 // Out of season nothing below is built: no objects, no shaders, no work per frame.
-// Cost, by design: every light is one instance of an 8-triangle bulb drawn with an unlit material, so there are no real
+// Cost, by design: every light is one instance of a 24-triangle bulb drawn with an unlit material, so there are no real
 // lights (each real light would rebuild every lit shader, see the warm-up in 06-play.js). Each group of decorations is one
 // merged mesh, parented to the thing it hangs on, so it hides when that thing does (a lifted roof, a pole in the way).
 // No random numbers are drawn from the town's rnd(): the rest of the town is built exactly as it is without decorations.
@@ -2080,7 +2082,10 @@ if(XMAS)(function(){
   var d3=new THREE.Object3D(),m4=new THREE.Matrix4(),v3=new THREE.Vector3(),col=new THREE.Color(),ID=new THREE.Matrix4();
   function TM(x,y,z,rx,ry,rz,sx,sy,sz){d3.position.set(x,y,z);d3.rotation.set(rx||0,ry||0,rz||0);d3.scale.set(sx==null?1:sx,sy==null?(sx==null?1:sx):sy,sz==null?(sx==null?1:sx):sz);d3.updateMatrix();return d3.matrix.clone()}
   // the bulbs: one small shape drawn many times; brightness drifts per bulb in the shader
-  var XU={uT:{value:100}},BGEO=new THREE.OctahedronGeometry(0.066,0),BMAT=new THREE.MeshBasicMaterial({fog:false});
+  var XU={uT:{value:100}},BMAT=new THREE.MeshBasicMaterial({fog:false,vertexColors:true});
+  // an old-fashioned bulb (Paige, Dec 13): a teardrop of coloured glass hanging tip down from a dark socket. 24 triangles.
+  var BGEO=(function(){var g=new THREE.LatheGeometry([[0.022,0.03],[0.05,-0.028],[0.054,-0.092],[0.0005,-0.18]].map(function(q){return new THREE.Vector2(q[0],q[1])}),4),p=g.attributes.position,c=[];
+    for(var i=0;i<p.count;i++){if(p.getY(i)>0.01)c.push(0.1,0.17,0.14);else c.push(1,1,1)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.rotateY(Math.PI/4);return g})();
   if(!reduce){BMAT.onBeforeCompile=function(sh){sh.uniforms.uT=XU.uT;
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;varying float vTw;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat xph=fract(sin(dot(instanceMatrix[3].xyz,vec3(12.9898,78.233,37.719)))*43758.5453);\nvTw=0.72+0.28*sin(uT*(0.8+xph*1.5)+xph*6.2832);\n#else\nvTw=1.0;\n#endif');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTw;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vTw;')};
@@ -2123,8 +2128,8 @@ if(XMAS)(function(){
     tiers.forEach(function(t,i){col.setHex(0x17a99d).lerp(new THREE.Color(0x58e2d2),i/(NT-1));S.add(new THREE.ConeGeometry(t.r,t.h,18,1),TM(0,t.y+t.h/2,0,0,i*0.4,0),col.getHex(),0.22)});
     // a string of lights wound round it from the ground to the tip, and more scattered between the turns
     var turns=15,sp=[],k,y,a,r;for(k=0;k<=1500;k++){var f=k/1500;y=1.02+(TOP-1.25)*f;a=f*turns*6.2832;r=env(y)+0.05;sp.push([Math.cos(a)*r,y,Math.sin(a)*r])}
-    B.line(sp,0.1,TREEL,1.25);
-    for(k=0;k<620;k++){var u=1-Math.sqrt(1-(k+0.5)/620);y=1.03+(TOP-1.3)*u;a=k*2.39996;r=env(y)+0.04;B.add(Math.cos(a)*r,y,Math.sin(a)*r,TREEL[(k*3)%5],1.1)}
+    B.line(sp,0.125,TREEL,1.15);
+    for(k=0;k<520;k++){var u=1-Math.sqrt(1-(k+0.5)/520);y=1.03+(TOP-1.3)*u;a=k*2.39996;r=env(y)+0.04;B.add(Math.cos(a)*r,y,Math.sin(a)*r,TREEL[(k*3)%5],1)}
     // ornaments, a star, and presents round the foot
     for(k=0;k<54;k++){var u2=1-Math.sqrt(1-(k+0.5)/54);y=1.1+(TOP-2.0)*u2;a=k*2.39996+1.1;r=env(y)+0.05;S.add(SPH,TM(Math.cos(a)*r,y-0.08,Math.sin(a)*r,0,0,0,0.17),[0xff5fa2,0xf2b632,0xfff1c4][k%3],0.06)}
     G.add(starGeo(0.72),TM(0,TOP+0.5,0),0xffd766);G.add(starGeo(0.72),TM(0,TOP+0.5,0,0,Math.PI/2,0),0xffd766);
@@ -2170,20 +2175,51 @@ if(XMAS)(function(){
     // a bow on each festoon post, and a wreath on each street lamp, facing the road
     A.forEach(function(q){if(q[1]>0){bow(S,TM(q[0],5.5,q[1]-0.12,0,Math.PI,0),1.3)}});
     [[-50,1],[-34,-1],[-11,1],[2,-1],[22,1],[33,-1],[50,1]].forEach(function(l){var z=l[1]*5.75;wreath(S,B,TM(l[0],3.55,z-l[1]*0.2,0,l[1]>0?Math.PI:0,0),0.46)});
-    // lights wound up the trunks of the palms beside the street
-    var WRAP=[];PALMI.forEach(function(P){P.list.forEach(function(p,i){var T=palmGeo.T&&palmGeo.T[p[3]+p[5]];if(!T||Math.abs(p[1])>12||Math.abs(p[0])>58)return;
+    // lights wound up the trunks of the palms beside the street and along the beach walk
+    var WRAP=[];PALMI.forEach(function(P){P.list.forEach(function(p,i){var T=palmGeo.T&&palmGeo.T[p[3]+p[5]];if(!T||Math.abs(p[0])>58||!(Math.abs(p[1])<12||(p[1]<-24&&p[1]>-40)))return;   // beside the street, and along the beach walk
         var pts=[],N=Math.round(T.H*60),start=B.n;for(var k=0;k<=N;k++){var t=0.03+(T.top-0.03)*k/N,c=T.ctr(t),r=T.rad(t)+0.045,an=t*T.H/0.42*6.2832;pts.push([c[0]+Math.cos(an)*r,c[1],c[2]+Math.sin(an)*r])}
-        B.line(pts,0.1,WRAP.length%2?[PINK,GOLD]:[GOLD,CREAM],1,P.M[i]);WRAP.push({P:P,i:i,a:start,b:B.n,hid:false})})});
+        B.line(pts,0.15,WRAP.length%2?[PINK,GOLD]:[GOLD,CREAM],1,P.M[i]);WRAP.push({P:P,i:i,a:start,b:B.n,hid:false})})});
     S.done();G.done();var im=B.done(),keep=im?im.instanceMatrix.array.slice():null,Z=new THREE.Matrix4().makeScale(0,0,0);
     // a palm that steps aside for the camera takes its lights with it
     XTICK=function(){if(!im)return;var ch=false;for(var w=0;w<WRAP.length;w++){var W=WRAP[w],h=!!W.P.hid[W.i];if(h===W.hid)continue;W.hid=h;ch=true;
         for(var j=W.a;j<W.b;j++){if(h)im.setMatrixAt(j,Z);else im.instanceMatrix.array.set(keep.subarray(j*16,j*16+16),j*16)}}if(ch)im.instanceMatrix.needsUpdate=true};
     // lit shapes on the utility poles: a star, then a snowflake, and so on down the street
     var n=0;POLES.forEach(function(pg){if(Math.abs(pg.position.x)>60)return;var PB=Bulbs(pg),cy=5.5,cz=0.5,R=0.85,pts=[],k;
-      if(n++%2===0){for(k=0;k<=10;k++){var a=Math.PI/2+k*Math.PI/5,r=k%2?R*0.42:R;pts.push([Math.cos(a)*r,cy+Math.sin(a)*r,cz])}PB.line(pts,0.085,[GOLD],1.15)}
-      else for(k=0;k<6;k++){var a2=k*Math.PI/3,cx=Math.cos(a2),sy=Math.sin(a2);PB.line([[0,cy,cz],[cx*R,cy+sy*R,cz]],0.085,[CREAM,AQUA],1.15);
-        [-1,1].forEach(function(q){var b2=a2+q*0.8;PB.line([[cx*R*0.6,cy+sy*R*0.6,cz],[cx*R*0.6+Math.cos(b2)*R*0.3,cy+sy*R*0.6+Math.sin(b2)*R*0.3,cz]],0.085,[AQUA],1.15)})}
-      PB.line([[0,cy,0.12],[0,cy,cz]],0.085,[CREAM],0.9);PB.done()})})();
+      if(n++%2===0){for(k=0;k<=10;k++){var a=Math.PI/2+k*Math.PI/5,r=k%2?R*0.42:R;pts.push([Math.cos(a)*r,cy+Math.sin(a)*r,cz])}PB.line(pts,0.1,[GOLD],1)}
+      else for(k=0;k<6;k++){var a2=k*Math.PI/3,cx=Math.cos(a2),sy=Math.sin(a2);PB.line([[0,cy,cz],[cx*R,cy+sy*R,cz]],0.1,[CREAM,AQUA],1);
+        [-1,1].forEach(function(q){var b2=a2+q*0.8;PB.line([[cx*R*0.6,cy+sy*R*0.6,cz],[cx*R*0.6+Math.cos(b2)*R*0.3,cy+sy*R*0.6+Math.sin(b2)*R*0.3,cz]],0.1,[AQUA],1)})}
+      PB.line([[0,cy,0.12],[0,cy,cz]],0.1,[CREAM],0.9);PB.done()})})();
+  // ----- the beach, and the bus (Paige, Dec 13) -----
+  (function(){var S=Solid(scene,LMAT,true),G=Solid(scene,GMAT),B=Bulbs(scene),px=-22,z0=SHORE-2.4,z1=-70,SANDC=0xecdcb8,k;
+    // the pier: lights down both rails and round the end, a wreath on each lamp post, a star on a post at the far end
+    [-1,1].forEach(function(q){B.line([[px+q*1.36,2.2,z0-0.3],[px+q*1.36,2.2,z1+2.3]],SP,ALL,1.1)});
+    B.line([[px-1.36,2.2,z1+2.3],[px-2.2,2.36,z1+2.2],[px-2.2,2.36,z1-2.2],[px+2.2,2.36,z1-2.2],[px+2.2,2.36,z1+2.2],[px+1.36,2.2,z1+2.3]],SP,ALL,1.1);
+    [[-1,z0-9],[1,z0-21]].forEach(function(q){wreath(S,B,TM(px+q[0]*1.36,3.35,q[1]+0.1),0.38)});
+    S.add(new THREE.CylinderGeometry(0.05,0.06,2.6,6),TM(px,3.6,z1-2.2),0x6b5a48);G.add(starGeo(0.6),TM(px,5.3,z1-2.2),0xffd766);
+    var sp=[];for(k=0;k<=10;k++){var a=Math.PI/2+k*Math.PI/5,r=k%2?0.3:0.72;sp.push([px+Math.cos(a)*r,5.3+Math.sin(a)*r,z1-2.2+0.12])}B.line(sp,0.09,[GOLD],1.1);
+    // the lifeguard hut: lights round the roof, a wreath on the rail facing town, bows at the corners
+    (function(x,z){B.line([[x-1.56,3.66,z-1.6],[x-1.56,3.66,z+1.4],[x+1.56,3.66,z+1.4],[x+1.56,3.66,z-1.6],[x-1.56,3.66,z-1.6]],SP,ALL,1.1);
+      wreath(S,B,TM(x,2.0,z+1.44),0.4);[-1.45,1.45].forEach(function(q){bow(S,TM(x+q,2.36,z+1.43),0.9)})})(9,-36.5);
+    // the kiosk: lights round the awning, a wreath on the counter, bows on the front posts
+    (function(x,z){B.line([[x-1.56,2.52,z-1.47],[x-1.56,2.52,z+1.47],[x+1.56,2.52,z+1.47],[x+1.56,2.52,z-1.47],[x-1.56,2.52,z-1.47]],SP,ALL,1.1);
+      wreath(S,B,TM(x,0.62,z+1.0),0.34);[-1.2,1.2].forEach(function(q){bow(S,TM(x+q,2.1,z+0.93),0.8)})})(-8,-33.6);
+    // in the sand: a snowman made of sand, in a scarf, and a small lit tree in a bucket
+    (function(x,z){S.add(SPH,TM(x,0.42,z,0,0,0,0.52,0.46,0.52),SANDC,0.06);S.add(SPH,TM(x,1.08,z,0,0,0,0.38,0.36,0.38),SANDC,0.06);S.add(SPH,TM(x,1.62,z,0,0,0,0.27),SANDC,0.06);
+      S.add(new THREE.TorusGeometry(0.25,0.07,6,14),TM(x,1.4,z,Math.PI/2,0,0),BOW,0.1);S.add(BOX,TM(x+0.16,1.2,z+0.26,0,0,0.25,0.12,0.42,0.04),BOW,0.1);
+      S.add(new THREE.ConeGeometry(0.045,0.26,6),TM(x,1.62,z+0.36,Math.PI/2,0,0),0xff8a5c);[-0.1,0.1].forEach(function(q){S.add(SPH,TM(x+q,1.7,z+0.24,0,0,0,0.03),0x2c2a28)});
+      [0.95,1.15,0.6].forEach(function(y){S.add(SPH,TM(x,y,z+(y<0.8?0.5:0.37),0,0,0,0.035),0xff8a5c)});
+      [-1,1].forEach(function(q){S.add(new THREE.CylinderGeometry(0.02,0.025,0.7,5),TM(x+q*0.6,1.2,z,0,0,q*-1.1),0x6b4a32)});
+      S.add(new THREE.CylinderGeometry(0.2,0.24,0.06,10),TM(x,1.88,z),0x1f3a44);S.add(new THREE.CylinderGeometry(0.14,0.14,0.26,10),TM(x,2.02,z),0x1f3a44);
+      colliders.push({x:x,z:z,w:1,d:1})})(1.4,-36.8);
+    (function(x,z){var tiers=[[0.55,0.95,1.2],[1.2,0.72,1.1],[1.85,0.5,1.0]],TOP=2.85;
+      S.add(new THREE.CylinderGeometry(0.3,0.24,0.5,10),TM(x,0.27,z),BOW,0.05);
+      tiers.forEach(function(t,i){S.add(new THREE.ConeGeometry(t[1],t[2],12,1),TM(x,t[0]+t[2]/2,z,0,i*0.5,0),[0x17a99d,0x35c8ba,0x58e2d2][i],0.22)});
+      function env(y){var r=0;tiers.forEach(function(t){if(y>=t[0]&&y<=t[0]+t[2])r=Math.max(r,t[1]*(1-(y-t[0])/t[2]))});return r}
+      var pts=[];for(var j=0;j<=400;j++){var f=j/400,y=0.58+(TOP-0.75)*f,an=f*9*6.2832,r=env(y)+0.04;pts.push([x+Math.cos(an)*r,y,z+Math.sin(an)*r])}B.line(pts,0.11,TREEL,0.9);
+      G.add(starGeo(0.26),TM(x,TOP+0.18,z),0xffd766);colliders.push({x:x,z:z,w:1,d:1})})(3.6,-36.0);
+    S.done();G.done();B.done();
+    // a wreath on the front of the bus
+    MOVERS.forEach(function(g){if(!g.userData.bus)return;var BS=Solid(g,LMAT),BB=Bulbs(g);wreath(BS,BB,TM(0,1.28,-4.5,0,Math.PI,0),0.44);BS.done();BB.done()})})();
   renderer.shadowMap.needsUpdate=true;
 })();
 // ---------- Player ----------
@@ -3118,7 +3154,7 @@ function statTick(now,raw){if(!statEl){statEl=document.createElement('pre');stat
   stN++;stT+=raw;if(raw>stWorst)stWorst=raw;if(stT<1)return;var r=renderer.info.render,m=renderer.info.memory;
   statEl.textContent=Math.round(stN/stT)+' fps (slowest frame '+Math.round(stWorst*1000)+' ms)\n'+r.calls+' draw calls, '+Math.round(r.triangles/1000)+'k triangles\n'+m.geometries+' geometries, '+m.textures+' textures\nquality step '+ql+', pixel ratio '+renderer.getPixelRatio().toFixed(2)+'\nready after '+(LOADMS?(LOADMS/1000).toFixed(1)+' s':'...');
   window.__town.stats={fps:Math.round(stN/stT),worstMs:Math.round(stWorst*1000),calls:r.calls,triangles:r.triangles,loadMs:LOADMS,ql:ql};stN=0;stT=0;stWorst=0}
-var POSET=null,FREECAM=null;window.__town={freeze:function(b){FROZEN=!!b},get xmas(){return XINFO},xmasAt:function(ms){return xmasSeason(ms)},get programs(){return (renderer.info.programs||[]).length},
+var POSET=null,FREECAM=null;window.__town={freeze:function(b){FROZEN=!!b},get xmas(){return XINFO},xmasAt:function(ms){return xmasSeason(ms)},get programs(){return (renderer.info.programs||[]).length},get programKeys(){return (renderer.info.programs||[]).map(function(q){return q.name+'|'+q.cacheKey})},
   // still(true): for pictures that can be compared between runs. Time stops at a fixed moment and everything that wanders is hidden.
   still:function(b){STILL=!!b;FROZEN=STILL;[PEOPLE,DRVS,GULLS,DEER,MOVERS].forEach(function(l){(l||[]).forEach(function(g){var o=g&&(g.isObject3D?g:g.g||g.group);if(o)o.visible=!STILL})})},eggs:function(){return {benches:bench.all,pel:PELS.s,y:EGGPEL?EGGPEL.position.y:null,beam:BEAM.visible}},scene:scene,dayLight:DAYL,nightLight:NIGHTL,relight:function(){applyNight()},speed:function(k){SPEED=Math.max(1,Math.min(8,Math.round(k)))},car:function(i,x){var c=DRVS[i]&&DRVS[i].userData.sim;if(c){c.x=x;c.wait=0;c.v=9;c.g.position.x=x}},bus:function(x){this.car(DRVS.length-1,x)},signals:SIG,views:Object.keys(VIEWS),view:function(n){FREECAM=n?VIEWS[n]:null},get loadMs(){return LOADMS},walk:function(id){walkToPlace(places.filter(function(q){return q.id===id})[0])},get south(){return south},get ql(){return ql},places:places,cars:DRVS,gulls:GULLS,signs:SIGNPIV,poseTest:function(ph){POSET=ph},people:PEOPLE,freeCam:function(v){FREECAM=v},camera:camera,setCam:function(a,t){camAngT=camAng=a;if(t!=null)tiltT=tilt=t},get post(){return !!POST},setPost:function(v){if(!v){POST=null;$('grade').style.display=''}},info:function(){return renderer.info.render},scene:scene,setView:setView,setNight:function(v){night=v},walkTo:walkTo,st:st,places:places,walkToPlace:walkToPlace,get near(){return near},route:function(){return path.slice()},get surf(){return surfG?[surfG.gain.value,surfF.frequency.value,AC.state]:null}};
 // You start at Town Hall's door, so the town opens facing its front (the same side you see when you walk there); its tower would hide you from behind.
