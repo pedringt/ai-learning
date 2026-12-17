@@ -358,9 +358,9 @@ var POST=(function(){
   var blur=sh('uniform sampler2D t;uniform vec2 d;varying vec2 vUv;'+
     'void main(){vec3 c=texture2D(t,vUv).rgb*.227;c+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316;'+
     'c+=(texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}',{t:{value:null},d:{value:new THREE.Vector2()}});
-  var HEAD=['uniform sampler2D tD;uniform vec2 dp;uniform float near,far,pX,pY;varying vec2 vUv;',
+  var HEAD=['uniform sampler2D tD;uniform vec2 dp,rs;uniform float near,far,pX,pY;varying vec2 vUv;',
     'float lz(vec2 u){float d=texture2D(tD,u).x;return near*far/(far-d*(far-near));}',
-    'vec3 vp(vec2 u){float z=lz(u);return vec3((u*2.-1.)*z/vec2(pX,pY),-z);}'];
+    'vec3 vp(vec2 u){u=(floor(u*rs)+.5)/rs;float z=lz(u);return vec3((u*2.-1.)*z/vec2(pX,pY),-z);}'];   // read each depth at the centre of its own pixel: half-size samples sit on pixel corners, and a corner read flips between rows, which striped flat ground
   var aoM=sh(HEAD.concat([
     'float ao(vec2 u){vec3 P=vp(u);vec3 l=vp(u-vec2(dp.x,0.))-P,rr=vp(u+vec2(dp.x,0.))-P,dn=vp(u-vec2(0.,dp.y))-P,up=vp(u+vec2(0.,dp.y))-P;'+
     'vec3 X=abs(l.z)<abs(rr.z)?-l:rr,Y=abs(dn.z)<abs(up.z)?-dn:up;vec3 N=normalize(cross(X,Y));float z=-P.z,R=2.6,occ=0.;',
@@ -369,7 +369,7 @@ var POST=(function(){
     '  vec3 v=vp(u+o)-P;float vv=dot(v,v);occ+=max(0.,dot(v,N)-.003*z)/(vv+.1)*max(0.,1.-vv/(R*R*4.));}',
     ' return clamp(occ*2.2/12.,0.,1.);}',
     'void main(){gl_FragColor=vec4(texture2D(tD,vUv).x<.9999?ao(vUv):0.);}']).join('\n'),
-    {tD:{value:null},dp:{value:new THREE.Vector2()},near:{value:camera.near},far:{value:camera.far},pX:{value:1},pY:{value:1}});
+    {tD:{value:null},dp:{value:new THREE.Vector2()},rs:{value:new THREE.Vector2(2,2)},near:{value:camera.near},far:{value:camera.far},pX:{value:1},pY:{value:1}});
   var fin=sh([
     'uniform sampler2D tC,tA,tB;uniform vec2 px,apx;uniform float bloom,aoK,expo;varying vec2 vUv;',
     // AgX (after Troy Sobotka's AgX, polynomial fit by Benjamin Wrensch): highlights roll off and lose saturation
@@ -401,7 +401,7 @@ var POST=(function(){
   return {render:function(other){R=other||renderer;
     var w=canvas.width,h=canvas.height;
     if(w!==W||h!==H){W=w;H=h;main.setSize(w,h);var qw=Math.max(2,w>>2),qh=Math.max(2,h>>2);bA.setSize(qw,qh);bB.setSize(qw,qh);var hw=Math.max(2,w>>1),hh=Math.max(2,h>>1);aoT.setSize(hw,hh);
-      fin.uniforms.px.value.set(1/w,1/h);fin.uniforms.apx.value.set(1/hw,1/hh);aoM.uniforms.dp.value.set(1/hw,1/hh);bright.uniforms.px.value.set(1/w,1/h);}
+      fin.uniforms.px.value.set(1/w,1/h);fin.uniforms.apx.value.set(1/hw,1/hh);aoM.uniforms.dp.value.set(1/hw,1/hh);aoM.uniforms.rs.value.set(w,h);bright.uniforms.px.value.set(1/w,1/h);}
     var e=camera.projectionMatrix.elements;aoM.uniforms.near.value=camera.near;aoM.uniforms.pX.value=e[0];aoM.uniforms.pY.value=e[5];
     fin.uniforms.bloom.value=0.2+0.8*nightK+(dark?0.3:0);bright.uniforms.th.value=0.92-0.3*Math.max(nightK,dark?1:0);   // less glare off pale sunlit walls by day
     R.setRenderTarget(main);R.render(scene,camera);
