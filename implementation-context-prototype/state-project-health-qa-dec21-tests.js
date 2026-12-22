@@ -110,6 +110,42 @@ const tipCommit=(message='Merge pull request #776 from pedringt/staging\n\nRelea
     assert.ok(!asked.some(url=>/\/actions\/runs/.test(url)),asked.join('\n'));
   });
 
+  // ---- PH-07: only a commit's title leaves the server ----
+  const BODY='Publish Dec 22 to Dec 28\n\nSeven puzzles approved on the Review Desk.\nUnreleased answer: a private note.\n\nCo-Authored-By: someone';
+  await check('PH-07: a commit message is cut to its title before it is returned',()=>{
+    const delivery=M.deliveryHealth({name:'main',commit:{sha:'a'.repeat(40),commit:{message:BODY,committer:{date:'2026-12-21T05:00:00Z'}}}},{statuses:[]},{check_runs:[]},state);
+    assert.strictEqual(delivery.message,'Publish Dec 22 to Dec 28');
+    assert.strictEqual(M.publicCommitMessage('  One line  '),'One line');
+    assert.strictEqual(M.publicCommitMessage(''),'');
+    assert.strictEqual(M.publicCommitMessage(null),'');
+  });
+  await check('PH-07: a merge commit keeps the pull request title the page shows, and nothing after it',()=>{
+    const merge='Merge pull request #776 from pedringt/staging\n\nRelease: town ground-stripe fix\n\nLong notes that the page never shows.';
+    const kept=M.publicCommitMessage(merge);
+    assert.strictEqual(kept,'Merge pull request #776 from pedringt/staging\n\nRelease: town ground-stripe fix');
+    // The page reads the same title and pull request link from the shortened message as from the full one.
+    for(const message of [merge,BODY,'Show PR titles on project cards (#284)\n\nDetails','Merge ph-gap-count into staging (Observability gap count)','Merge main into staging',"Merge remote-tracking branch 'origin/main' into sync-staging\n\nNotes"]){
+      const short=M.publicCommitMessage(message);
+      assert.strictEqual(M.commitTitle(short),M.commitTitle(message),message);
+      assert.strictEqual(M.pullRequestNumber(short),M.pullRequestNumber(message),message);
+      assert.ok(short.split('\n').filter(Boolean).length<=2,short);
+    }
+  });
+  await check('PH-07: the public GitHub response for the private Please Rewind repo carries no commit body',async()=>{
+    const gh=async url=>{
+      if(/\/branches\//.test(url))return {name:'main',commit:{sha:'b'.repeat(40),commit:{message:BODY,committer:{date:'2026-12-21T05:00:00Z'}}}};
+      if(/check-runs/.test(url))return {check_runs:[]};
+      if(/\/pulls\?/.test(url))return [];
+      return {statuses:[]};
+    };
+    const payload=await T.githubSummary('please-rewind','production',gh);
+    assert.strictEqual(payload.delivery.value.message,'Publish Dec 22 to Dec 28');
+    assert.doesNotMatch(JSON.stringify(payload),/Review Desk|private note|Co-Authored-By/);
+    // Every project, not only the private one.
+    const tastemake=await T.githubSummary('tastemake','production',gh);
+    assert.doesNotMatch(JSON.stringify(tastemake),/Review Desk|private note|Co-Authored-By/);
+  });
+
   console.log(`\n${pass} passed, ${fail} failed`);
   if(fail)process.exit(1);
 })();
