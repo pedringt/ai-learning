@@ -146,6 +146,40 @@ const tipCommit=(message='Merge pull request #776 from pedringt/staging\n\nRelea
     assert.doesNotMatch(JSON.stringify(tastemake),/Review Desk|private note|Co-Authored-By/);
   });
 
+  // ---- PH-02: a skipped build is not a deploy, and another project's deploy is not this one's ----
+  // (Which commit is the release is covered in state-project-health-deploy-commit-tests.js.)
+  const built=name=>({context:'Vercel – '+name,state:'success',description:'Deployment has completed'});
+  const skippedBuild=name=>({context:'Vercel – '+name,state:'success',description:'Canceled by Ignored Build Step'});
+  await check('PH-02: a build Vercel skipped is never "Vercel deploy healthy"',()=>{
+    // main's tip on Dec 21: State's build skipped, the portfolio's deployed.
+    const vercel=M.vercelFromStatus({statuses:[skippedBuild('state'),built('ai-learning')]},state);
+    assert.deepStrictEqual([vercel.kind,vercel.label,vercel.skipped],['unknown','Vercel build skipped',true]);
+    assert.deepStrictEqual(vercel.contexts.map(item=>item.context),['Vercel – state']);
+    // A project with one Vercel project in its repo: a skipped build is still not a deploy.
+    assert.strictEqual(M.vercelFromStatus({statuses:[skippedBuild('tastemake')]}).kind,'unknown');
+  });
+  await check('PH-02: only the project\'s own Vercel project is read when the repo has two',()=>{
+    assert.strictEqual(state.vercelProject,'state');
+    assert.strictEqual(M.vercelFromStatus({statuses:[built('ai-learning')]},state).label,'No Vercel status found');
+    assert.strictEqual(M.vercelFromStatus({statuses:[built('state'),{context:'Vercel – ai-learning',state:'failure'}]},state).kind,'good');
+    assert.strictEqual(M.vercelFromStatus({statuses:[{context:'Vercel – state',state:'failure'},built('ai-learning')]},state).kind,'bad');
+    assert.strictEqual(M.vercelFromStatus({statuses:[{context:'Vercel – state',state:'pending'},built('ai-learning')]},state).kind,'warn');
+    // Unchanged for a project that names no Vercel project.
+    assert.strictEqual(M.vercelFromStatus({statuses:[built('app')]}).kind,'good');
+    assert.strictEqual(M.vercelFromStatus({statuses:[]}).label,'No Vercel status found');
+  });
+  await check('PH-02: a skipped build reads as an unconfirmed deploy on the Releases tab, not as "still finishing"',()=>{
+    const delivery=M.deliveryHealth({name:'main',commit:tipCommit()},{statuses:[skippedBuild('state'),built('ai-learning')]},{check_runs:[]},state);
+    const attention=M.deliveryAttention(delivery,state);
+    assert.deepStrictEqual([attention.kind,attention.deployUnconfirmed],['warn',true]);
+    assert.match(attention.title,/skipped the build/);
+    assert.doesNotMatch(attention.title+attention.detail,/healthy|still finishing/i);
+    // A deploy that really is pending keeps its own wording.
+    const pending=M.deliveryAttention({vercel:{kind:'warn',label:'Vercel deploy pending'},failedChecks:[]},state);
+    assert.ok(!pending.deployUnconfirmed);
+    assert.strictEqual(pending.title,'A deployment is still finishing');
+  });
+
   console.log(`\n${pass} passed, ${fail} failed`);
   if(fail)process.exit(1);
 })();

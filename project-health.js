@@ -968,7 +968,7 @@
     const pipeline=deliveryAttentionForData(data);
     const deliveryKind=pipeline.kind||'unknown';
     const rawPreviewFailure=d?.vercel?.kind==='bad'&&deliveryKind==='good';
-    const pipelineText=rawPreviewFailure?'No active production release failure':(pipeline.cloudflareDeploy||pipeline.deployUnknown)?pipeline.title:deliveryKind==='good'?'Latest production release is healthy':pipeline.checkFailed?(d?.vercel?.kind==='good'?'Latest production release deployed; a check failed':'A check failed on the latest production release'):deliveryKind==='bad'?'Latest production release attempt did not deploy':deliveryKind==='warn'?'Latest production release attempt is still finishing':pipeline.notConnected?'Code activity not connected':'Release status is unavailable';
+    const pipelineText=rawPreviewFailure?'No active production release failure':(pipeline.cloudflareDeploy||pipeline.deployUnknown)?pipeline.title:deliveryKind==='good'?'Latest production release is healthy':pipeline.checkFailed?(d?.vercel?.kind==='good'?'Latest production release deployed; a check failed':'A check failed on the latest production release'):deliveryKind==='bad'?'Latest production release attempt did not deploy':pipeline.deployUnconfirmed?pipeline.title:deliveryKind==='warn'?'Latest production release attempt is still finishing':pipeline.notConnected?'Code activity not connected':'Release status is unavailable';
     const deliveryClass=deliveryKind==='bad'?'bad':deliveryKind==='warn'?'warn':'';
     const runtime=productionRuntime(data);
     const environmentBlock=(label,item)=>{

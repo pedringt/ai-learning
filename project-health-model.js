@@ -15,7 +15,10 @@
       id:'state',name:'State',evalCheckNames:['quality','walkthrough'],
       // PH-01 (Dec 21): eval workflows by file, so every job in them (the matrix's plan, run and aggregate too) is
       // quality evidence, never a release check. Matched on the workflow that ran, not on a job's name.
-      evalWorkflows:['.github/workflows/question-review-live.yml','.github/workflows/state-eval-matrix.yml'],description:'Human-reviewed project truth system with maintained Current State.',repo:'pedringt/ai-learning',branch:'main',stagingBranch:'staging',quality:'state',releasePaths:['implementation-context-prototype','state-project-complete'],releaseIgnore:/project health|dashboard|assertion/i,// What the controlled evals measure (Oct 27 smoke test: #566 changed ask_authority_text.py, which the old three-file
+      evalWorkflows:['.github/workflows/question-review-live.yml','.github/workflows/state-eval-matrix.yml'],
+      // PH-02 (Dec 21): this repo deploys two Vercel projects (the portfolio and State). Only this one's statuses and
+      // deployments ("Vercel – state", "Production – state") say anything about State's delivery.
+      vercelProject:'state',description:'Human-reviewed project truth system with maintained Current State.',repo:'pedringt/ai-learning',branch:'main',stagingBranch:'staging',quality:'state',releasePaths:['implementation-context-prototype','state-project-complete'],releaseIgnore:/project health|dashboard|assertion/i,// What the controlled evals measure (Oct 27 smoke test: #566 changed ask_authority_text.py, which the old three-file
       // list missed, and the dashboard called the Oct 26 scores current). These are the modules the eval harness runs,
       // traced from its imports and stopping at infrastructure; test_project_health_eval_paths.py fails if the trace and
       // this list drift apart. Contract paths are the scenarios and graders: a change there means the scores were
@@ -164,9 +167,16 @@
   function linkedRow(label,value,url){return htmlRow(label,githubLink(value,url));}
   function githubApi(path){return 'https://api.github.com'+path;}
 
-  function vercelFromStatus(status){
+  // PH-02 (Dec 21): only the project's own Vercel project counts when the repo has more than one (vercelProject), and
+  // a build Vercel skipped ("Canceled by Ignored Build Step", posted as a success) is not a deploy: with nothing else
+  // to go on it is an unknown, never "Vercel deploy healthy".
+  function vercelFromStatus(status,project){
     const statuses=Array.isArray(status?.statuses)?status.statuses:[];
-    const matches=statuses.filter(item=>/vercel/i.test(String(item.context||'')));
+    const own=String(project?.vercelProject||'').toLowerCase();
+    const all=statuses.filter(item=>/vercel/i.test(String(item.context||''))&&(!own||String(item.context).trim().toLowerCase().endsWith(' '+own)));
+    const skipped=all.filter(item=>/ignored build step/i.test(String(item.description||'')));
+    const matches=all.filter(item=>!skipped.includes(item));
+    if(!matches.length&&skipped.length) return {kind:'unknown',skipped:true,label:'Vercel build skipped',contexts:skipped};
     if(!matches.length) return {kind:'unknown',label:'No Vercel status found',contexts:[]};
     if(matches.some(item=>['failure','error'].includes(item.state))) return {kind:'bad',label:'Vercel deploy failed',contexts:matches};
     if(matches.some(item=>item.state==='pending')) return {kind:'warn',label:'Vercel deploy pending',contexts:matches};
@@ -228,7 +238,7 @@
       .filter(item=>['failure','timed_out','action_required','startup_failure'].includes(String(item.conclusion||'').toLowerCase()))
       .slice(0,10)
       .map(item=>({name:String(item.name||'Failed check').slice(0,120),conclusion:String(item.conclusion||'').slice(0,40),title:String(item.output?.title||'').slice(0,160),url:/^https:\/\/github\.com\//.test(String(item.html_url||item.details_url||''))?(item.html_url||item.details_url):null}));
-    return {branch:branch?.name||'Unknown',sha:commit.sha||null,vercel:project?.host==='cloudflare'?cloudflareDeployStatus(status):vercelFromStatus(status),failedChecks,updatedAt:commit.commit?.committer?.date||commit.commit?.author?.date||null,message:publicCommitMessage(commit.commit?.message)};
+    return {branch:branch?.name||'Unknown',sha:commit.sha||null,vercel:project?.host==='cloudflare'?cloudflareDeployStatus(status):vercelFromStatus(status,project),failedChecks,updatedAt:commit.commit?.committer?.date||commit.commit?.author?.date||null,message:publicCommitMessage(commit.commit?.message)};
   }
 
   function normalizeQuality(payload){
@@ -279,7 +289,9 @@
     if(d.vercel.kind==='warn') return {kind:'warn',title:'A deployment is still finishing',detail:'No action is needed unless it stays pending longer than expected.'};
     if(d.vercel.kind==='good') return {kind:'good',title:'Delivery is healthy',detail:'The latest release completed successfully.'};
     if(project?.host==='cloudflare') return {kind:'unknown',deployUnknown:true,title:'Cloudflare deploy status is unknown',detail:'Project Health can see the latest change on main but could not read Cloudflare deploys.'};
-    return {kind:'warn',title:'Deployment status is not connected',detail:'Project Health can see the latest change but cannot confirm its Vercel result.'};
+    // deployUnconfirmed: the deploy result is unknown, which is different from a deploy that is still finishing.
+    if(d.vercel.skipped) return {kind:'warn',deployUnconfirmed:true,title:'Vercel skipped the build for the latest change',detail:'Vercel\u2019s Ignored Build Step cancelled the build, so Project Health does not count it as a deploy and cannot confirm this change is live.'};
+    return {kind:'warn',deployUnconfirmed:true,title:'Deployment status is not connected',detail:'Project Health can see the latest change but cannot confirm its Vercel result.'};
   }
   function deliveryAttentionForData(data){
     const fallback=deliveryAttention(data?.delivery,data?.project);

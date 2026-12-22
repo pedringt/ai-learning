@@ -37,30 +37,43 @@ function makeGithubFetch(fetchImpl=fetch,headers=githubHeaders()){
 
 function commitDate(item){return MODEL.dateMs(item?.commit?.committer?.date||item?.commit?.author?.date)||0;}
 
-// Same selection rules the browser used: the newest commit touching a release path, skipping ignored titles.
-const DEPLOY_STATUS_LOOKBACK=4;
-function hasDeployStatus(status){
-  return Array.isArray(status?.statuses)&&status.statuses.some(item=>/vercel/i.test(String(item?.context||'')));
+// PH-02 (Dec 21): which commit is a project's latest release, and what deployed it.
+// A project with release paths (State, which shares its repo with the portfolio) used to fall back to the branch tip
+// whenever its newest release commit had no deploy status of its own. The tip is whatever merged last, so State showed a
+// town-only release as its own, with "Vercel deploy healthy" read from a build Vercel had skipped for State.
+// The rules now:
+// - The newest commit that changed the project's release paths is its latest change (ignored titles skipped).
+// - The deploy is the project's own latest Vercel deployment for this branch's environment (GitHub's Deployments list:
+//   Vercel records one only for a build it actually ran, and it is not overwritten when the same commit is built again
+//   for another environment, which the commit status is). It counts only if it contains that latest change.
+// - On the production branch the release is the deploy itself, so the deployed commit is the one named (Nov 7: a
+//   commit whose only deploys were staging previews is not the production release).
+// - If the latest change is not in that deploy, the branch tip's status for this project says why (pending, failed,
+//   or skipped), and a skipped build is never a deploy (vercelFromStatus in the model).
+async function releaseCommits(gh,project,ref){
+  const groups=await Promise.all(project.releasePaths.map(path=>
+    gh('/repos/'+project.repo+'/commits?sha='+encodeURIComponent(ref)+'&path='+encodeURIComponent(path)+'&per_page=6').catch(()=>[])
+  ));
+  const candidates=groups.flat().filter(item=>item?.sha).filter((item,index,all)=>all.findIndex(other=>other.sha===item.sha)===index);
+  candidates.sort((a,b)=>commitDate(b)-commitDate(a));
+  // The ignore rule is for titles ("Project Health: ..."), not for a body that happens to mention the dashboard.
+  return candidates.filter(item=>!project.releaseIgnore?.test(MODEL.commitTitle(item.commit?.message)));
 }
-// Nov 7 (production smoke test): a commit pushed to staging keeps its Preview deploy status after it is
-// promoted, so on the production branch only a Production deployment counts. Otherwise Project Health showed a
-// staging-only commit, and its staging Deep QA result, as the production release.
-function hasProductionDeployment(deployments){
-  return Array.isArray(deployments)&&deployments.some(item=>/^production\b/i.test(String(item?.environment||'')));
-}
-async function isProductionDeployed(gh,repo,sha){
-  const deployments=await gh('/repos/'+repo+'/deployments?sha='+encodeURIComponent(sha)+'&per_page=20').catch(()=>null);
-  return hasProductionDeployment(deployments);
-}
-async function newestDeployedCommit(gh,repo,commits,{production=false}={}){
-  for(const commit of commits.slice(0,DEPLOY_STATUS_LOOKBACK)){
-    if(!commit?.sha)continue;
-    const status=await gh('/repos/'+repo+'/commits/'+encodeURIComponent(commit.sha)+'/status').catch(()=>null);
-    if(!hasDeployStatus(status))continue;
-    if(production&&!(await isProductionDeployed(gh,repo,commit.sha)))continue;
-    return {commit,status};
-  }
-  return null;
+function deployEnvironment(project,production){return (production?'Production':'Preview')+' \u2013 '+project.vercelProject;}
+const DEPLOYMENT_STATES={success:'success',failure:'failure',error:'failure',queued:'pending',in_progress:'pending',pending:'pending'};
+// The project's newest Vercel deployment for the environment, as {sha,status}; status has the shape of a commit
+// status so the model reads it the same way. Null when there is none or it could not be read.
+async function latestProjectDeploy(gh,project,production){
+  if(!project.vercelProject)return null;
+  const environment=deployEnvironment(project,production);
+  const list=await gh('/repos/'+project.repo+'/deployments?environment='+encodeURIComponent(environment)+'&per_page=5').catch(()=>null);
+  const deployment=(Array.isArray(list)?list:[]).filter(item=>item?.sha&&item.id!=null&&item.environment===environment)
+    .sort((a,b)=>(MODEL.dateMs(b.created_at)||0)-(MODEL.dateMs(a.created_at)||0))[0];
+  if(!deployment)return null;
+  const statuses=await gh('/repos/'+project.repo+'/deployments/'+encodeURIComponent(deployment.id)+'/statuses?per_page=5').catch(()=>null);
+  const latest=(Array.isArray(statuses)?statuses:[]).slice().sort((a,b)=>(MODEL.dateMs(b?.created_at)||0)-(MODEL.dateMs(a?.created_at)||0))[0];
+  const state=DEPLOYMENT_STATES[String(latest?.state||'').toLowerCase()]||'unknown';
+  return {sha:deployment.sha,status:{statuses:[{context:'Vercel \u2013 '+project.vercelProject,state,description:String(latest?.description||'').slice(0,140)}]}};
 }
 
 async function loadDelivery(gh,project,branchName){
@@ -71,30 +84,28 @@ async function loadDelivery(gh,project,branchName){
   let statusSha=null;
   if(Array.isArray(project.releasePaths)&&project.releasePaths.length){
     try{
-      const groups=await Promise.all(project.releasePaths.map(path=>
-        gh('/repos/'+repo+'/commits?sha='+encodeURIComponent(branchName)+'&path='+encodeURIComponent(path)+'&per_page=6').catch(()=>[])
-      ));
-      const candidates=groups.flat().filter(Boolean).filter((item,index,all)=>all.findIndex(other=>other?.sha===item?.sha)===index);
-      candidates.sort((a,b)=>commitDate(b)-commitDate(a));
-      const releases=candidates.filter(item=>!project.releaseIgnore?.test(String(item?.commit?.message||'')));
-      // Oct 12: Vercel deploys only the last commit of a push, so an earlier commit in the same push has
-      // no deploy status and read as "Unknown". Use the newest release commit that Vercel reported on,
-      // and keep its status so it is not fetched twice.
+      const tipSha=branch?.commit?.sha||null;
       const production=branchName===project.branch;
-      const deployed=await newestDeployedCommit(gh,repo,releases,{production});
-      if(deployed){selectedCommit=deployed.commit;preloadedStatus=deployed.status;}
-      else{
-        selectedCommit=releases[0]||selectedCommit;
-        // None of the recent release commits was deployed by itself: a batch promoted through a PR is
-        // deployed as the merge commit at the branch tip, which contains them. Judge that deploy.
-        const tipSha=branch?.commit?.sha;
-        if(tipSha&&tipSha!==selectedCommit?.sha){
+      const release=(await releaseCommits(gh,project,branchName))[0]||null;
+      if(release){
+        selectedCommit=release;
+        const deploy=await latestProjectDeploy(gh,project,production);
+        // The deploy contains the latest change when the release paths look the same from the deployed commit.
+        const shipped=!!deploy&&(deploy.sha===release.sha||deploy.sha===tipSha||(await releaseCommits(gh,project,deploy.sha))[0]?.sha===release.sha);
+        if(shipped){
+          preloadedStatus=deploy.status;statusSha=deploy.sha;
+          if(production&&deploy.sha!==release.sha){
+            const deployed=deploy.sha===tipSha?branch.commit:(await gh('/repos/'+repo+'/commits?sha='+encodeURIComponent(deploy.sha)+'&per_page=1').catch(()=>[]))?.[0];
+            if(deployed?.sha===deploy.sha)selectedCommit=deployed;
+          }
+        }else if(tipSha&&tipSha!==release.sha){
+          // Not in any deploy Project Health can see: the tip contains the change, so its status for this project is
+          // the latest word on it. A build that is running or failed there is the release attempt, and is named.
           const tipStatus=await gh('/repos/'+repo+'/commits/'+encodeURIComponent(tipSha)+'/status').catch(()=>null);
-          if(hasDeployStatus(tipStatus)){
+          if(tipStatus){
             preloadedStatus=tipStatus;statusSha=tipSha;
-            // In production the release is the deploy itself: name the merge commit that shipped, not a commit
-            // whose only deploys were staging previews.
-            if(production)selectedCommit=branch.commit;
+            const tipVercel=MODEL.vercelFromStatus(tipStatus,project);
+            if(production&&tipVercel.contexts.length&&!tipVercel.skipped)selectedCommit=branch.commit;
           }
         }
       }
@@ -197,4 +208,4 @@ module.exports=async function handler(req,res){
   res.status(200).json({...payload,authenticated:!!process.env.GITHUB_TOKEN});
 };
 
-module.exports._test={PROJECTS,makeGithubFetch,githubSummary,loadDelivery,loadEvalBehavior,loadOpenPullRequests,safePullRequest,GITHUB_TIMEOUT_MS,hasDeployStatus,hasProductionDeployment,newestDeployedCommit,DEPLOY_STATUS_LOOKBACK};
+module.exports._test={PROJECTS,makeGithubFetch,githubSummary,loadDelivery,loadEvalBehavior,loadOpenPullRequests,safePullRequest,GITHUB_TIMEOUT_MS,releaseCommits,latestProjectDeploy,deployEnvironment};
