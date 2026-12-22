@@ -172,6 +172,10 @@ async def run(out, only, update=False):
             add('signal', red and green, 'red on the crossing: %s, green after leaving: %s' % (red, green))
         if want('bus'):
             bx = '(function(){var c=%s.cars;return c[c.length-1].position.x})()' % T
+            # Start the bus on a new lap. It stops once per lap (town-src/04-nature.js): the flag clears only past x=60, and its
+            # waiting time runs down only at the stop. Moved to -30 after it had already stopped on its own during the earlier
+            # checks it drove straight past, and moved while it was waiting it never drove at all.
+            await pg.evaluate('(function(){var t=%s,c=t.cars;t.bus(65);c[c.length-1].userData.dwell=0})()' % T); await pg.wait_for_timeout(1500)
             await pg.evaluate(T + '.bus(-30)')
             stopped = await until('(function(){var c=%s.cars,g=c[c.length-1];return g.position.x<-48&&g.position.x>-53&&g.userData.dwell>0&&g.userData.sim.v<0.1})()' % T, 40)
             if stopped and out: await pg.evaluate(T + ".view('busstop')"); await pg.wait_for_timeout(2500); await pg.screenshot(path=os.path.join(out, 'bus-at-stop.png'), timeout=180000); await pg.evaluate(T + '.view(null)')
