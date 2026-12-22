@@ -12,7 +12,10 @@
 
   const PROJECTS=[
     {
-      id:'state',name:'State',evalCheckNames:['quality','walkthrough'],description:'Human-reviewed project truth system with maintained Current State.',repo:'pedringt/ai-learning',branch:'main',stagingBranch:'staging',quality:'state',releasePaths:['implementation-context-prototype','state-project-complete'],releaseIgnore:/project health|dashboard|assertion/i,// What the controlled evals measure (Oct 27 smoke test: #566 changed ask_authority_text.py, which the old three-file
+      id:'state',name:'State',evalCheckNames:['quality','walkthrough'],
+      // PH-01 (Dec 21): eval workflows by file, so every job in them (the matrix's plan, run and aggregate too) is
+      // quality evidence, never a release check. Matched on the workflow that ran, not on a job's name.
+      evalWorkflows:['.github/workflows/question-review-live.yml','.github/workflows/state-eval-matrix.yml'],description:'Human-reviewed project truth system with maintained Current State.',repo:'pedringt/ai-learning',branch:'main',stagingBranch:'staging',quality:'state',releasePaths:['implementation-context-prototype','state-project-complete'],releaseIgnore:/project health|dashboard|assertion/i,// What the controlled evals measure (Oct 27 smoke test: #566 changed ask_authority_text.py, which the old three-file
       // list missed, and the dashboard called the Oct 26 scores current). These are the modules the eval harness runs,
       // traced from its imports and stopping at infrastructure; test_project_health_eval_paths.py fails if the trace and
       // this list drift apart. Contract paths are the scenarios and graders: a change there means the scores were
@@ -185,22 +188,34 @@
     return 'Cloudflare deploy status unavailable';
   }
 
+  // PH-01 (Dec 21): the check suites on a commit that belong to a project's eval workflows. `workflowRuns` is GitHub's
+  // /actions/runs?head_sha= list: each run names its workflow file (path) and its check suite, and every check run
+  // carries its suite's id. Returns null when the list is missing, so a caller can tell "none" from "could not look".
+  function evalCheckSuiteIds(workflowRuns,project){
+    const paths=Array.isArray(project?.evalWorkflows)?project.evalWorkflows:[];
+    const runs=workflowRuns?.workflow_runs;
+    if(!paths.length||!Array.isArray(runs))return null;
+    return runs.filter(run=>paths.includes(String(run?.path||'').split('@')[0])&&run?.check_suite_id!=null).map(run=>String(run.check_suite_id));
+  }
   // A check counts by its latest run only (a later green re-run clears an earlier failure), and a
-  // project's eval jobs (evalCheckNames) are quality evidence shown elsewhere, never a release check.
-  function currentCheckRuns(checkRuns,evalCheckNames=[]){
+  // project's eval jobs are quality evidence shown elsewhere, never a release check: every job of an eval workflow
+  // (evalSuiteIds, from evalCheckSuiteIds), and the named jobs (evalCheckNames) when the workflow could not be looked up.
+  function currentCheckRuns(checkRuns,evalCheckNames=[],evalSuiteIds=null){
     const latest=new Map();
+    const evalSuites=new Set(Array.isArray(evalSuiteIds)?evalSuiteIds.map(String):[]);
     for(const item of Array.isArray(checkRuns?.check_runs)?checkRuns.check_runs:[]){
       const name=String(item?.name||'');
       if(evalCheckNames.includes(name))continue;
+      if(item?.check_suite?.id!=null&&evalSuites.has(String(item.check_suite.id)))continue;
       const when=Date.parse(item.completed_at||item.started_at||'')||0;
       const seen=latest.get(name);
       if(!seen||when>=seen.when)latest.set(name,{when,item});
     }
     return [...latest.values()].map(entry=>entry.item);
   }
-  function deliveryHealth(branch,status,checkRuns,project){
+  function deliveryHealth(branch,status,checkRuns,project,workflowRuns=null){
     const commit=branch?.commit||{};
-    const failedChecks=currentCheckRuns(checkRuns,project?.evalCheckNames)
+    const failedChecks=currentCheckRuns(checkRuns,project?.evalCheckNames,evalCheckSuiteIds(workflowRuns,project))
       .filter(item=>['failure','timed_out','action_required','startup_failure'].includes(String(item.conclusion||'').toLowerCase()))
       .slice(0,10)
       .map(item=>({name:String(item.name||'Failed check').slice(0,120),conclusion:String(item.conclusion||'').slice(0,40),title:String(item.output?.title||'').slice(0,160),url:/^https:\/\/github\.com\//.test(String(item.html_url||item.details_url||''))?(item.html_url||item.details_url):null}));
@@ -2452,5 +2467,5 @@
     };
   }
 
-  return {cloudflareDeploy,cloudflareDeployLabel,limitedMonitoringText,evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
+  return {cloudflareDeploy,cloudflareDeployLabel,limitedMonitoringText,evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,evalCheckSuiteIds,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
 });

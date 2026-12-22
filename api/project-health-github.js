@@ -106,11 +106,16 @@ async function loadDelivery(gh,project,branchName){
     }catch(_){}
   }
   const selectedSha=statusSha||selectedCommit?.sha||branch?.commit?.sha||branchName;
-  const [status,checkRuns]=await Promise.all([
+  // PH-01 (Dec 21): which workflow each check on this commit came from, asked only for a project that names eval
+  // workflows. A scheduled eval run attaches to the branch tip, so its jobs showed up beside the release checks. If this
+  // lookup fails the checks are judged as before (by job name only): a failed check is never dropped unidentified.
+  const hasEvalWorkflows=Array.isArray(project.evalWorkflows)&&project.evalWorkflows.length>0;
+  const [status,checkRuns,workflowRuns]=await Promise.all([
     preloadedStatus||gh('/repos/'+repo+'/commits/'+encodeURIComponent(selectedSha)+'/status'),
-    gh('/repos/'+repo+'/commits/'+encodeURIComponent(selectedSha)+'/check-runs?per_page=50').catch(()=>({check_runs:[]}))
+    gh('/repos/'+repo+'/commits/'+encodeURIComponent(selectedSha)+'/check-runs?per_page=50').catch(()=>({check_runs:[]})),
+    hasEvalWorkflows?gh('/repos/'+repo+'/actions/runs?head_sha='+encodeURIComponent(selectedSha)+'&per_page=100').catch(()=>null):null
   ]);
-  return MODEL.deliveryHealth({name:branch?.name||branchName,commit:selectedCommit},status,checkRuns,project);
+  return MODEL.deliveryHealth({name:branch?.name||branchName,commit:selectedCommit},status,checkRuns,project,workflowRuns);
 }
 
 // The latest commit touching any of the paths, or null when a lookup failed: a missed path must read as "could not
