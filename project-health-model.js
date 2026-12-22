@@ -430,6 +430,9 @@
     if(infra?.kind==='bad') return infra;
     const unchecked=uncheckedSignals(data);
     if(unchecked.length) return incompleteAttention(unchecked);
+    // PH-03 (Dec 21): a deploy result Project Health cannot confirm (no Vercel status, or a skipped build) is not
+    // healthy delivery. The card and Overview read Watch, as the Releases tab already did, never "Healthy".
+    if(data?.delivery&&delivery.deployUnconfirmed) return {...delivery,category:'delivery',owner:'Engineering'};
     if(qualityNotMeasured(data)) return {kind:'good',qualityNotMeasured:true,title:hostNotConnected(data)?LIMITED_MONITORING_LABEL:QUALITY_NOT_MEASURED_LABEL,detail:qualityNotMeasuredDetail(data)};
     const unmeasured=unmeasuredQuality(data);
     if(unmeasured.length) return {kind:'good',qualityNotMeasured:true,partialQuality:true,title:PARTLY_MEASURED_LABEL,detail:'No delivery, runtime, or measured-quality problems. '+unmeasuredText(unmeasured)};
@@ -565,7 +568,10 @@
     const delivery=deliveryAttentionForData(data);
     if(delivery.kind==='bad') return [{...delivery,category:'delivery',owner:'Engineering',nextAction:'Open the failed deployment/check evidence and identify the first actionable cause.'}];
     const infra=infrastructureAttention(data.platform);
-    if(infra&&['bad','warn'].includes(infra.kind)) return [{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}];
+    if(infra?.kind==='bad') return [{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}];
+    // PH-03: listed under "What needs attention", so the Overview never says "Everything looks healthy" beside it.
+    if(data?.delivery&&delivery.deployUnconfirmed) return [{...delivery,category:'delivery',owner:'Engineering'}];
+    if(infra?.kind==='warn') return [{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}];
     const pending=pendingSet(data);
     if(pending.size) return [{kind:'unknown',title:'Still checking',detail:'Some connected signals are still loading.'}];
     return [{kind:'good',title:'Nothing needs action right now',detail:'No current incident, product-quality action, delivery failure, or infrastructure issue is open.'}];

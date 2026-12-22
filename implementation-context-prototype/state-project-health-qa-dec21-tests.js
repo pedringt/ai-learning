@@ -180,6 +180,56 @@ const tipCommit=(message='Merge pull request #776 from pedringt/staging\n\nRelea
     assert.strictEqual(pending.title,'A deployment is still finishing');
   });
 
+  // ---- PH-03: unknown delivery must not read Healthy ----
+  const RUN_AT='2026-12-21 22:11:00';
+  const goodRun=(suite,extra={})=>({suite,build:'773a6b8c9036d6928bfa9fc350313dc4cea2734b',total:16,errors:0,failed_cases:0,high_severity_failures:0,overall_pass_rate:1,created_at:RUN_AT,failure_details:[],...extra});
+  const goodQuality=()=>({review:goodRun('review_interpretation',{interpretation_accuracy:1}),ask:goodRun('ask_quality',{total:13,ask_grounding:1,uncertainty_accuracy:1,open_item_accuracy:1,authority_accuracy:1}),recent:[],resolvedReviews:0,behaviorUpdatedAt:'2026-12-10T05:07:32Z'});
+  const backendUp=()=>({render:{configured:true,environments:{production:{ok:true,status:200}}}});
+  const project=id=>M.PROJECTS.find(item=>item.id===id);
+  const deliveryWith=(statuses,forProject,checks={check_runs:[]})=>M.deliveryHealth({name:'main',commit:{sha:'a'.repeat(40),commit:{message:'Release: a change',committer:{date:'2026-12-21T05:00:00Z'}}}},{statuses},checks,forProject);
+  const dataFor=(id,overrides={})=>{
+    const forProject=project(id);
+    const base={...M.emptyProjectData(forProject),fresh:true,delivery:deliveryWith([built(forProject.vercelProject||'app')],forProject)};
+    if(id==='state')Object.assign(base,{quality:goodQuality(),platform:backendUp()});
+    else Object.assign(base,{externalQuality:{attention:[{kind:'good',title:'Automated checks pass'}]}});
+    return {...base,...overrides};
+  };
+  await check('PH-03: the fixtures read Healthy when the deploy is known (so the next checks mean something)',()=>{
+    assert.strictEqual(M.projectStatus(dataFor('state')).key,'healthy');
+    assert.strictEqual(M.projectStatus(dataFor('tastemake')).key,'healthy');
+    assert.strictEqual(M.projectStatus(dataFor('authority-lab')).label,'Healthy on what\u2019s measured');
+  });
+  for(const id of ['state','tastemake','narc','authority-lab']){
+    await check('PH-03: '+id+' with no Vercel status is not Healthy on the card or the Overview',()=>{
+      const data=dataFor(id,{delivery:deliveryWith([],project(id))});
+      assert.strictEqual(data.delivery.vercel.label,'No Vercel status found');
+      const status=M.projectStatus(data),overall=M.overallAttention(data);
+      assert.deepStrictEqual([status.key,status.label],['watch','Watch']);
+      assert.strictEqual(overall.title,'Deployment status is not connected');
+      assert.doesNotMatch(status.label+' '+overall.title+' '+overall.detail,/healthy/i);
+      const card=M.cardMarkup(data,true);
+      assert.match(card,/Deployment status is not connected/);
+      assert.doesNotMatch(card,/Healthy|No current product-quality action|No delivery or runtime problems/);
+      // The Overview banner lists it, so it cannot say "Everything looks healthy right now".
+      const actionable=M.attentionItems(data).filter(item=>item.kind!=='good');
+      assert.deepStrictEqual(actionable.map(item=>item.title),['Deployment status is not connected']);
+      // And it agrees with the Releases tab, which already said the release could not be confirmed.
+      assert.strictEqual(M.releaseReadiness(data).label,'Unknown');
+    });
+  }
+  await check('PH-03: a skipped build is not Healthy either',()=>{
+    const data=dataFor('state',{delivery:deliveryWith([skippedBuild('state'),built('ai-learning')],state)});
+    assert.strictEqual(M.projectStatus(data).key,'watch');
+    assert.match(M.overallAttention(data).title,/skipped the build/);
+  });
+  await check('PH-03: a Cloudflare project keeps its own wording, and a failed load still reads Incomplete',()=>{
+    const rewind=project('please-rewind');
+    const cloudflare={...M.emptyProjectData(rewind),fresh:true,delivery:deliveryWith([],rewind)};
+    assert.strictEqual(M.projectStatus(cloudflare).label,'Live \u00b7 limited monitoring');
+    const failed=dataFor('tastemake',{delivery:null,failures:[{label:'Delivery',reason:'request timed out'}]});
+    assert.strictEqual(M.projectStatus(failed).key,'incomplete');
+  });
+
   console.log(`\n${pass} passed, ${fail} failed`);
   if(fail)process.exit(1);
 })();
