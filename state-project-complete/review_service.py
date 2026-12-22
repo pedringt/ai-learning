@@ -20,10 +20,52 @@ class ReviewNotFoundError(KeyError):
 
 
 class ReviewConflictError(RuntimeError):
-    pass
+    """A Review decision that is refused and changes nothing. ``kind`` names the fail-closed rule for the refusal
+    count (#522) where there is one, so that count never depends on the wording shown to the person."""
+
+    def __init__(self, message: str, *, kind: str | None = None) -> None:
+        super().__init__(message)
+        self.kind = kind
 
 
 MISSING_SOURCE_MESSAGE = "This Review has no recorded source Evidence, so it cannot change Current State. You can leave it unchanged."
+
+# A proposal is written against one version of a Current State item. Once that item has changed or been removed, the
+# proposal can never be applied (QA.md invariant 5: stale proposals fail closed). Dec 21 QA, E-04: the refusal used to
+# read "State item state_dc54b7c2045e changed after interpretation; refresh and review again": an internal id, and an
+# instruction that could not work. These say what happened and name the one decision that still closes the Review.
+STALE_PROPOSAL_KINDS = ("state_not_active", "stale_state_version")
+STALE_PROPOSAL_MESSAGES = {
+    "stale_state_version": "Current State changed after this change was proposed, so the proposal can no longer be applied. "
+                           "You can keep Current State as is.",
+    "state_not_active": "The item this would change has since been removed from Current State, so the proposal can no "
+                        "longer be applied. You can keep Current State as is.",
+}
+
+
+def _proposal_conflict(current, proposal) -> str | None:
+    """Why an update or retire proposal cannot be applied to its item as it is now (``current`` is the item's row,
+    or None). The one rule, shared by the accept path and the Review read model."""
+    if current is None or current["status"] != "active":
+        return "state_not_active"
+    if current["version"] != proposal["expected_state_version"]:
+        return "stale_state_version"
+    return None
+
+
+def stale_reason(connection: Connection, proposals) -> str | None:
+    """The first reason an accept of these proposals would be refused as stale, in the order accept applies them;
+    None when none would be. Read-only: it lets the card say so before the person tries (E-04)."""
+    for proposal in proposals:
+        if proposal["status"] != "pending" or (proposal["operation"] or "update") == "create":
+            continue
+        current = connection.execute(
+            "SELECT version, status FROM current_state_items WHERE id=?", (proposal["state_item_id"],)
+        ).fetchone()
+        kind = _proposal_conflict(current, proposal)
+        if kind:
+            return kind
+    return None
 
 
 Decision = Literal["accept", "keep", "reject"]
@@ -534,12 +576,9 @@ def _apply_proposal(connection: Connection, proposal: dict, *, adjusted_statemen
         if getattr(connection, "is_postgres", False):
             current_sql += " FOR UPDATE"
         current = connection.execute(current_sql, (state_id,)).fetchone()
-        if current is None or current["status"] != "active":
-            raise ReviewConflictError(f"State item {state_id} is not active")
-        if current["version"] != proposal["expected_state_version"]:
-            raise ReviewConflictError(
-                f"State item {state_id} changed after interpretation; refresh and review again"
-            )
+        conflict = _proposal_conflict(current, proposal)
+        if conflict:
+            raise ReviewConflictError(STALE_PROPOSAL_MESSAGES[conflict], kind=conflict)
         if (
             operation != "retire"
             and has_adjustment
@@ -717,6 +756,8 @@ def list_reviews(connection: Connection, status: str = "open") -> list[dict]:
         item["proposals"] = [dict(p) for p in connection.execute(
             "SELECT * FROM proposed_state_changes WHERE review_id=? ORDER BY created_at, id", (row["id"],)
         )]
+        # E-04: set when accepting or adjusting this Review would be refused because its item changed or was removed.
+        item["stale_reason"] = stale_reason(connection, item["proposals"])
         item["affected_state_items"] = [dict(s) for s in connection.execute(
             "SELECT s.id, s.topic, s.statement, s.version, s.status FROM current_state_items s "
             "JOIN review_state_items rs ON rs.state_item_id=s.id WHERE rs.review_id=? ORDER BY s.id",
