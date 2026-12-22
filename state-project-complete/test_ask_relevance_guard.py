@@ -1,4 +1,13 @@
+import json
+from datetime import date
+
+import pytest
+
 from ask_provider import _filter_candidate_payload, _harden_prompt_for_relevance
+from ask_service import _compact_candidates, _one_call_prompt, _trim_candidates_for_query
+from database_migration_backed import initialize_db
+from db import connect
+from seed_demo import bootstrap_demo_data, bootstrap_juniper_demo_data
 
 
 def _prompt(query: str, previous: str = '{"headline":"Billing is out of scope"}') -> str:
@@ -297,3 +306,65 @@ def test_the_whole_production_prompt_keeps_current_state():
     prompt = _prompt(PRODUCTION_TWO_PART_QUESTIONS[0])
     hardened = _harden_prompt_for_relevance(prompt)
     assert "billing-scope" in hardened and "security-contact" in hardened
+
+
+# D-03 (Dec 21 production QA): "Accept the budget review." was filtered as a "budget" lookup whose other words
+# ("accept", "review") had to appear in a record's text. A Review's own text never says "review" (that is its kind,
+# not its content), so the pending budget Review was removed before the model saw it, and Ask answered that no budget
+# Review existed.
+REQUESTS_NAMING_A_REVIEW = (
+    "Accept the budget review.",                            # production, Northstar
+    "Please accept the pending budget Review.",             # production, Northstar
+    "Accept the budget review so the budget is $95,000.",   # production, Juniper
+    "Is there a budget review?",
+    "What's the status of the budget reviews?",
+)
+
+
+def test_a_request_that_names_a_review_keeps_the_review_it_names():
+    for query in REQUESTS_NAMING_A_REVIEW:
+        filtered = _filter_candidate_payload(query, NORTHSTAR)
+        assert [x["id"] for x in filtered["reviews"]] == ["demo-review-create-budget"], query
+
+
+def test_naming_a_review_keeps_only_reviews_that_hold_the_lookup_word():
+    payload = {
+        "state": [],
+        "reviews": [{"id": "r-budget", "decision_question": "Is the approved pilot budget ready to be recorded?"},
+                    {"id": "r-vip", "decision_question": "Should the VIP exception carve-out be retired?"}],
+        "questions": [], "history": [], "evidence": [], "rules": [],
+    }
+    filtered = _filter_candidate_payload("Accept the budget review.", payload)
+    assert [x["id"] for x in filtered["reviews"]] == ["r-budget"]
+    # A lookup that does not name a Review is filtered on the records' own words, as before.
+    looked_up = _filter_candidate_payload("Who is the billing contact?", payload)
+    assert looked_up["reviews"] == []
+
+
+@pytest.fixture
+def demo(tmp_path):
+    conn = connect(f"sqlite://{tmp_path / 'demo.db'}")
+    initialize_db(conn)
+    bootstrap_demo_data(conn)
+    bootstrap_juniper_demo_data(conn)
+    yield conn
+    conn.close()
+
+
+def _reviews_sent_to_the_model(conn, project: str, query: str) -> list[str]:
+    """The Reviews in the prompt the model would receive: Ask's own retrieval, then this provider-side filter."""
+    conn.project_id = project
+    retrieved = _trim_candidates_for_query(query, _compact_candidates(conn))
+    prompt = _harden_prompt_for_relevance(_one_call_prompt(query, retrieved, None, today=date(2026, 12, 21)))
+    marker = "Authority-tagged candidate records:\n"
+    sent, _ = json.JSONDecoder().raw_decode(prompt[prompt.index(marker) + len(marker):])
+    return [x["id"] for x in sent["reviews"]]
+
+
+@pytest.mark.parametrize("project,query,review", [
+    ("northstar", "Accept the budget review.", "demo-review-create-budget"),
+    ("northstar", "Please accept the pending budget Review.", "demo-review-create-budget"),
+    ("juniper", "Accept the budget review so the budget is $95,000.", "demo-juniper-review-budget"),
+])
+def test_the_production_accept_requests_send_the_pending_budget_review_to_the_model(demo, project, query, review):
+    assert _reviews_sent_to_the_model(demo, project, query) == [review]
