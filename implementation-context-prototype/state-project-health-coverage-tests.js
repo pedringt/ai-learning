@@ -312,7 +312,9 @@ assert.ok(M.attentionItems(staleEvals).some(item=>item.incomplete));
     if(/\/commits\?sha=/.test(path))return [{sha:'2222222bbbbbbb',commit:{message:'Scoped release (#1)',committer:{date:'2026-10-08T00:00:00Z'}}}];
     if(/\/status$/.test(path))return {statuses:[{context:'Vercel – state',state:'success'}]};
     // Nov 7: on main only a Production deployment makes a commit the release (a direct push here).
-    if(/\/deployments\?sha=/.test(path))return [{environment:'Production – state'}];
+    // Dec 21 (PH-02): read from State's own deployment list, not from every deployment on the commit.
+    if(/\/deployments\?environment=/.test(path))return path.includes(encodeURIComponent('Production – state'))?[{id:1,sha:'2222222bbbbbbb',environment:'Production – state',created_at:'2026-10-08T00:05:00Z'}]:[];
+    if(/\/deployments\/1\/statuses/.test(path))return [{state:'success',description:'Deployment has completed',created_at:'2026-10-08T00:05:00Z'}];
     if(/\/check-runs/.test(path))return {check_runs:[]};
     if(/\/pulls\?state=open/.test(path))return [{number:7,title:'Open thing',html_url:'https://github.com/pedringt/ai-learning/pull/7',body:'secret body',created_at:'2026-10-01T00:00:00Z',updated_at:'2026-10-02T00:00:00Z'}];
     if(/\/pulls\/7\/files/.test(path))return [{filename:'state-project-complete/app.py'}];

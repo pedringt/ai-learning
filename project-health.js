@@ -679,7 +679,9 @@
       // successful deployment rather than claiming product stability.
       const currentReleaseStatus=deliveryAttentionForData(data).cloudflareDeploy?'Latest Cloudflare deploy succeeded':dKind==='good'?'Deployment succeeded':dKind==='bad'?'Needs attention':dKind==='warn'?'Watch':'Unknown';
       const releaseStatus=releaseNotice?.retained?'Previous assessment: '+currentReleaseStatus:releaseNotice?'Unknown':currentReleaseStatus;
-      const releaseClass=dKind==='good'?'mock-release-stable':'mock-release-stable';
+      // PH-09 (Dec 21): both branches used the same class, so "Needs attention", "Watch" and "Unknown" were all green.
+      const releaseTone=releaseNotice&&!releaseNotice.retained?'unknown':dKind==='good'?'good':dKind==='bad'?'bad':dKind==='warn'?'warn':'unknown';
+      const releaseClass='mock-release-stable'+(releaseTone==='good'?'':' '+releaseTone);
 
       const a=platform?.analytics;
       // Cowork, Oct 11: the public card shows whether analytics is connected and receiving data, not raw counts.
@@ -968,7 +970,7 @@
     const pipeline=deliveryAttentionForData(data);
     const deliveryKind=pipeline.kind||'unknown';
     const rawPreviewFailure=d?.vercel?.kind==='bad'&&deliveryKind==='good';
-    const pipelineText=rawPreviewFailure?'No active production release failure':(pipeline.cloudflareDeploy||pipeline.deployUnknown)?pipeline.title:deliveryKind==='good'?'Latest production release is healthy':pipeline.checkFailed?(d?.vercel?.kind==='good'?'Latest production release deployed; a check failed':'A check failed on the latest production release'):deliveryKind==='bad'?'Latest production release attempt did not deploy':deliveryKind==='warn'?'Latest production release attempt is still finishing':pipeline.notConnected?'Code activity not connected':'Release status is unavailable';
+    const pipelineText=rawPreviewFailure?'No active production release failure':(pipeline.cloudflareDeploy||pipeline.deployUnknown)?pipeline.title:deliveryKind==='good'?'Latest production release is healthy':pipeline.checkFailed?(d?.vercel?.kind==='good'?'Latest production release deployed; a check failed':'A check failed on the latest production release'):deliveryKind==='bad'?'Latest production release attempt did not deploy':pipeline.deployUnconfirmed?pipeline.title:deliveryKind==='warn'?'Latest production release attempt is still finishing':pipeline.notConnected?'Code activity not connected':'Release status is unavailable';
     const deliveryClass=deliveryKind==='bad'?'bad':deliveryKind==='warn'?'warn':'';
     const runtime=productionRuntime(data);
     const environmentBlock=(label,item)=>{
