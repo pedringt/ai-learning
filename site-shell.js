@@ -18,6 +18,9 @@
   /* The résumé is a PDF: open it in a new tab and put the picker back on the current page, so the page stays. */
   if(mobile){
     const current=(mobile.querySelector('option[selected]')||mobile.options[0]).value;
+    /* These pages preselect their parent section (Applied Work or Library), which is a different page:
+       tell the styled picker (site-mobile-nav.js) that choosing the preselected entry still navigates. */
+    mobile.dataset.reselect='true';
     mobile.addEventListener('change',()=>{
       if(/\.pdf$/i.test(mobile.value)){ window.open(mobile.value,'_blank','noopener'); mobile.value=current; return; }
       location.href=mobile.value;

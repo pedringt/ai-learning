@@ -771,3 +771,18 @@ def test_call_counter_records_usage_for_streamed_calls(monkeypatch):
     assert counter.calls == 1
     assert counter.usage[0]["model"] == "claude-haiku-5-5"
     assert (counter.usage[0]["input_tokens"], counter.usage[0]["output_tokens"]) == (4800, 700)
+
+
+def test_the_weekly_scheduled_run_fits_under_its_own_cap():
+    """Dec 21 QA (X-01): the suites grew past the scheduled cap, so the weekly run was refused at its plan step
+    every Monday from Nov 24 and made no calls. Adding scenarios must fail here first: either raise the cap in
+    .github/workflows/state-eval-matrix.yml (a spend decision) or lower the scheduled repeats."""
+    import re
+
+    workflow = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "state-eval-matrix.yml").read_text()
+    scheduled = {name: value for name, value in
+                 re.findall(r"^\s*([A-Z_]+): \$\{\{ github\.event_name == 'schedule' && '([^']*)' \|\| ", workflow, re.M)}
+    assert {"SUITES", "MODEL", "REPEATS", "MAX_CALLS"} <= set(scheduled), scheduled
+    plan = matrix.plan(scheduled["SUITES"].split(","), scheduled["MODEL"], int(scheduled["REPEATS"]), int(scheduled["MAX_CALLS"]))
+    assert plan["refusal"] is None, plan["refusal"]
+    assert plan["total_calls"] <= int(scheduled["MAX_CALLS"])

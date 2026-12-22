@@ -15,9 +15,12 @@
 # thinking-off form).
 #
 # Weekly regression run (Oct 19, approved by Paige): every Monday, main runs ask, adversarial and review
-# x30 on claude-haiku-5-5 (46 calls per repeat, 1,380 calls, about $1.40), so a break in Ask's
-# pending-vs-confirmed boundary shows up within a week. A scheduled run has no inputs; the
-# SCHEDULED_* values below apply.
+# x30 on claude-haiku-5-5, so a break in Ask's pending-vs-confirmed boundary shows up within a week.
+# A scheduled run has no inputs; the scheduled values in the plan step below apply.
+# Dec 21: the suites had grown from 46 to 53 calls per repeat (1,590 calls, estimated $1.28), above the
+# old 1,500 cap, so every weekly run since Nov 24 was refused at the plan step and made no calls. The
+# cap is now 1,700. test_eval_matrix.py fails when the scheduled plan no longer fits under its cap, so
+# the next growth is caught in CI instead of by a month of refused runs.
 name: State eval matrix
 on:
   schedule:
@@ -87,7 +90,7 @@ jobs:
           SUITES: ${{ github.event_name == 'schedule' && 'ask,adversarial,review' || inputs.suites }}
           MODEL: ${{ github.event_name == 'schedule' && 'claude-haiku-5-5' || inputs.model }}
           REPEATS: ${{ github.event_name == 'schedule' && '30' || inputs.repeats }}
-          MAX_CALLS: ${{ github.event_name == 'schedule' && '1500' || inputs.max_calls }}
+          MAX_CALLS: ${{ github.event_name == 'schedule' && '1700' || inputs.max_calls }}
           DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || inputs.dry_run }}
           MATRIX_GRADED_SCENARIOS: ${{ inputs.graded_scenarios }}
         run: |

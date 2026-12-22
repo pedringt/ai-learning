@@ -34,10 +34,11 @@
       item.textContent=option.textContent;
       item.addEventListener('click',()=>{
         close(false);
-        if(select.value!==option.value){
-          select.value=option.value;
-          select.dispatchEvent(new Event('change',{bubbles:true}));
-        }
+        const changed=select.value!==option.value;
+        if(changed)select.value=option.value;
+        /* On a sub-page the preselected entry names the section the page belongs to, not the page
+           itself (site-shell.js sets data-reselect), so choosing it must still navigate. */
+        if(changed||select.dataset.reselect==='true')select.dispatchEvent(new Event('change',{bubbles:true}));
       });
       panel.appendChild(item);
       return item;
