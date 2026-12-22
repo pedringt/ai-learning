@@ -411,6 +411,10 @@
   function overallAttention(data){
     const pending=pendingSet(data);
     if(STATUS_SIGNALS.some(label=>pending.has(label))) return {kind:'unknown',title:'Checking project health',detail:'Core signals are still loading.'};
+    // PH-04 (Dec 21): a production outage leads whatever else is open. It was only reached when nothing else was, so
+    // with stale evals State read "Watch" while its backend was down.
+    const infra=infrastructureAttention(data.platform);
+    if(infra?.kind==='bad') return infra;
     const liveIncidents=activityReviewItems(data).filter(item=>!item.resolved);
     if(liveIncidents.length) return {kind:'bad',title:liveIncidents[0].title,detail:liveIncidents[0].impact};
     let quality=productOpenItems(data);
@@ -423,11 +427,10 @@
       if(fallback&&['bad','warn'].includes(fallback.kind)) quality=[fallback];
     }
     if(quality.some(item=>item.kind==='bad')) return quality.find(item=>item.kind==='bad');
-    if(quality.length) return quality[0];
+    // PH-04: a failed release or release check (Needs attention) is not hidden behind a quality item that only reads Watch.
     const delivery=deliveryAttentionForData(data);
     if(delivery.kind==='bad') return delivery;
-    const infra=infrastructureAttention(data.platform);
-    if(infra?.kind==='bad') return infra;
+    if(quality.length) return quality[0];
     const unchecked=uncheckedSignals(data);
     if(unchecked.length) return incompleteAttention(unchecked);
     // PH-03 (Dec 21): a deploy result Project Health cannot confirm (no Vercel status, or a skipped build) is not
@@ -553,8 +556,12 @@
     return items.length===1&&items[0].kind==='good'?[incomplete]:[...items,incomplete];
   }
   function openAttentionItems(data){
+    // PH-04 (Dec 21): every open item is listed, a production outage first. The list used to stop at the first
+    // category that had anything, so an outage or a failed release check was left out behind a quality item.
+    const infra=infrastructureAttention(data.platform);
+    const outage=infra?.kind==='bad'?[{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}]:[];
     const incidents=activityReviewItems(data).filter(item=>!item.resolved).map(item=>({kind:'bad',title:item.title,detail:item.impact,owner:item.owner}));
-    if(incidents.length) return incidents;
+    if(incidents.length) return [...outage,...incidents];
     let open=productOpenItems(data);
     if(!data?.project&&data?.quality){
       const fallback=qualityAttention(data.quality,data);
@@ -564,11 +571,10 @@
       const fallback=externalQualityAttention(data.externalQuality);
       if(fallback&&['bad','warn'].includes(fallback.kind)) open=[fallback];
     }
-    if(open.length) return open;
     const delivery=deliveryAttentionForData(data);
-    if(delivery.kind==='bad') return [{...delivery,category:'delivery',owner:'Engineering',nextAction:'Open the failed deployment/check evidence and identify the first actionable cause.'}];
-    const infra=infrastructureAttention(data.platform);
-    if(infra?.kind==='bad') return [{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}];
+    const failedDelivery=delivery.kind==='bad'?[{...delivery,category:'delivery',owner:'Engineering',nextAction:'Open the failed deployment/check evidence and identify the first actionable cause.'}]:[];
+    const items=[...outage,...open.filter(item=>item.kind==='bad'),...failedDelivery,...open.filter(item=>item.kind!=='bad')];
+    if(items.length) return items;
     // PH-03: listed under "What needs attention", so the Overview never says "Everything looks healthy" beside it.
     if(data?.delivery&&delivery.deployUnconfirmed) return [{...delivery,category:'delivery',owner:'Engineering'}];
     if(infra?.kind==='warn') return [{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}];
@@ -833,11 +839,18 @@
     return {kind:'unknown',label:'Unknown',detail:'Project Health cannot confirm the current production runtime.'};
   }
   function operationalNextDecision(data){
+    // PH-04: the same order as the status (overallAttention), so the next step is about the item the page leads with.
+    const infra=infrastructureAttention(data?.platform);
+    if(infra?.kind==='bad')return 'Confirm user impact and assign the infrastructure response.';
     const live=activityReviewItems(data).find(item=>!item.resolved);
     if(live?.kind==='runtime')return 'Confirm user impact from the runtime incident and decide whether engineering needs to intervene now.';
-    if(live?.kind==='deployment')return 'Decide whether to retry the failed release or supersede it with the current branch.';
+    const RETRY_RELEASE='Decide whether to retry the failed release or supersede it with the current branch.';
+    if(live?.kind==='deployment')return RETRY_RELEASE;
+    // A failed release outranks a quality item that only reads Watch, and is outranked by one that needs attention.
+    const deliveryFailed=deliveryAttentionForData(data).kind==='bad';
     if(data?.project?.quality==='state'){
       const q=qualityAttention(data.quality,data);
+      if(deliveryFailed&&q.kind!=='bad')return RETRY_RELEASE;
       if(q.unavailable)return 'Restore the missing checks before assessing project health.';
       if(data.quality&&stateEvalResultsStale(data.quality))return 'Rerun the AI evals before changing State behavior or the eval.';
       if(q.kind==='bad')return 'Review the failed high-severity scenarios before changing the prompt, product behavior, or eval.';
@@ -847,15 +860,12 @@
       if(q.kind==='warn'&&q.nextAction)return q.nextAction;
     }else{
       const q=externalQualityAttention(data?.externalQuality);
+      if(deliveryFailed&&q?.kind!=='bad')return RETRY_RELEASE;
       // DEC-025: a warning carries its own next action; the generic lines remain for one that does not.
       if(['bad','warn'].includes(q?.kind)&&q.nextAction)return q.nextAction;
       if(q?.kind==='bad')return 'Review the failing product-quality signal and decide whether the next change should address it.';
       if(q?.kind==='warn')return 'Decide whether the watched quality signal needs action before expanding scope.';
     }
-    const delivery=deliveryAttentionForData(data);
-    if(delivery.kind==='bad')return 'Decide whether to retry the failed release or supersede it with the current branch.';
-    const infra=infrastructureAttention(data?.platform);
-    if(infra?.kind==='bad')return 'Confirm user impact and assign the infrastructure response.';
     // Nov 15 (Paige): open pull requests no longer replace the project's own next decision.
     // Missing data does not support carrying on unchanged (Paige, Nov 3): with no more specific finding, restore the checks.
     if(['Delivery','Quality','Activity','Production backend','Quality behavior'].some(label=>signalRefreshFailure(data,[label])))return 'Restore the missing checks before assessing project health.';

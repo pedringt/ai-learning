@@ -230,6 +230,64 @@ const tipCommit=(message='Merge pull request #776 from pedringt/staging\n\nRelea
     assert.strictEqual(M.projectStatus(failed).key,'incomplete');
   });
 
+  // ---- PH-04: a production outage is always shown, and leads ----
+  const OUTAGE='Production service is unavailable';
+  const backendDown=()=>({render:{configured:true,environments:{production:{ok:false,status:502}}}});
+  const failedCheck=forProject=>deliveryWith([built(forProject.vercelProject||'app')],forProject,{check_runs:[{name:'python',conclusion:'failure',completed_at:'2026-12-21T05:10:00Z'}]});
+  // A State behavior change after the runs makes the eval results stale: a Watch item.
+  const staleQuality=()=>({...goodQuality(),behaviorUpdatedAt:'2026-12-22T01:00:00Z'});
+  const titles=data=>M.attentionItems(data).filter(item=>item.kind!=='good').map(item=>item.title);
+  await check('PH-04: an outage on its own reads as before',()=>{
+    const data=dataFor('state',{platform:backendDown()});
+    assert.strictEqual(M.projectStatus(data).label,'Needs attention');
+    assert.strictEqual(M.overallAttention(data).title,OUTAGE);
+    assert.deepStrictEqual(titles(data),[OUTAGE]);
+  });
+  await check('PH-04: an outage behind stale evals reads Needs attention, not Watch, and is listed first',()=>{
+    const data=dataFor('state',{platform:backendDown(),quality:staleQuality()});
+    assert.strictEqual(M.qualityAttention(data.quality,data).title,'AI evals need to be rerun');
+    assert.deepStrictEqual([M.projectStatus(data).key,M.projectStatus(data).label],['action','Needs attention']);
+    assert.strictEqual(M.overallAttention(data).title,OUTAGE);
+    assert.match(M.cardMarkup(data,true),/Production service is unavailable/);
+    assert.deepStrictEqual(titles(data),[OUTAGE,'AI evals need to be rerun']);
+    assert.strictEqual(M.operationalNextDecision(data),'Confirm user impact and assign the infrastructure response.');
+  });
+  await check('PH-04: an outage beside a failed release check is on the card and in the Overview list',()=>{
+    const data=dataFor('state',{platform:backendDown(),delivery:failedCheck(state)});
+    assert.strictEqual(M.overallAttention(data).title,OUTAGE);
+    assert.match(M.cardMarkup(data,true),/Production service is unavailable/);
+    assert.deepStrictEqual(titles(data),[OUTAGE,'A release check failed']);
+  });
+  await check('PH-04: an outage is listed beside a live deployment incident too',()=>{
+    const activity={available:true,deployments:{recent_failures:[{id:'dpl_1',message:'Build failed',created_at:'2026-12-21T05:00:00Z',recovered:false}]},runtime:{issues:[]}};
+    const data=dataFor('state',{platform:backendDown(),activity});
+    assert.strictEqual(M.overallAttention(data).title,OUTAGE);
+    assert.deepStrictEqual(titles(data),[OUTAGE,'Release blocked · production unaffected']);
+  });
+  await check('PH-04: a failed release check is not hidden behind a quality item that only reads Watch',()=>{
+    const narc=project('narc');
+    const watch={attention:[{kind:'warn',title:'First-run playtest is pending',nextAction:'Run the first-run playtest.'}]};
+    const data=dataFor('narc',{externalQuality:watch,delivery:failedCheck(narc)});
+    assert.deepStrictEqual([M.projectStatus(data).key,M.overallAttention(data).title],['action','A release check failed']);
+    assert.deepStrictEqual(titles(data),['A release check failed','First-run playtest is pending']);
+    // The next step follows the item the page leads with, and the Releases tab agrees.
+    assert.match(M.operationalNextDecision(data),/retry the failed release/);
+    assert.strictEqual(M.deliveryAttentionForData(data).kind,'bad');
+    // Without the failed check the Watch item reads as before.
+    const watchOnly=dataFor('narc',{externalQuality:watch});
+    assert.deepStrictEqual([M.projectStatus(watchOnly).key,M.operationalNextDecision(watchOnly)],['watch','Run the first-run playtest.']);
+    assert.deepStrictEqual(titles(watchOnly),['First-run playtest is pending']);
+  });
+  await check('PH-04: a quality item that needs attention still leads a failed release check',()=>{
+    const failing=goodQuality();
+    failing.review={...failing.review,high_severity_failures:1,overall_pass_rate:0.9375,interpretation_accuracy:0.9375,failure_details:[{scenario_id:'review_direct_reversal',severity:'high',failed_checks:['interpretation']}]};
+    const data=dataFor('state',{quality:failing,delivery:failedCheck(state)});
+    assert.match(M.overallAttention(data).title,/high-severity AI scenario needs review/);
+    assert.strictEqual(titles(data).length,2);
+    assert.strictEqual(titles(data)[1],'A release check failed');
+    assert.match(M.operationalNextDecision(data),/Review the failed high-severity scenarios/);
+  });
+
   console.log(`\n${pass} passed, ${fail} failed`);
   if(fail)process.exit(1);
 })();
