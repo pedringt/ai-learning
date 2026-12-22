@@ -181,6 +181,9 @@ window.STATE_APP_REVIEW_ACTIONS=Object.freeze({install(ctx){
         r.status=previousStatus;
         render();
         showDialog(`<span class="eyebrow">Couldn’t complete review</span><h2 id="dialogTitle">Nothing was changed.</h2><p>${esc(e.message)}</p><div class="dialog-actions"><button class="btn primary" data-action="close-dialog">Close</button></div>`);
+        // E-04: a 409 means this card no longer matches the project record (its item changed, or the Review was
+        // decided in another tab). Reload it, so the card shows that instead of offering the same refusal again.
+        if(e?.status===409){try{await hydrateBackend();}catch(error){console.warn('Review refused; refresh needed.',error);}}
       }
       return;
     }

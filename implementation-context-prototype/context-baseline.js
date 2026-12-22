@@ -204,11 +204,14 @@
     if(input&&!input.disabled){input.focus();input.setSelectionRange?.(input.value.length,input.value.length);}
   }
 
-  function renderDraftDialog(summary){
-    const kept=captureEdits();
+  // `carried` is what openDraft() captured before it replaced the cards with "Loading..." (E-01).
+  function renderDraftDialog(summary,carried=null,notice=''){
+    const kept=carried||captureEdits();
     shownSignature=draftSignature(summary);
     showDialog(draftDialogHtml(summary));
     restoreEdits(kept);
+    // The status line sits beside Confirm at the foot of the dialog, and a redraw starts at the top: bring it back.
+    if(notice){const status=document.querySelector('.baseline-draft-status');setText(status,notice);status?.scrollIntoView?.({block:'nearest'});}
     watchOpenDraft(summary);
   }
 
@@ -236,16 +239,22 @@
     dialogPollTimer=setTimeout(tick,DIALOG_POLL_MS);
   }
 
-  async function openDraft(){
+  // Reopening over a draft that is already open (after "Add fact", a retry, or a refused confirm) must keep what the
+  // person did in it. The "Loading..." step removes the fact cards, so their edits and removals are captured first and
+  // handed to the redraw, the same preservation the analysis redraw has had since #230 (Dec 21 QA, E-01: every edit
+  // reverted and every removed fact came back, so Confirm would have written facts the person had removed).
+  // `notice` is a message the redraw should still be showing afterwards (E-09: a refused confirm's reason).
+  async function openDraft({notice=''}={}){
     const requestId=++dialogRequest;
     clearTimeout(dialogPollTimer);
+    const kept=draftDialogOpen()?captureEdits():null;
     showDialog('<span class="eyebrow">Baseline Setup</span><h2 id="dialogTitle">Loading Starting State...</h2>');
     try{
       const summary=await baselineRequest('/api/baseline/draft');
       if(requestId!==dialogRequest)return; // a newer open superseded this response
       latestDraft=summary;
       if(summary.status!=='baseline_setup'){ closeDialog(); renderOwnedBanner(summary); return; }
-      renderDraftDialog(summary);
+      renderDraftDialog(summary,kept,notice);
     }catch(error){
       if(requestId!==dialogRequest)return;
       showDialog(`<span class="eyebrow">Baseline Setup</span><h2 id="dialogTitle">Starting State is unavailable.</h2><p>${esc(error.message||'Please try again.')}</p><div class="dialog-actions"><button class="btn primary" type="button" data-action="close-dialog">Close</button></div>`);
@@ -318,8 +327,14 @@
     }catch(error){
       button.disabled=false; button.textContent='Confirm Starting State';
       const status=document.querySelector('.baseline-draft-status');
-      if(status) status.textContent=error.message||'Starting State could not be confirmed. Refresh and try again.';
-      if(error.status===409) setTimeout(openDraft,300);
+      // E-09: a 409 means the draft is not what this dialog shows, so the dialog reloads it. The reason used to be
+      // overwritten by that reload 0.3 s later; it is carried through it now. The server's "Refresh it" wording is
+      // replaced for the changed-draft case because the reload below has already done that.
+      const message=error.payload?.detail?.code==='baseline_draft_changed'
+        ? 'The Starting State draft changed, so nothing was confirmed. The list above is now up to date; review it again before confirming.'
+        : (error.message||'Starting State could not be confirmed. Refresh and try again.');
+      if(status) status.textContent=message;
+      if(error.status===409) setTimeout(()=>openDraft({notice:message}),300);
     }
   }
 
