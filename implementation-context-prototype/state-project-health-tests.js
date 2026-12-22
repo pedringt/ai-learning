@@ -53,8 +53,13 @@ assert.ok(H.PROJECTS.find(p=>p.id==='authority-lab').noRuntimeAi);
   assert.match(M.healthySummary(on).headline,/Only code changes on GitHub are connected/);
   assert.doesNotMatch(M.cardMarkup(on,false),/No delivery or runtime problems/);
   // Other no-quality-source projects keep their label.
-  const al={...off,project:{...H.PROJECTS.find(p=>p.id==='authority-lab'),noQualitySource:true},delivery};
+  // PH-03 (Dec 21): this used the Cloudflare project's delivery above, whose deploy status is unknown. On a Vercel
+  // project an unknown deploy no longer reads Healthy, so the label is checked with a confirmed deploy, and the unknown
+  // one is checked for what it now says.
+  const alProject={...H.PROJECTS.find(p=>p.id==='authority-lab'),noQualitySource:true};
+  const al={...off,project:alProject,delivery:{...delivery,vercel:{kind:'good',label:'Vercel deploy healthy',contexts:[]}}};
   assert.strictEqual(M.projectStatus(al).label,'Healthy \u00b7 quality not measured');
+  assert.strictEqual(M.projectStatus({...al,delivery}).label,'Watch');
 }
 assert.strictEqual(H.pageEnvironment({location:{hostname:'ai-learning-git-staging-cairn10.vercel.app',search:''}}),'staging');
 assert.strictEqual(H.pageEnvironment({location:{hostname:'ai-learning-b19hocddc-cairn10.vercel.app',search:''}}),'production');
