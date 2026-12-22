@@ -235,6 +235,7 @@ function setNear(p){
 var v3=new THREE.Vector3();
 function placeCard(){
   // the card waits until the welcome box is closed, and until the arrival title has faded (Paige, Dec 9: title first, then card)
+  var wasHid=card.style.visibility==='hidden';   // hidden until this frame: it opens where it belongs now, with no glide from where it would have been (QA C-06)
   if(near)card.style.visibility=introOpen()||(titleFor===near&&titleEl.classList.contains('on'))?'hidden':'';
   if(!near||window.innerWidth<=640)return;
   var p=near,W=window.innerWidth,H=window.innerHeight,cw=card.offsetWidth,ch=card.offsetHeight,x,y;
@@ -249,8 +250,15 @@ function placeCard(){
   if(vx>x-30&&vx<x+cw+30&&vy>y-90&&vy<y+ch+30){if(vx+50+cw<=W-8)x=vx+50;else if(vx-50-cw>=8)x=vx-50-cw;else y=vy+40+ch<=H-16?vy+40:Math.max(64,vy-110-ch)}
   // keep the card off the round buttons down the right edge: sit below them, or beside them when there is no room below
   var tr=$('tools').getBoundingClientRect();if(tr.width&&x+cw>tr.left-8&&y<tr.bottom+8)x=tr.left-cw-10;   // always beside them, so opening the menu never moves the card
+  // Dec 21 (QA C-06): and off the prompt at the top left while it is showing. On first entry the Town Hall card opens to the left
+  // of the building, which is where the how-to-move prompt is, and covered it for the whole time it showed. The card sits just
+  // below the prompt, or beside it when there is no room below, unless that would put it on the visitor or the round buttons.
+  // The 13 px is the card's label tab, which stands that far above its top edge (#card .kind, town.html).
+  if(hintEl.classList.contains('on')){var hr=hintEl.getBoundingClientRect();
+    if(hr.width&&x<hr.right+8&&x+cw>hr.left-8&&y-13<hr.bottom+8&&y+ch>hr.top-8){var hy=hr.bottom+2+13,hx=hr.right+12,onV=function(cx,cy){return vx>cx-30&&vx<cx+cw+30&&vy>cy-90&&vy<cy+ch+30};
+      if(hy+ch<=H-16&&!onV(x,hy))y=hy;else if(hx+cw<=(tr.width?tr.left-10:W-8)&&!onV(hx,y))x=hx}}
   // the card glides to a new spot instead of jumping (T-016); it snaps only when it first opens for a place
-  if(CARDP.p!==p||reduce||card.style.display==='none'||card.style.visibility==='hidden'){CARDP.p=p;CARDP.x=x;CARDP.y=y}else{CARDP.x+=(x-CARDP.x)*0.16;CARDP.y+=(y-CARDP.y)*0.16;if(Math.abs(x-CARDP.x)<0.5)CARDP.x=x;if(Math.abs(y-CARDP.y)<0.5)CARDP.y=y}
+  if(CARDP.p!==p||reduce||card.style.display==='none'||card.style.visibility==='hidden'||wasHid){CARDP.p=p;CARDP.x=x;CARDP.y=y}else{CARDP.x+=(x-CARDP.x)*0.16;CARDP.y+=(y-CARDP.y)*0.16;if(Math.abs(x-CARDP.x)<0.5)CARDP.x=x;if(Math.abs(y-CARDP.y)<0.5)CARDP.y=y}
   card.style.left=Math.round(CARDP.x)+'px';card.style.top=Math.round(CARDP.y)+'px';
 }
 var CARDP={p:null,x:0,y:0};
@@ -282,7 +290,7 @@ function step(dt){
   var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false,carHold=false,carBlock=false;
   var CL=colliders.concat(DRVS.map(function(g){return {x:g.position.x,z:g.position.z,w:g.userData.len||4.6,d:2.0}})); // moving cars are solid too
   for(var i=0;i<CL.length;i++){
-    var c=CL[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
+    var c=CL[i],cg=clearOf(c),hw=c.w/2+cg,hd=c.d/2+cg,ox=nx-c.x,oz=nz-c.z;   // clearOf: 05-people.js
     if(Math.abs(ox)<hw&&Math.abs(oz)<hd){var px=hw-Math.abs(ox),pz=hd-Math.abs(oz);
       var sl=path.length?st.v*dt:(Math.max(c.w,c.d)<1.7?st.v*dt*0.7:0); // slide round the obstacle on a click-walk; with the keys only round small things (a bin, a post), never along a fence or wall
       // a driving car in the way (a click on one lands on the road under it): stop beside it; pushing on against it made her shake
@@ -292,6 +300,11 @@ function step(dt){
       // back is the +x end. Following her heading instead flipped her from side to side when her next point lay straight
       // beyond the car, and neither she nor the car that had stopped for her ever moved.
       if(i>=colliders.length&&path.length)sx=1;
+      // Dec 21 (QA C-01): a fixed thing with her next point straight beyond it (a post in the middle of the pavement). Sliding
+      // the way she is heading brought her level with that point, where the heading flipped, and she walked on the spot until
+      // the watchdog ended the walk. In that one case the side is taken from where the point lies across the thing itself,
+      // which does not change as she slides, so she carries on round its corner. Every other slide is as before.
+      else if(path.length){var tw=path[0];if(Math.abs(tw.z-c.z)<hd)sz=tw.z>=c.z?1:-1;if(Math.abs(tw.x-c.x)<hw)sx=tw.x>=c.x?1:-1}
       // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
       if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
         if(px<pz){if(!free(c.x,c.z+sz*(hd+0.1),0.55)){sz=-sz;if(!free(c.x,c.z+sz*(hd+0.1),0.55))sl=0}}else{if(!free(c.x+sx*(hw+0.1),c.z,0.55)){sx=-sx;if(!free(c.x+sx*(hw+0.1),c.z,0.55))sl=0}}}
@@ -310,7 +323,9 @@ function step(dt){
   // route that ran short. She keeps going while she is making ground, and gives up only when she has stopped
   // making any. The old per-cause timers cancelled a good walk at the first passing car and let other walks loop
   // for ever.
-  if(path.length){var tg=path[path.length-1],rem=Math.hypot(st.x-tg.x,st.z-tg.z);
+  // Dec 21 (QA C-03): the ground she has left to cover is measured along the route, not straight to the destination. A route
+  // that has to start by going the other way (round a hedge, out of a garden) is still a walk that is getting somewhere.
+  if(path.length){var rem=Math.hypot(st.x-path[0].x,st.z-path[0].z);for(var pi=1;pi<path.length;pi++)rem+=Math.hypot(path[pi].x-path[pi-1].x,path[pi].z-path[pi-1].z);
     if(rem<noProgD-0.5){noProgD=rem;noProgT=0}
     else{noProgT+=dt;if(noProgT>6)gaveUp()}}
   else{noProgD=1e9;noProgT=0}

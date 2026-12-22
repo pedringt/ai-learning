@@ -150,8 +150,14 @@ function blocked(ax,az,bx,bz){
 // A click finds the shortest open route (A*), then drops every corner that can be skipped with a clear straight line.
 // If the place clicked is itself closed (inside a hedge, a wall, the pond) the walk ends at the nearest open spot.
 var NAV=null;
+// Dec 21 (QA C-01, C-02, C-04): how near she may come to a thing, measured from its edge. Slim street furniture (a lamp, a post, a
+// sign pole, a bin: nothing wider than 0.7 m) is given 0.45 m, everything else 0.6 m as before. At 0.6 m a lamp at the back of
+// the pavement and a parked car at the kerb left no open cell between them, so routes stepped into the road to get by, and a
+// post left a gap too narrow to walk. The walker (step, in 06-play.js) and the route grid below both use this, so the two agree
+// about where she fits.
+function clearOf(c){return Math.max(c.w,c.d)<=0.7?0.45:0.6}
 function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,z0=-73,W=233,H=227,g=new Uint8Array(W*H);
-  colliders.forEach(function(c){var a=Math.max(0,Math.ceil((c.x-c.w/2-0.64-x0)/C)),b=Math.min(W-1,Math.floor((c.x+c.w/2+0.64-x0)/C)),d=Math.max(0,Math.ceil((c.z-c.d/2-0.64-z0)/C)),e=Math.min(H-1,Math.floor((c.z+c.d/2+0.64-z0)/C));
+  colliders.forEach(function(c){var r=clearOf(c)+0.04,a=Math.max(0,Math.ceil((c.x-c.w/2-r-x0)/C)),b=Math.min(W-1,Math.floor((c.x+c.w/2+r-x0)/C)),d=Math.max(0,Math.ceil((c.z-c.d/2-r-z0)/C)),e=Math.min(H-1,Math.floor((c.z+c.d/2+r-z0)/C));
     for(var k=d;k<=e;k++)for(var i=a;i<=b;i++)g[k*W+i]=1});
   // out past the beach there is only the pier to stand on
   for(var k2=0;k2<H;k2++){var zz=z0+k2*C;if(zz>=-40)break;for(var i2=0;i2<W;i2++){var xx=x0+i2*C,dxp=Math.abs(xx-PIER.x);if(!((dxp<=0.8&&zz>=PIER.z1)||(dxp<=1.7&&zz<=PIER.z1+1.7&&zz>=PIER.z1-1.7)))g[k2*W+i2]=1}}

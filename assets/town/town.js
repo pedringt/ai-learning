@@ -1,7 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 04b-xmas.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
-var TOWN_BUILD='abac80da1524';
+var TOWN_BUILD='433b51ebaa7d';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -155,7 +155,7 @@ document.addEventListener('keydown',function(e){var box=introOpen()?$('intro'):s
 function closeSheet(){sheet.classList.remove('open');sheetOpen=false;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('close').addEventListener('click',closeSheet);
 $('dirBtn').addEventListener('click',openDirectory);$('skillBtn').addEventListener('click',openSkills);
-$('go').addEventListener('click',function(){$('intro').style.display='none';this.blur()});
+$('go').addEventListener('click',function(){$('intro').style.display='none';this.blur();hintShow()});   // the prompt comes up with the click, not up to 0.4 s later, so the card opens clear of it from the start (QA C-06)
 setTimeout(function(){if(introOpen())$('go').focus()},0);
 
 function fillCard(p){
@@ -888,20 +888,24 @@ var BOOT=BOOT||null;
 function bootState(){return BOOT||(BOOT={n:0,d:0,s:0,end:0,t0:performance.now()})}
 // While the shader warm-up (WARM, #770) is running, the arrivals fill the bar to 65% and the warm-up's own progress takes it on to
 // 95%, so the bar keeps moving through the wait that used to look like a hang at the end. It never moves backwards, and it is
-// full once the first frame has been drawn.
+// full once the first frame has been drawn and everything has arrived (see Dec 21, below).
 // Paige, Dec 11: the bar was jumpy, then jerky after a first fix that restarted an animation from "where the bar is now".
 // While the page is busy unpacking models it only knows where the bar was when it got busy, so the bar lurched forward and
 // snapped back. Now every move, the opening creep included (town.html), is a plain transition: this only names the target and
 // the browser carries the bar there from wherever it is really drawn. The target sits 3% ahead of the real progress, capped at
-// 95%, so the bar keeps easing forward between updates. Only the first drawn frame fills it.
+// 95%, so the bar keeps easing forward between updates. Only the last step (first frame drawn, everything in) fills it.
 // The target is only ever handed over at the start of a drawn frame (barSet): that is the one moment the browser's idea of
 // where the bar is matches the screen. Handing it over in the middle of a busy stretch made Safari's engine snap the bar back.
+// Dec 21 (QA C-05): the bar is full only when the screen is about to lift, which needs the first frame drawn AND every arrival in
+// (bootCheck, below). It used to fill on the first drawn frame alone. On a slow connection that frame is drawn after the 6 second
+// limit (frame(), 06-play.js) with most files still to come, so the bar sat at 100% for another 5 to 15 seconds. Until both are
+// true the bar goes on showing the arrivals, as before the first frame, with the warm-up's share counted as done once it is.
 function barSet(){BOOT.raf=0;var b=document.getElementById('boot'),e=b&&b.querySelector('em');if(!e||BOOT.fin)return;
-  if(BOOT.s){BOOT.fin=1;e.style.transitionDuration='.4s';e.style.transform='scaleX(1)';return}
+  if(BOOT.s&&BOOT.d>=BOOT.n){BOOT.fin=1;e.style.transitionDuration='.4s';e.style.transform='scaleX(1)';return}
   var to=Math.max(BOOT.to||0,Math.min(0.95,BOOT.bar+0.03));if(BOOT.to&&to-BOOT.to<0.01)return;
   BOOT.to=to;e.style.transitionDuration='';e.style.transform='scaleX('+to+')'}
 function bootBar(){if(BOOT.fin)return;
-  var k=BOOT.n?BOOT.d/BOOT.n:1,v=BOOT.s?1:WARM?0.25+0.4*k+0.3*WARM.prog():0.25+0.65*k;BOOT.bar=Math.max(BOOT.bar||0,v);
+  var k=BOOT.n?BOOT.d/BOOT.n:1,v=BOOT.s&&k>=1?1:WARM||BOOT.warm?0.25+0.4*k+0.3*(WARM?WARM.prog():1):0.25+0.65*k;BOOT.bar=Math.max(BOOT.bar||0,v);
   if(!BOOT.raf)BOOT.raf=requestAnimationFrame(barSet)}
 // Dec 10: how long the town took to be ready, reported from here rather than from the Explore click. Returning
 // visitors skip the intro and never click it, so the old town_load could not see them at all.
@@ -1411,7 +1415,10 @@ var POLES=[],WIRES=[];
   g.fillStyle='#fff';g.font='700 26px system-ui,sans-serif';g.textAlign='center';g.fillText('BUS',32,42);
   var sm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});var bsg=box(0.14,0.6,0.6,sm,x+2.2,2.58,z+0.4),bse=new THREE.MeshLambertMaterial({color:0x1f6fb2});bsg.material=[sm,sm,bse,bse,bse,bse]})();
 parkedCar(-37,3.2,0xb8261c,'muscle');parkedCar(24,3.2,0x4f7cac);parkedCar(-8,3.2,0x3f9a8f,'hatch');parkedCar(40,3.2,0xf2efe6,'pickup');parkedCar(-52,3.2,0xe86a5c,'convert');var DRVS=[parkedCar(70,-2.6,0xe0b84a,'sedan',1),parkedCar(-50,-2.6,0xf2efe6,'hatch',1),parkedCar(150,-2.6,0x4f9fb0,'pickup',1)];
-var FESTOON={A:[[-23,-5.85],[-17.5,4.7],[-12,-5.85],[-1,4.7],[13,-5.85],[20.8,4.7],[28,-5.85]],Y:6.3};   // where the festoon strings hang (the Christmas garland follows them)
+// Dec 21 (QA C-03): the third post on the south kerb stood at x=20.8, where it, the street lamp at x=22 and the car parked at x=24
+// left no way along the pavement between them: every walk past the Post Office went by the road or round the back of the buildings.
+// It now stands 0.6 m further west, which leaves a gap she can walk through.
+var FESTOON={A:[[-23,-5.85],[-17.5,4.7],[-12,-5.85],[-1,4.7],[13,-5.85],[20.2,4.7],[28,-5.85]],Y:6.3};   // where the festoon strings hang (the Christmas garland follows them)
 // ---------- more street touches (Paige, Dec 8): festoon lights over Main St, a welcome sign, a postcard rack, coin binoculars ----------
 (function(){
   // festoon lights zigzag across the street between the utility poles on the north side and slim posts on the south kerb
@@ -2374,8 +2381,14 @@ function blocked(ax,az,bx,bz){
 // A click finds the shortest open route (A*), then drops every corner that can be skipped with a clear straight line.
 // If the place clicked is itself closed (inside a hedge, a wall, the pond) the walk ends at the nearest open spot.
 var NAV=null;
+// Dec 21 (QA C-01, C-02, C-04): how near she may come to a thing, measured from its edge. Slim street furniture (a lamp, a post, a
+// sign pole, a bin: nothing wider than 0.7 m) is given 0.45 m, everything else 0.6 m as before. At 0.6 m a lamp at the back of
+// the pavement and a parked car at the kerb left no open cell between them, so routes stepped into the road to get by, and a
+// post left a gap too narrow to walk. The walker (step, in 06-play.js) and the route grid below both use this, so the two agree
+// about where she fits.
+function clearOf(c){return Math.max(c.w,c.d)<=0.7?0.45:0.6}
 function navGrid(){if(NAV&&NAV.n===colliders.length)return NAV;var C=0.5,x0=-58,z0=-73,W=233,H=227,g=new Uint8Array(W*H);
-  colliders.forEach(function(c){var a=Math.max(0,Math.ceil((c.x-c.w/2-0.64-x0)/C)),b=Math.min(W-1,Math.floor((c.x+c.w/2+0.64-x0)/C)),d=Math.max(0,Math.ceil((c.z-c.d/2-0.64-z0)/C)),e=Math.min(H-1,Math.floor((c.z+c.d/2+0.64-z0)/C));
+  colliders.forEach(function(c){var r=clearOf(c)+0.04,a=Math.max(0,Math.ceil((c.x-c.w/2-r-x0)/C)),b=Math.min(W-1,Math.floor((c.x+c.w/2+r-x0)/C)),d=Math.max(0,Math.ceil((c.z-c.d/2-r-z0)/C)),e=Math.min(H-1,Math.floor((c.z+c.d/2+r-z0)/C));
     for(var k=d;k<=e;k++)for(var i=a;i<=b;i++)g[k*W+i]=1});
   // out past the beach there is only the pier to stand on
   for(var k2=0;k2<H;k2++){var zz=z0+k2*C;if(zz>=-40)break;for(var i2=0;i2<W;i2++){var xx=x0+i2*C,dxp=Math.abs(xx-PIER.x);if(!((dxp<=0.8&&zz>=PIER.z1)||(dxp<=1.7&&zz<=PIER.z1+1.7&&zz>=PIER.z1-1.7)))g[k2*W+i2]=1}}
@@ -2762,6 +2775,7 @@ function setNear(p){
 var v3=new THREE.Vector3();
 function placeCard(){
   // the card waits until the welcome box is closed, and until the arrival title has faded (Paige, Dec 9: title first, then card)
+  var wasHid=card.style.visibility==='hidden';   // hidden until this frame: it opens where it belongs now, with no glide from where it would have been (QA C-06)
   if(near)card.style.visibility=introOpen()||(titleFor===near&&titleEl.classList.contains('on'))?'hidden':'';
   if(!near||window.innerWidth<=640)return;
   var p=near,W=window.innerWidth,H=window.innerHeight,cw=card.offsetWidth,ch=card.offsetHeight,x,y;
@@ -2776,8 +2790,15 @@ function placeCard(){
   if(vx>x-30&&vx<x+cw+30&&vy>y-90&&vy<y+ch+30){if(vx+50+cw<=W-8)x=vx+50;else if(vx-50-cw>=8)x=vx-50-cw;else y=vy+40+ch<=H-16?vy+40:Math.max(64,vy-110-ch)}
   // keep the card off the round buttons down the right edge: sit below them, or beside them when there is no room below
   var tr=$('tools').getBoundingClientRect();if(tr.width&&x+cw>tr.left-8&&y<tr.bottom+8)x=tr.left-cw-10;   // always beside them, so opening the menu never moves the card
+  // Dec 21 (QA C-06): and off the prompt at the top left while it is showing. On first entry the Town Hall card opens to the left
+  // of the building, which is where the how-to-move prompt is, and covered it for the whole time it showed. The card sits just
+  // below the prompt, or beside it when there is no room below, unless that would put it on the visitor or the round buttons.
+  // The 13 px is the card's label tab, which stands that far above its top edge (#card .kind, town.html).
+  if(hintEl.classList.contains('on')){var hr=hintEl.getBoundingClientRect();
+    if(hr.width&&x<hr.right+8&&x+cw>hr.left-8&&y-13<hr.bottom+8&&y+ch>hr.top-8){var hy=hr.bottom+2+13,hx=hr.right+12,onV=function(cx,cy){return vx>cx-30&&vx<cx+cw+30&&vy>cy-90&&vy<cy+ch+30};
+      if(hy+ch<=H-16&&!onV(x,hy))y=hy;else if(hx+cw<=(tr.width?tr.left-10:W-8)&&!onV(hx,y))x=hx}}
   // the card glides to a new spot instead of jumping (T-016); it snaps only when it first opens for a place
-  if(CARDP.p!==p||reduce||card.style.display==='none'||card.style.visibility==='hidden'){CARDP.p=p;CARDP.x=x;CARDP.y=y}else{CARDP.x+=(x-CARDP.x)*0.16;CARDP.y+=(y-CARDP.y)*0.16;if(Math.abs(x-CARDP.x)<0.5)CARDP.x=x;if(Math.abs(y-CARDP.y)<0.5)CARDP.y=y}
+  if(CARDP.p!==p||reduce||card.style.display==='none'||card.style.visibility==='hidden'||wasHid){CARDP.p=p;CARDP.x=x;CARDP.y=y}else{CARDP.x+=(x-CARDP.x)*0.16;CARDP.y+=(y-CARDP.y)*0.16;if(Math.abs(x-CARDP.x)<0.5)CARDP.x=x;if(Math.abs(y-CARDP.y)<0.5)CARDP.y=y}
   card.style.left=Math.round(CARDP.x)+'px';card.style.top=Math.round(CARDP.y)+'px';
 }
 var CARDP={p:null,x:0,y:0};
@@ -2809,7 +2830,7 @@ function step(dt){
   var nx=st.x+mvx*st.v*dt,nz=st.z+mvz*st.v*dt,bumped=false,carHold=false,carBlock=false;
   var CL=colliders.concat(DRVS.map(function(g){return {x:g.position.x,z:g.position.z,w:g.userData.len||4.6,d:2.0}})); // moving cars are solid too
   for(var i=0;i<CL.length;i++){
-    var c=CL[i],hw=c.w/2+0.6,hd=c.d/2+0.6,ox=nx-c.x,oz=nz-c.z;
+    var c=CL[i],cg=clearOf(c),hw=c.w/2+cg,hd=c.d/2+cg,ox=nx-c.x,oz=nz-c.z;   // clearOf: 05-people.js
     if(Math.abs(ox)<hw&&Math.abs(oz)<hd){var px=hw-Math.abs(ox),pz=hd-Math.abs(oz);
       var sl=path.length?st.v*dt:(Math.max(c.w,c.d)<1.7?st.v*dt*0.7:0); // slide round the obstacle on a click-walk; with the keys only round small things (a bin, a post), never along a fence or wall
       // a driving car in the way (a click on one lands on the road under it): stop beside it; pushing on against it made her shake
@@ -2819,6 +2840,11 @@ function step(dt){
       // back is the +x end. Following her heading instead flipped her from side to side when her next point lay straight
       // beyond the car, and neither she nor the car that had stopped for her ever moved.
       if(i>=colliders.length&&path.length)sx=1;
+      // Dec 21 (QA C-01): a fixed thing with her next point straight beyond it (a post in the middle of the pavement). Sliding
+      // the way she is heading brought her level with that point, where the heading flipped, and she walked on the spot until
+      // the watchdog ended the walk. In that one case the side is taken from where the point lies across the thing itself,
+      // which does not change as she slides, so she carries on round its corner. Every other slide is as before.
+      else if(path.length){var tw=path[0];if(Math.abs(tw.z-c.z)<hd)sz=tw.z>=c.z?1:-1;if(Math.abs(tw.x-c.x)<hw)sx=tw.x>=c.x?1:-1}
       // with the keys, slide to the side that is open beyond the thing (not into the gap between it and a fence); if neither is, stand
       if(!path.length&&sl){var az=Math.abs(nz);if(az>4.12&&az<5.95)sz=(nz>0?5.03:-5.03)>=c.z?1:-1;   // on a pavement, pass on the pavement's side of the thing, not the garden's
         if(px<pz){if(!free(c.x,c.z+sz*(hd+0.1),0.55)){sz=-sz;if(!free(c.x,c.z+sz*(hd+0.1),0.55))sl=0}}else{if(!free(c.x+sx*(hw+0.1),c.z,0.55)){sx=-sx;if(!free(c.x+sx*(hw+0.1),c.z,0.55))sl=0}}}
@@ -2837,7 +2863,9 @@ function step(dt){
   // route that ran short. She keeps going while she is making ground, and gives up only when she has stopped
   // making any. The old per-cause timers cancelled a good walk at the first passing car and let other walks loop
   // for ever.
-  if(path.length){var tg=path[path.length-1],rem=Math.hypot(st.x-tg.x,st.z-tg.z);
+  // Dec 21 (QA C-03): the ground she has left to cover is measured along the route, not straight to the destination. A route
+  // that has to start by going the other way (round a hedge, out of a garden) is still a walk that is getting somewhere.
+  if(path.length){var rem=Math.hypot(st.x-path[0].x,st.z-path[0].z);for(var pi=1;pi<path.length;pi++)rem+=Math.hypot(path[pi].x-path[pi-1].x,path[pi].z-path[pi-1].z);
     if(rem<noProgD-0.5){noProgD=rem;noProgT=0}
     else{noProgT+=dt;if(noProgT>6)gaveUp()}}
   else{noProgD=1e9;noProgT=0}
