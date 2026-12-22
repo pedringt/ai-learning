@@ -827,6 +827,11 @@
     if(backend) return backend.ok
       ?{kind:'good',label:'Healthy',detail:'Production is responding normally.'}
       :{kind:'bad',label:'Unavailable',detail:'The production backend is not responding successfully.'};
+    // PH-05 (Dec 21): a backend check that failed to load, or has not come back yet, says nothing about production. It
+    // used to fall through to the Vercel deploy status and read "Healthy" beside the Overview's "Couldn't check".
+    const backendFailure=signalRefreshFailure(data,['Production backend']);
+    if(backendFailure) return {kind:'unknown',label:'Couldn\u2019t check',detail:'The production backend check did not load ('+(backendFailure.reason||'request failed')+'), so Project Health cannot confirm the current production runtime.'};
+    if(pendingSet(data).has('Production backend')) return {kind:'unknown',label:'Checking\u2026',detail:'Checking the production backend.'};
     // Dec 9: a Cloudflare project's Worker logs and errors are not read, so a successful deploy never reads as runtime health.
     if(data?.project?.host==='cloudflare'){
       const deploy=cloudflareDeploy(data);

@@ -288,6 +288,30 @@ const tipCommit=(message='Merge pull request #776 from pedringt/staging\n\nRelea
     assert.match(M.operationalNextDecision(data),/Review the failed high-severity scenarios/);
   });
 
+  // ---- PH-05: the runtime card agrees with the Overview when the backend check did not load ----
+  await check('PH-05: a backend check that failed to load reads "Couldn\u2019t check", never Healthy',()=>{
+    const data=dataFor('state',{platform:{},failures:[{label:'Production backend',reason:'request failed'}]});
+    assert.strictEqual(data.delivery.vercel.kind,'good','the Vercel deploy is healthy, which used to be read as the runtime');
+    const runtime=M.productionRuntime(data);
+    assert.deepStrictEqual([runtime.kind,runtime.label],['unknown','Couldn\u2019t check']);
+    assert.match(runtime.detail,/production backend check did not load \(request failed\)/);
+    assert.doesNotMatch(runtime.label+' '+runtime.detail,/healthy|is deployed/i);
+    // The Overview's line for the same state, which the card now agrees with.
+    assert.strictEqual(M.overallAttention(data).title,'Couldn\'t check: Production backend (request failed)');
+    assert.strictEqual(M.projectStatus(data).key,'incomplete');
+  });
+  await check('PH-05: while the backend check is still loading, the runtime is not called Healthy',()=>{
+    const data=dataFor('state',{platform:{},pending:new Set(['Production backend'])});
+    assert.deepStrictEqual([M.productionRuntime(data).kind,M.productionRuntime(data).label],['unknown','Checking\u2026']);
+  });
+  await check('PH-05: a backend that answered, and projects with no backend check, read as before',()=>{
+    assert.strictEqual(M.productionRuntime(dataFor('state')).detail,'Production is responding normally.');
+    assert.strictEqual(M.productionRuntime(dataFor('state',{platform:backendDown()})).label,'Unavailable');
+    // Data loaded before a failed refresh is still shown (the page marks it as previously loaded).
+    assert.strictEqual(M.productionRuntime(dataFor('state',{failures:[{label:'Production backend',reason:'request failed'}]})).label,'Healthy');
+    assert.strictEqual(M.productionRuntime(dataFor('tastemake')).detail,'The latest production release is deployed.');
+  });
+
   console.log(`\n${pass} passed, ${fail} failed`);
   if(fail)process.exit(1);
 })();
