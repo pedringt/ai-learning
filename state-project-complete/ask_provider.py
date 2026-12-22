@@ -202,6 +202,14 @@ def _is_lookup_part(part: str) -> bool:
     return not (terms - anchors and not (anchors - _ENTITY_ANCHORS))
 
 
+# D-03 (Dec 21 production QA): "Accept the budget review." was filtered as a "budget" lookup whose other words
+# ("accept", "review") had to appear in a record's text. A Review's text never says "review": that is its kind, not
+# its content. So the pending budget Review was removed before the model saw it, and Ask answered that none existed.
+# A record of the kind the request names matches that word by being that kind. It still needs the lookup word itself
+# ("budget"), and records of other kinds are matched on their own words as before.
+_RECORD_KIND_TERMS: dict[str, frozenset[str]] = {"reviews": frozenset({"review"})}
+
+
 def _record_text(record: Mapping[str, Any]) -> str:
     parts: list[str] = []
     for key, value in record.items():
@@ -264,8 +272,8 @@ def _filter_candidate_payload(query: str, payload: Mapping[str, Any]) -> dict[st
             # If the lookup names a subject as well as an attribute, require the
             # record to match that subject too. "Security contact" must not
             # survive a lookup for "billing contact" merely because both say
-            # contact.
-            if topic_terms and not (topic_terms & body_tokens):
+            # contact. A word that names the record's own kind ("review") counts as matched (D-03).
+            if topic_terms and not (topic_terms & (body_tokens | _RECORD_KIND_TERMS.get(bucket, frozenset()))):
                 continue
             kept.append(dict(record))
         data[bucket] = kept
