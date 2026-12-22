@@ -679,7 +679,9 @@
       // successful deployment rather than claiming product stability.
       const currentReleaseStatus=deliveryAttentionForData(data).cloudflareDeploy?'Latest Cloudflare deploy succeeded':dKind==='good'?'Deployment succeeded':dKind==='bad'?'Needs attention':dKind==='warn'?'Watch':'Unknown';
       const releaseStatus=releaseNotice?.retained?'Previous assessment: '+currentReleaseStatus:releaseNotice?'Unknown':currentReleaseStatus;
-      const releaseClass=dKind==='good'?'mock-release-stable':'mock-release-stable';
+      // PH-09 (Dec 21): both branches used the same class, so "Needs attention", "Watch" and "Unknown" were all green.
+      const releaseTone=releaseNotice&&!releaseNotice.retained?'unknown':dKind==='good'?'good':dKind==='bad'?'bad':dKind==='warn'?'warn':'unknown';
+      const releaseClass='mock-release-stable'+(releaseTone==='good'?'':' '+releaseTone);
 
       const a=platform?.analytics;
       // Cowork, Oct 11: the public card shows whether analytics is connected and receiving data, not raw counts.
