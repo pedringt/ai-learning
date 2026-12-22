@@ -5,13 +5,17 @@ What it checks, on the local files (it starts its own static server; nothing is 
   1. the page loads with no script or shader errors, by day and by night;
   2. the size of every file a first visit fetches, against the 10 MB budget in the art direction brief (the local
      server does not compress, so this is an upper bound on what a deployed page transfers);
-  3. a guided walk reaches the door of every place;
+  3. a guided walk reaches the door of every place without the town giving up on it (a walk the town cannot finish ends
+     with the visitor placed at the door, so arriving alone proves nothing), six walks it used to give up on are walked
+     as well, and the route planned between every pair of places keeps to the pavements: no walking along the road,
+     one straight crossing, no long way round;
   4. the crossing signal turns red when the visitor stands on a crossing, and green again after;
   5. the bus waits at its stop and then drives on;
   6. clicking a parked car runs the officer sequence, ends back at Town Hall, and awards the Joyrider secret mission;
   7. one picture of each named camera view (window.__town.views), by day, plus the street by night;
   8. the Christmas decorations (town-src/04b-xmas.js): absent with the date pinned out of season, and with the date
-     pinned to December 25 they are built, raise no errors by day or night, and leave Town Hall and the park reachable.
+     pinned to December 25 they are built, raise no errors by day or night, and leave Town Hall and the park reachable;
+  9. on first entry the how-to-move prompt and the Town Hall card do not overlap.
 
 The decorations depend on the date, so every check except "season" runs with them pinned off (town.html?xmas=off): the
 reference pictures are of the undecorated town and match it all year. "season" loads the page a second time with the date
@@ -66,6 +70,30 @@ def serve():
     return srv, port
 
 
+# The town reports a walk it could not finish as the analytics event town_walk_gave_up. Nothing is sent from a local server
+# (site-analytics.js defines window.siteTrack on the production hosts only), so this stand-in records the event instead.
+GAVE_UP = "window.__gaveUp=[];window.siteTrack=function(n,d){if(n==='town_walk_gave_up')window.__gaveUp.push(d&&d.place||'?')}"
+
+# QA C-02 to C-04 (Dec 21): plans the route from every place's door to every other place (no walking: the visitor is set
+# down at each door in turn, and put back afterwards) and returns the routes that break the Dec 11 rule (#760) that planned
+# walks keep to the pavements and cross the street straight over. The road is |z| < 4.3, as in navGrid (town-src/05-people.js).
+ROUTES = '''(function(){var T=window.__town,P=T.places,bad=[],x0=T.st.x,z0=T.st.z;
+  P.forEach(function(a){P.forEach(function(b){if(a===b)return;T.st.x=a.door[0];T.st.z=a.door[1];T.walk(b.id);
+    var r=T.route(),pts=[{x:a.door[0],z:a.door[1]}].concat(r),len=0,road=0,cross=0,why=null;
+    for(var i=0;i<pts.length-1;i++){var p=pts[i],q=pts[i+1],L=Math.hypot(q.x-p.x,q.z-p.z),n=Math.max(1,Math.ceil(L/0.1)),on=0;
+      for(var k=0;k<=n;k++)if(Math.abs(p.z+(q.z-p.z)*k/n)<4.3)on++;
+      len+=L;road+=L*on/(n+1);if((p.z>0)!==(q.z>0))cross++}
+    var same=(a.door[1]>0)===(b.door[1]>0),direct=Math.hypot(a.door[0]-b.door[0],a.door[1]-b.door[1]),end=r[r.length-1];
+    if(!r.length)why='no route';
+    else if(Math.hypot(end.x-b.door[0],end.z-b.door[1])>0.6)why='the route stops short of the door';
+    else if(same&&road>0.5)why=road.toFixed(1)+' m along the road, same side of the street';
+    else if(!same&&cross!==1)why=cross+' crossings';
+    else if(!same&&road>11)why=road.toFixed(1)+' m on the road for one crossing';
+    else if(len>1.4*direct+4)why='the long way round: '+len.toFixed(0)+' m for '+direct.toFixed(0)+' m';
+    if(why)bad.push(a.id+' to '+b.id+' ('+why+')')})});
+  T.st.x=x0;T.st.z=z0;T.walkTo(x0,z0);return bad})()'''
+
+
 async def run(out, only, update=False):
     from playwright.async_api import async_playwright
     srv, port = serve(); base = 'http://127.0.0.1:%d/town.html' % port; url = base + '?xmas=off'
@@ -80,13 +108,14 @@ async def run(out, only, update=False):
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:300]))
+        await pg.add_init_script(GAVE_UP)
 
         await pg.goto(url, timeout=300000, wait_until='domcontentloaded')
         await pg.wait_for_function('window.__town&&__town.people.length>8', timeout=300000)
         await pg.wait_for_function("!document.getElementById('boot')", timeout=300000)
         info('load', 'ready after %.1f s in this headless browser (no graphics card: not a visitor\'s wait)' % (await pg.evaluate('window.__town.loadMs') / 1000))
         await pg.wait_for_timeout(12000)
-        await pg.evaluate("document.getElementById('intro').style.display='none'")
+        await pg.evaluate("document.getElementById('go').click()")   # the welcome box's own button, as a visitor closes it
         T = 'window.__town'
 
         async def until(js, secs):
@@ -95,17 +124,45 @@ async def run(out, only, update=False):
                 await pg.wait_for_timeout(500)
             return False
 
+        if want('prompt'):
+            # QA C-06 (Dec 21): the Town Hall card opened on top of the how-to-move prompt (top left) for as long as it showed.
+            # The welcome box has just closed, so the prompt is up for 9 seconds and the card is open: they must not overlap.
+            seen, over = 0, None
+            for _ in range(10):
+                await pg.wait_for_timeout(500)
+                r = await pg.evaluate('''(function(){var h=document.getElementById('hint'),c=document.getElementById('card'),cs=getComputedStyle(c);
+                    if(!h.classList.contains('on')||cs.display==='none'||cs.visibility==='hidden')return null;var a=h.getBoundingClientRect(),b=c.getBoundingClientRect();
+                    return [Math.round(Math.min(a.right,b.right)-Math.max(a.left,b.left)),Math.round(Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))]})()''')
+                if r:
+                    seen += 1
+                    if r[0] > 0 and r[1] > 0: over = r
+            add('prompt', bool(seen and not over), 'the card covers %d x %d px of the prompt' % tuple(over) if over else
+                'the prompt and the card were both showing and did not overlap' if seen else 'the prompt and the card were never showing together')
         if want('errors'):
             await pg.evaluate(T + '.setNight(1)'); await pg.wait_for_timeout(5000); await pg.evaluate(T + '.setNight(0)'); await pg.wait_for_timeout(2000)
             add('errors', not errs, '; '.join(errs[:3]))
 
         await pg.evaluate(T + '.speed(6)')
         if want('walks'):
-            bad = []
+            routes = await pg.evaluate(ROUTES)
+            bad = []; await pg.evaluate('window.__gaveUp=[]')
             for pid, dx, dz in await pg.evaluate(T + '.places.map(p=>[p.id,p.door[0],p.door[1]])'):
                 await pg.evaluate("%s.walk('%s')" % (T, pid))
                 if not await until('Math.hypot(%s.st.x-(%s),%s.st.z-(%s))<0.9' % (T, dx, T, dz), 90): bad.append(pid)
-            add('walks', not bad, 'did not arrive: ' + ', '.join(bad) if bad else 'every place reached')
+            # QA C-01, C-03 (Dec 21): the walks the town used to give up on (pinned against a post on the south pavement, or sent
+            # round the back of the buildings), each from the first place's door. She is put back where she stood afterwards.
+            # The walk round the back is given up every time. The pin shows only now and then here: this browser draws few
+            # frames a second, so each step she takes is longer than a visitor's. The planned-route audit above is the steady check.
+            x0, z0 = await pg.evaluate('[%s.st.x,%s.st.z]' % (T, T))
+            for frm, to in (('hall', 'exp'), ('exp', 'hall'), ('cases', 'park'), ('library', 'park'), ('post', 'park'), ('park', 'post')):
+                dx, dz = await pg.evaluate('''(function(){var t=%s,a=t.places.find(function(p){return p.id==='%s'}),b=t.places.find(function(p){return p.id==='%s'});
+                    t.st.x=a.door[0];t.st.z=a.door[1];t.walk(b.id);return b.door})()''' % (T, frm, to))
+                if not await until('Math.hypot(%s.st.x-(%s),%s.st.z-(%s))<0.9' % (T, dx, T, dz), 90): bad.append(frm + ' to ' + to)
+            await pg.evaluate('(function(){var t=%s;t.st.x=%s;t.st.z=%s;t.walkTo(t.st.x,t.st.z)})()' % (T, x0, z0))
+            gave = await pg.evaluate('window.__gaveUp')   # these arrive too (placed at the door), which is why arriving is not enough
+            why = (['did not arrive: ' + ', '.join(bad)] if bad else []) + (['gave up on the way to: ' + ', '.join(gave)] if gave else []) \
+                + (['%d of 90 planned routes leave the pavements: %s' % (len(routes), '; '.join(routes[:4]))] if routes else [])
+            add('walks', not why, '. '.join(why) if why else 'every place reached with no walk given up; all 90 planned routes keep to the pavements')
         if want('signal'):
             sx = await pg.evaluate(T + '.signals[0].x')  # stand the visitor on the first crossing, with nowhere to walk to
             await pg.evaluate('(function(){var t=%s;t.st.x=%s;t.st.z=0;t.walkTo(t.st.x,t.st.z)})()' % (T, sx))
@@ -171,6 +228,7 @@ async def run(out, only, update=False):
             pg2 = await b.new_page(viewport={'width': 1100, 'height': 700}); errs2 = []
             pg2.on('pageerror', lambda e: errs2.append(str(e)[:300]))
             pg2.on('console', lambda m: m.type == 'error' and errs2.append(m.text[:300]))
+            await pg2.add_init_script(GAVE_UP)
             await pg.close()
             await pg2.goto(base + '?xmas=2026-12-25', timeout=300000, wait_until='domcontentloaded')
             await pg2.wait_for_function('window.__town&&__town.people.length>8', timeout=300000)
@@ -189,6 +247,7 @@ async def run(out, only, update=False):
                     await pg2.screenshot(path=os.path.join(out, 'xmas-%s-night.png' % name), timeout=180000)
                 await pg2.evaluate(T + '.freeCam(null)'); await pg2.evaluate(T + '.still(false)')
             await pg2.evaluate(T + '.setNight(0)'); await pg2.wait_for_timeout(2000)
+            routes2 = await pg2.evaluate(ROUTES)   # the decorations add things to walk round: the routes must still keep to the pavements
             await pg2.evaluate(T + '.speed(6)'); bad = []
             for pid in ('park', 'hall'):
                 dx, dz = await pg2.evaluate("%s.places.filter(function(q){return q.id==='%s'})[0].door" % (T, pid))
@@ -198,6 +257,7 @@ async def run(out, only, update=False):
                     if await pg2.evaluate('Math.hypot(%s.st.x-(%s),%s.st.z-(%s))<0.9' % (T, dx, T, dz)): ok = True; break
                     await pg2.wait_for_timeout(500)
                 if not ok: bad.append(pid)
+            bad += ['gave up: ' + g for g in await pg2.evaluate('window.__gaveUp')] + ['route ' + r for r in routes2[:4]]
             good = (not off['on'] and off['bulbs'] == 0 and on['on'] and on['bulbs'] > 1000 and jan1 is True and jan2 is False and not errs2 and not bad)
             add('season', good, 'off: %d lights; December 25: %d lights in %d meshes; down at midnight Pacific on January 2: %s; errors: %s; walks failed: %s'
                 % (off['bulbs'], on['bulbs'], on['meshes'], jan1 is True and jan2 is False, '; '.join(errs2[:3]) or 'none', ', '.join(bad) or 'none'))
@@ -209,7 +269,7 @@ async def run(out, only, update=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', help='folder for the pictures (default: a new temporary folder)')
-    ap.add_argument('--only', nargs='*', help='run only these checks: errors weight walks signal bus car pictures season')
+    ap.add_argument('--only', nargs='*', help='run only these checks: prompt errors weight walks signal bus car pictures season')
     ap.add_argument('--update-reference', action='store_true', help='save this run\'s pictures as the reference set (after looking at them)')
     a = ap.parse_args()
     out = a.out or tempfile.mkdtemp(prefix='town-qa-'); os.makedirs(out, exist_ok=True)

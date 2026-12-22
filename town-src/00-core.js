@@ -151,7 +151,7 @@ document.addEventListener('keydown',function(e){var box=introOpen()?$('intro'):s
 function closeSheet(){sheet.classList.remove('open');sheetOpen=false;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $('close').addEventListener('click',closeSheet);
 $('dirBtn').addEventListener('click',openDirectory);$('skillBtn').addEventListener('click',openSkills);
-$('go').addEventListener('click',function(){$('intro').style.display='none';this.blur()});
+$('go').addEventListener('click',function(){$('intro').style.display='none';this.blur();hintShow()});   // the prompt comes up with the click, not up to 0.4 s later, so the card opens clear of it from the start (QA C-06)
 setTimeout(function(){if(introOpen())$('go').focus()},0);
 
 function fillCard(p){
