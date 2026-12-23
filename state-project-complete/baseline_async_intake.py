@@ -28,7 +28,7 @@ from evidence_intake import (
 )
 from spend_guard import DailySpendCapReached, check_daily_budget
 from upload_text import UPLOAD_EXTENSIONS as _UPLOAD_EXTENSIONS, UPLOAD_MAX_BYTES as _UPLOAD_MAX_BYTES
-from upload_text import extract_upload_text as _extract_upload_text
+from upload_text import extract_upload_text as _extract_upload_text, refuse_too_much_text as _refuse_too_much_text
 from project_scope import project_unavailable_http
 
 logger = logging.getLogger("state.baseline.intake")
@@ -291,8 +291,7 @@ def register_baseline_async_intake_routes(app: Any, settings: Any) -> None:
                     "error_message": "That file has no readable text to add as Evidence.",
                 }},
             )
-        if len(content) > 100_000:
-            content = content[:100_000]
+        _refuse_too_much_text(content)
 
         project_id = _project_id_from_request(request)
         evidence_id, created = await run_in_threadpool(
