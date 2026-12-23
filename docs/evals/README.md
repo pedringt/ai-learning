@@ -216,6 +216,16 @@ What the comparison shows:
   - The context-size run (`docs/evals/ask-context-size-results.md`) measured the model's selection at these sizes.
   - In a project as small as Northstar today, nearly every record now reaches the model.
 
+### Ask time windows (D-04, Dec 23)
+
+**The failure.** On production (Dec 21), "What changed in the last 7 days?" and "What changed in the past week?" were answered with History entries from August and pending Reviews, and neither answer said that nothing had changed in the window. 2 of 2.
+
+**What changed (DEC-043).** A plain question about what changed in a time window no longer reaches the model. Software reads the window, lists the History entries dated inside it, or says there are none and gives the last accepted change. No prompt changed.
+
+**Where it is covered.** In the free layer, because the behavior is now deterministic: `test_ask_changes_window_d04.py` (reading windows, which questions software takes, the answers on the seeded project, SQLite and Postgres) and `test_ask_changes_window_d04_browser.py` (the Ask drawer in a real browser). The Ask provider in those tests fails if it is called. None of the paid Ask suites' questions is taken over by the new path (checked Dec 23 by running every question in `eval/` through the recogniser).
+
+**Not covered.** A windowed question about one subject ("What changed about the budget in the last 7 days?") still goes to the model and has no scenario. If that shows the same failure in use, it needs a paid scenario with a fixture whose History has entries both inside and outside the window.
+
 ## Minimum behavior families to retain
 
 - clear state-changing evidence;

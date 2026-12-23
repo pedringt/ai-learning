@@ -72,3 +72,56 @@ def test_a_review_that_goes_stale_on_screen_explains_itself_and_stops_offering_t
         assert errors == []
     finally:
         browser.close(); pw.stop()
+
+
+def test_an_outdated_review_points_to_its_source_note_and_the_steps_it_gives_work(stale_setup):
+    """Dec 23 (Paige, "point to the note"): the outdated card says how to get a new proposal and links to the note.
+
+    The line gives an order: keep Current State as is first, then "Propose for Current State" on the note. This walks
+    it: the note offers no Propose while the Review is open, and offers it once the Review is closed. Nothing here
+    calls a model: the test stops at the button being offered.
+    """
+    client, db_path, review, headers = stale_setup
+    with sqlite3.connect(db_path) as conn:  # the item changed before the page loaded: the card opens outdated
+        conn.execute("UPDATE current_state_items SET statement='Launch is October 8.', version=2 WHERE id='state_launch'")
+        conn.commit()
+    page, browser, requests, errors, pw = _open_page(client, hold_bootstrap=False)
+    try:
+        _hydrated(page)
+
+        def open_card():
+            page.evaluate("window.STATE_ASK_TEST_API.state.expandedReviewId = %r; document.querySelector('[data-view=\"open-items\"]').click()" % review['id'])
+            card = page.locator(f'[data-review-card="{review["id"]}"]')
+            if card.locator('[data-action="review-keep"]').count() == 0:
+                card.locator('[data-action="toggle-review-card"]').click()
+            return card
+
+        card = open_card()
+        next_step = card.locator('.review-blocked-next')
+        text = next_step.inner_text()
+        assert 'Keep Current State as is' in text and 'Propose for Current State' in text
+        link = next_step.locator('[data-action="open-review-source"]')
+        assert link.inner_text().strip() == 'Open the source note' and link.is_enabled()
+        assert card.locator('[data-action="promote-evidence"]').count() == 0, 'the card adds no Propose button of its own'
+
+        writes_before = [r for r in requests if r['method'] != 'GET']
+        link.click()
+        row = page.locator('.note-index-row', has_text='Launch moved to October 15.')
+        row.wait_for(state='visible')
+        assert page.locator('[data-view="notes"][aria-current="page"], [data-view="notes"].active').count() >= 1
+        assert row.locator('[data-action="promote-evidence"]').count() == 0, 'no Propose while the Review is still open'
+        assert [r for r in requests if r['method'] != 'GET'] == writes_before, 'opening the note only reads'
+
+        card = open_card()
+        card.locator('[data-action="review-keep"]').click()
+        page.wait_for_function("id => ![...document.querySelectorAll('[data-review-card]')].some(c => c.dataset.reviewCard === id)", arg=review['id'])
+        page.evaluate("document.querySelector('[data-view=\"notes\"]').click()")
+        row = page.locator('.note-index-row', has_text='Launch moved to October 15.')
+        row.wait_for(state='visible')
+        if row.locator('[data-action="promote-evidence"]').count() == 0:
+            row.locator('button').first.click()
+        row.locator('[data-action="promote-evidence"]').wait_for(state='visible')
+        assert row.locator('[data-action="promote-evidence"]').inner_text().strip() == 'Propose for Current State'
+        assert errors == []
+    finally:
+        browser.close(); pw.stop()

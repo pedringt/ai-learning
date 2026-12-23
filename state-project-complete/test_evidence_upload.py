@@ -130,6 +130,34 @@ class EvidenceUploadTests(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["detail"]["code"], "file_too_large")
 
+    def test_a_file_with_text_at_the_limit_is_accepted_whole(self):
+        # E-03: the limit is the pasted-text limit (100,000 characters); a file exactly at it is stored whole.
+        response = self.client.post(
+            "/api/evidence/upload",
+            files={"file": ("limit.txt", b"x" * 100_000, "text/plain")},
+        )
+        self.assertEqual(response.status_code, 201)
+        with sqlite3.connect(self.db_path) as connection:
+            stored = connection.execute("SELECT content FROM evidence").fetchall()
+        self.assertEqual([len(row[0]) for row in stored], [100_000])
+
+    def test_a_file_with_more_text_than_the_limit_is_refused_and_nothing_is_saved(self):
+        # E-03 (Paige, Dec 23): never read a file in part. It used to be cut to 100,000 characters and reported
+        # as "Evidence added".
+        response = self.client.post(
+            "/api/evidence/upload",
+            files={"file": ("long.txt", b"x" * 100_001, "text/plain")},
+        )
+        self.assertEqual(response.status_code, 422)
+        detail = response.json()["detail"]
+        self.assertEqual(detail["code"], "too_much_text")
+        message = detail["error_details"]["error_message"]
+        self.assertIn("100,000 characters", message)
+        self.assertIn("100,001", message)
+        with sqlite3.connect(self.db_path) as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM evidence").fetchone()[0], 0)
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM review_issues").fetchone()[0], 0)
+
     def test_missing_filename_extension_is_rejected(self):
         response = self.client.post(
             "/api/evidence/upload",

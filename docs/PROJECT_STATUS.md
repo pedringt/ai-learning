@@ -2,69 +2,45 @@
 
 This is the canonical current-state handoff for State and the surrounding portfolio. Read this first, then verify the repository and live environments before relying on older notes or conversation memory.
 
-_Last updated: November 30, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
+_Last updated: December 23, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
 
-## Current state (Nov 30, 2026)
+## Current state (Dec 23, 2026)
 
-- **Latest release:** `main` is `2eac77b` (PR #752, merged Nov 30), the **Nov 30 production-review batch**. These are Paige's triage decisions on an outside review of production, recorded as a DEC-035 amendment:
-  - #741: small headings get their word gaps back.
-  - #742: Workspace has no stage line.
-  - #743: the bulk-bar note about concerns.
-  - #746: Slack channels show only while Slack is connected.
-  - #747: 44px phone tap areas.
-  - #748: sentence-case source labels.
-  - #749: the view heading is the h1, plus per-view tab titles, a skip link and favicon.ico.
-  - #750: the Ask Blockers card lists up to 3 Questions.
-  - #751: Add Evidence submit is disabled until there is a note.
-  - #732: at 1024px and below, the Ask button hides while scrolling down.
+- **Latest release:** `main` is `d85aafe` (PR #777, merged Dec 23), the **Dec 21 QA fixes**. An exhaustive QA of the portfolio, State, Project Health, Tastemake and the town on Dec 21 found 180 items, none P0 or P1 and 24 P2. This release fixed the ai-learning P2s:
+  - State: dialogs that lost typed text on a failed send, a Review that went out of date on screen (E-04: it now says so and blocks Update and Adjust), demo re-check dates that had all gone overdue, Ask picking records of the wrong kind, the phone project picker.
+  - Project Health: PH-01 to PH-05, PH-07 and PH-09.
+  - Portfolio: archived ABA links. Town: C-01 to C-06. Evals: the eval-matrix call cap.
 
-  Checks: qa-fast 1781 passed, Deep QA 17/17 (run 46521812480), both Vercel projects deployed, `state-api` `/health` verified at `2eac77b`, and a read-only live smoke test. There was no schema change and no backup.
+  Checks: PR checks green, both Vercel projects deployed, `state-api` `/health` verified at `d85aafe`, a hands-on staging smoke test before the merge and a read-only production check after it. The State AI quality check then ran on `d85aafe` (run 51431761014): review interpretation 16/16, Ask quality 13/13, 113 model calls, about $0.09. Backup taken first: `state-pre-qa-dec21.db`.
 
-  Open from the review: #744 (Settings loading, couldn't reproduce) and #745 (project renaming), both in Backlog. The Slack channel PATCH endpoint has no auth (noted on #746; awaits Paige's risk call). Next: the paid State eval rerun for Project Health.
-- **Previous release:** `758283a` (PR #739, merged Nov 30), the **Nov 30 bug batch**:
-  - #723: a different question replaces one still loading.
-  - #716: "the <Name> folks/team…" names the other project.
-  - #717: re-check synonyms.
-  - #731: DEC-036, so Evidence is always saved when analysis can't run, resubmits are idempotent (**migration 027**), and the spend guard's Postgres query is fixed.
-  - #718: /state-evals staleness.
-  - #719: the archived LexisNexis link.
-  - #721: portfolio contrast, the /state-evals header and meta, the tracing credit line, and /state-testing-debugging redirected to /debugging-ai-systems.
+  The reports are in `docs/qa/prod-deep-qa-2026-12-21*.md` (not committed: they sit untracked in the main checkout).
+- **Releases between Nov 30 and Dec 23** (details in each PR):
+  - Dec 3, #754: Umami analytics on the portfolio and State (DEC-037).
+  - Dec 9, #755 to #765: Project Health reads Please Rewind's deploys (#757); the eval scorer judges meaning and high-severity scenarios run 5 times (DEC-038, DEC-039, #764).
+  - Dec 10, #766 to #769: the Site Insights loader (DEC-040).
+  - Dec 11, #771 to #773: the 3D town's first-load fix and load tracking (#770, #772), and walks that keep to pavements (#760).
+  - Dec 13, #774: the town's Christmas decorations (DEC-041).
+  - Dec 16, #775 and #776: town fixes.
+- **Tastemake** released its share of the Dec 21 fixes the same day (its PR #388, `main` `882002f`).
+- **Second Dec 23 release: PR #779** (`staging` to `main`; check `git log origin/main` for the merge). Three decisions Paige made on Dec 23 from the QA follow-ups, and her homepage copy:
+  - A file with more text than Evidence holds is refused (DEC-042).
+  - Ask answers "what changed in <a time window>" from History by date, in software, and names waiting Reviews in one line (DEC-043). Questions with a subject still go to the model.
+  - An outdated Review points to its source note (DEC-044).
+  - Homepage rewrite, new link-preview descriptions for nine pages, regenerated preview cards (the homepage card uses the new headline), and the homepage contact row kept on the right.
 
-  Checks: staging Deep QA 17/17 and qa-fast 1781 passed. After the merge, both Vercel projects deployed and `state-api` `/health` was verified at `758283a`. Backup taken first: `state-pre-027.db`. Follow-up: #738.
-- **Release before that:** `642fc18` (PR #737, merged Nov 30) shipped the **State V3.1 visual redesign** (#729, DEC-035 and its Nov 29–30 amendments):
-  - New tokens and fonts across every screen.
-  - Workspace count tiles with "Next in line".
-  - The Current State restyle, keeping DEC-026's reading view.
-  - The "Your decision" block on each Review.
-  - One shared 1040px page width, with the Ask button pinned to the corner and never over content above 1024px.
-  - A mono sidebar with no icons, and phone tabs as four equal columns with a More menu.
-  - Accessibility fixes: axe shows no violations on the main pages at 375px and 1280px.
-
-  The release also carried another session's portfolio change (`e6ae5cf`, same-tab links) and #730 (Project Health, merged into staging first).
-- **Release checks on `ce44c0f` (staging):**
-  - CI (`python`, `javascript`, `changes`) green.
-  - Both Vercel projects built.
-  - State Deep QA 17/17 on `1029c7b` (State code identical; `ce44c0f` only added #730's Project Health file).
-  - `make qa-fast` 1766 passed locally.
-  - No model-sensitive change, so no `qa-release`.
-  - After the merge, both Vercel projects deployed and `state-api` `/health` was verified at `642fc18`. The live app showed the V3.1 Workspace against the production API with the Northstar baseline (7 / 1 / 3).
-- **Phase 5 report:** `docs/qa/v31-phase5-regression-2026-11-29.md`. Design reference: `docs/design/state-v3.1/` (DEC-035 wins where they differ).
-- **`staging`:** equal to `main` plus this status update.
+  No schema change, so no backup. Checks before the merge: `make qa-fast` 1945 passed; a hands-on pass of every changed flow on staging `e9e7861`, including a genuinely outdated Review (add a note that proposes a change to an item an open Review already targets, then accept the older Review); the State AI quality check on staging (run 51457833041): review and Ask suites pass, 0 high-severity, 0 flaked, 113 model calls, about $0.09.
+- **Tastemake, not merged:** branch `docs/setup-favorites-tried` (local, `02564ab`) rewrites the setup-favorites rule in its docs and comments to match the app (Paige, Dec 23). Merging its `main` deploys production and needs her OK.
+- **Follow-up from this release:** #778, keep the demo's dates fresh and clear out visitors' leftovers (Backlog; product questions for Paige inside).
+- **`staging`:** the same content as `main` after PR #779.
 - **Production:** portfolio `https://www.contextswitch.tech/`, State `https://state.contextswitch.tech/`, API `https://state-api-6waw.onrender.com`.
   - **Data:** SQLite on the `state-api` persistent disk (`/var/data/state.db`), not Postgres; backups per `CLAUDE.md`.
-  - **Backups on the disk (Nov 30):** `state-pre-027.db` (before #739), plus older `state-pre-022-eval-scoring-version.db`, `state-pre-023-project-health-claims.db`, `state-pre-nov13-promotion.db`, `state-pre-662.db` and `state-pre-025-026.db`. Paige chose on Nov 30 to keep them for now.
+  - **Backups on the disk:** `state-pre-qa-dec21.db` (Dec 23; raise deleting it around Jan 6, 2027) plus the older ones listed in `docs/history/PROJECT_STATUS_2026-11-30.md`, which Paige chose to keep.
 - **Model:** `claude-haiku-5-5` (code default). Rollback and model history: `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md`.
 - **Spend:** State has a $50/day cap on recorded model spend (DEC-014). Project Health's paid actions are open to anyone with cooldowns (DEC-012).
-- **Release checks:** `make qa-fast` (free, no model calls) and `make qa-release` (paid on model-sensitive changes). Deep QA on staging is the browser gate. CI runs on Linux: check its result after every staging push, because two V3.1 tests passed on macOS and failed there.
-- **Open from V3.1 (Backlog unless noted):**
-  - #731 (closed): the bundle's Add Evidence states are still to be designed; there is no card for them yet.
-  - #732: phone and tablet Ask placement (released in #752: hides on scroll down).
-  - #733: Ask answer categories.
-  - #734: Current State item metadata.
-  - #735: Current State prose scanning.
-  - #736 (Ready): a hands-on VoiceOver pass.
-- **Open and held from before:** #696 and #701 P3 held; #712 and #713 in Backlog; #594 visitor isolation parked; #142 a learning placeholder. GitHub Issues and the **State Product** Project are the source of truth for open work.
-- **Earlier current-state section:** `docs/history/PROJECT_STATUS_2026-11-18.md`.
+- **Release checks:** `make qa-fast` (free, no model calls) and `make qa-release` (paid on model-sensitive changes). Deep QA on staging is the browser gate. CI runs on Linux: check its result after every staging push. Before proposing a promotion, click through the changed flows on staging by hand and clean up the test data.
+- **Open from the Dec 21 QA:** the P3 and P4 items in the reports are not triaged into Issues. Not checked by anyone: a real phone, Safari, screen readers.
+- **Open and held from before:** #753 (the Slack channel PATCH endpoint has no auth; Paige's risk call), #744 and #745 in Backlog, #733 to #736 from V3.1, #696 and #701 P3 held, #712 and #713 in Backlog, #594 visitor isolation parked, #142 a learning placeholder. GitHub Issues and the **State Product** Project are the source of truth for open work.
+- **Earlier current-state sections:** `docs/history/PROJECT_STATUS_2026-11-30.md`, `docs/history/PROJECT_STATUS_2026-11-18.md`.
 - **Other repos:** Tastemake (`~/code/tastemake`, see its `docs/HANDOFF.md`); Authority Lab (`~/code/authority-lab`).
 
 ## Deploy verification rule

@@ -9,6 +9,9 @@ Each one replaces a model answer for a kind of question the model answered badly
   Northstar's. Software says which project Ask is answering from and declines.
 - #687 follow-ups without the earlier answer: "What source supports that?" was answered about unrelated records.
   Software asks for the whole question; earlier answers are still not passed through (a separate product change).
+- D-04 (Dec 21 QA; Paige, Dec 23) what changed in a time window: asked "What changed in the last 7 days?", the model
+  listed August's changes and never said nothing changed in the window. Software reads the window, lists the History
+  entries inside it, or says there are none and when the last accepted change was.
 
 Every answer here is an ordinary Ask envelope (claims and sections citing real records of the active project), so the
 drawer, Copy and the eval scorers read it like any other answer. `timing.pipeline` says which software answer it was.
@@ -22,9 +25,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Any, Mapping
 
 from ask_contract import AskAnswerItem, AskAnswerSection, AskClaim, AskSelection, AskSynthesis
+from ask_claims import fixed_headline
 from ask_display import claim_lines
+from ask_time_window import Window, format_range, parse_window
 from db import project_id_of
-from review_service import list_presented_reviews, list_questions, list_state
+from review_service import list_history, list_presented_reviews, list_questions, list_state
 
 STATE_LABEL = "Current State"
 MAX_LISTED = 8          # AskAnswerSection.items limit
@@ -78,9 +83,11 @@ def format_confirmed(value: str | None, asker_zone: tzinfo | None, today: date |
     return text
 
 
-def _envelope(connection: Any, answer: AskSynthesis, *, pipeline: str, started: float, state_ids: list[str] | None = None) -> dict[str, Any]:
+def _envelope(connection: Any, answer: AskSynthesis, *, pipeline: str, started: float, state_ids: list[str] | None = None,
+              history_ids: list[str] | None = None) -> dict[str, Any]:
     answer.summary = "\n".join(claim_lines(answer.model_dump()))
-    selection = AskSelection(job=answer.job, state_ids=list(dict.fromkeys(state_ids or []))[:12])
+    selection = AskSelection(job=answer.job, state_ids=list(dict.fromkeys(state_ids or []))[:12],
+                             history_ids=list(dict.fromkeys(history_ids or []))[:12])
     reviews = list_presented_reviews(connection, "open")
     questions = list_questions(connection, "open")
     total_ms = round((time.perf_counter() - started) * 1000)
@@ -485,6 +492,122 @@ def followup_answer(connection: Any, query: str, previous_answer: Mapping[str, A
 
 
 # --------------------------------------------------------------------------------------------------------------------
+# D-04: what changed in a time window
+
+HISTORY_LABEL = "History"
+_CHANGE_WORDS = {"changed", "changes", "updated", "updates"}
+# "change" and "new" count only in these shapes: "did anything change", "any change", "what's new", "anything new".
+_CHANGE_PHRASES = re.compile(
+    r"\b(?:did|does|has|have|had)\b[^?.!]*\bchange\b|\bany\s+change\b"
+    r"|\b(?:what(?:'s|\s+is|s)?|anything|something|nothing)\s+new\b"
+)
+# Every other word of the question must be one of these. A word that isn't (a subject: "budget", "Dana"; a different
+# question: "why", "who", "should", "pending", "next") sends the question to the model as before. Software answers only
+# the plain question, where "the History entries in the window" is the whole answer.
+_CHANGE_FILLER = _CHANGE_WORDS | {
+    "change", "new",
+    "what", "whats", "s", "is", "are", "was", "were", "has", "have", "had", "did", "do", "does", "been", "be", "there",
+    "the", "a", "an", "any", "anything", "something", "nothing", "everything", "all", "in", "on", "at", "of", "to",
+    "for", "from", "over", "during", "within", "so", "far", "and", "me", "us", "we", "our", "i", "you", "it", "that",
+    "this", "please", "tell", "show", "list", "give", "summarize", "summarise", "summary", "recap", "quick", "brief",
+    "briefly", "project", "record", "records", "state", "current", "history", "here", "just", "only", "exactly",
+    "else", "how", "many", "much", "number", "count", "got", "get", "made", "make", "accepted", "approved", "things",
+    "stuff", "items", "item", "facts", "fact", "up", "with", "about", "by", "hi", "hey", "ok", "okay", "thanks",
+}
+
+
+def changes_window(query: str, today: date) -> Window | None:
+    """The window of a plain "what changed in <window>" question, or None when the model should answer it."""
+    text = (query or "").lower().replace("’", "'")
+    window = parse_window(text, today)
+    if window is None:
+        return None
+    rest = text[:window.span[0]] + " " + text[window.span[1]:]
+    words = _words(rest)
+    if not (_CHANGE_WORDS & set(words) or _CHANGE_PHRASES.search(rest)):
+        return None
+    if any(word not in _CHANGE_FILLER for word in words):
+        return None
+    return window
+
+
+def _timestamp_text(value: Any) -> str:
+    return str(value or "").replace("T", " ")
+
+
+def _history_card(entry: Mapping[str, Any], asker_zone: tzinfo | None, today: date) -> AskAnswerItem:
+    """One History entry in the record's own words (the same shapes ask_claims.canonical_card writes), dated in the
+    asker's time zone like the History view."""
+    quoted = lambda value: f"“{' '.join(str(value or '').split())[:300]}”"    # noqa: E731
+    old, new = entry.get("old_statement"), entry.get("new_statement")
+    kind = str(entry.get("transition_type") or "")
+    if kind == "retired":
+        text = f"Removed: {quoted(old or new)}"
+    elif old:
+        text = f"Changed from {quoted(old)} to {quoted(new)}"
+    else:
+        text = f"Added: {quoted(new)}"
+    detail = f"Accepted {format_confirmed(_timestamp_text(entry.get('changed_at')), asker_zone, today)}"
+    return AskAnswerItem(text=text[:700], record_type="history", record_id=str(entry["id"]), detail=detail, wording="record")
+
+
+def changes_window_answer(connection: Any, query: str, *, asker_zone: tzinfo | None = None, today: date | None = None,
+                          started: float | None = None) -> dict[str, Any] | None:
+    """D-04 (Paige, Dec 23): "What changed in the last 7 days?" is answered from History by date, never by the model.
+
+    It lists the accepted changes to Current State (History entries) whose date falls in the window, in the asker's
+    time zone, or says there are none and when the last accepted change was. Pending Reviews and notes added in the
+    window are not changes and are not listed; when Reviews are waiting, one closing line gives their count and says
+    they have not changed Current State. None when the question isn't a plain one about a window this can read."""
+    today = today or date.today()
+    window = changes_window(query, today)
+    if window is None:
+        return None
+    started = time.perf_counter() if started is None else started
+    history = list_history(connection)      # newest first
+    inside = []
+    for entry in history:
+        moment = _local_datetime(_timestamp_text(entry.get("changed_at")), asker_zone)
+        if moment is not None and window.start <= moment.date() <= window.end:
+            inside.append(entry)
+    when = f"{window.phrase} ({format_range(window.start, window.end, today)})"
+    claims: list[AskClaim] = []
+    sections: list[AskAnswerSection] = []
+    shown: list[Mapping[str, Any]] = []
+    if inside:
+        count = len(inside)
+        claims.append(AskClaim(text=f"{count} accepted {'change' if count == 1 else 'changes'} to Current State {when}."))
+        shown = inside[:MAX_LISTED]
+        sections.append(AskAnswerSection(kind="changes", title=f"Changed {window.phrase}",
+                                         items=[_history_card(x, asker_zone, today) for x in shown]))
+        if count > MAX_LISTED:
+            claims.append(AskClaim(text=f"The {MAX_LISTED} most recent are listed here; History lists all of them."))
+    else:
+        claims.append(AskClaim(text=f"No accepted change to Current State {when}."))
+        if history:
+            last = history[0]
+            last_when = format_confirmed(_timestamp_text(last.get("changed_at")), asker_zone, today)
+            last_when = last_when if last_when.startswith("on ") else f"on {last_when}"
+            claims.append(AskClaim(text=f"The last accepted change was {last_when}."[:300], basis="history",
+                                   primary_record_id=str(last["id"]), label=HISTORY_LABEL))
+            shown = [last]
+            sections.append(AskAnswerSection(kind="changes", title="Last accepted change",
+                                             items=[_history_card(last, asker_zone, today)]))
+        else:
+            claims.append(AskClaim(text="This project's History has no accepted changes yet."))
+    # Paige, Dec 23: a Review that is waiting has changed nothing, and the answer says so in one line instead of
+    # leaving it out. It counts the Reviews waiting now (whenever they were proposed) and never lists them as changes.
+    waiting = len(list_presented_reviews(connection, "open"))
+    if waiting:
+        claims.append(AskClaim(text=(
+            "1 Review is waiting and has not changed Current State." if waiting == 1
+            else f"{waiting} Reviews are waiting and have not changed Current State.")))
+    answer = AskSynthesis(job="historical", headline=fixed_headline("historical"), claims=claims, sections=sections)
+    return _envelope(connection, answer, pipeline="software_changes_window", started=started,
+                     history_ids=[str(x["id"]) for x in shown])
+
+
+# --------------------------------------------------------------------------------------------------------------------
 
 
 def software_answer(connection: Any, query: str, previous_answer: Mapping[str, Any] | None = None, *,
@@ -493,4 +616,5 @@ def software_answer(connection: Any, query: str, previous_answer: Mapping[str, A
     started = time.perf_counter()
     return (other_project_answer(connection, query, started=started)
             or followup_answer(connection, query, previous_answer, started=started)
-            or recheck_answer(connection, query, asker_zone=asker_zone, today=today, started=started))
+            or recheck_answer(connection, query, asker_zone=asker_zone, today=today, started=started)
+            or changes_window_answer(connection, query, asker_zone=asker_zone, today=today, started=started))
