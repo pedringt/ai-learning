@@ -986,3 +986,72 @@ The decorations add about 12,400 bulbs. They are drawn without real light source
 
 **Revisit when**
 A real phone shows a lower frame rate in season, or Paige wants a different look, dates, or decorations for another holiday.
+
+### DEC-042 — A file with more text than Evidence holds is refused, never read in part
+
+**Status:** Decided (Paige, Dec 23)
+**Date:** 2026-12-23
+**Related:** Dec 21 QA finding E-03, `state-project-complete/upload_text.py`, `test_upload_text_limit_e03.py`, DEC-036
+
+**Decision**
+- A file whose text is longer than one piece of Evidence holds (100,000 characters, the same limit as pasted text) is refused. Nothing is saved, and the message gives the limit and the file's length and says to split the file.
+- This applies to both upload routes: Add Evidence and Starting State.
+
+**Why**
+Both routes used to cut the text to 100,000 characters and answer "Evidence added". State then interpreted the first part of a long document, and nothing told the person the rest was never read. A proposal drawn from half a document looks the same as one drawn from all of it. Pasted text over the same limit was already refused, so the two ways of adding the same note behaved differently.
+
+**Rejected / deferred**
+- Reading the first 100,000 characters and saying so on the note. It keeps a partial reading in the record.
+- Splitting a long file into several pieces of Evidence automatically. Not built; it would need a rule for where to split and how the pieces relate.
+
+**Revisit when**
+People regularly have single documents over the limit, or the limit itself changes.
+
+### DEC-043 — Ask answers "what changed in <a time window>" from History by date, in software
+
+**Status:** Decided (Paige, Dec 23)
+**Date:** 2026-12-23
+**Related:** Dec 21 QA finding D-04, `state-project-complete/ask_time_window.py`, `ask_software_answers.py` (`changes_window_answer`), `test_ask_changes_window_d04.py`, `test_ask_changes_window_d04_browser.py`, #692, DEC-029
+
+**Decision**
+- A plain question about what changed in a time window ("What changed in the last 7 days?", "What's new this week?", "Any changes since Monday?", "What changed in November?") is answered by software, with no model call. Software works out the window from the asker's date and time zone, and lists the History entries (accepted changes to Current State) dated inside it, newest first, up to 8.
+- When no History entry falls in the window, the answer says so, prints the dates it used, and gives the last accepted change with its date. A project with no History says that.
+- The answer always prints the dates of the window, so a reading the asker didn't mean is visible.
+- No prompt changed. A question with anything else in it (a subject such as "the budget", a person, "why", "who", "should", "pending", a window software can't read exactly) goes to the model as before. So does the "What changed recently?" starter.
+
+**How windows are read** (in `ask_time_window.py`, each easy to change)
+- "Last week", "last month" and "last year" with no "the" and no number mean the previous calendar week (Monday to Sunday), month or year. "In the last week", "the past week" and "last 7 days" count back from today.
+- "This week" starts on Monday. "Since Monday" is the most recent Monday before today.
+- A date with no year is the most recent such date that is not in the future.
+- Not read, so the model answers: hours ("the last 24 hours"), vague spans ("the last few days", "over the weekend"), two windows in one question, ranges ("between March and May"), and anything in the future.
+
+**Why**
+On production the model answered "What changed in the last 7 days?" and "past week" with changes from August and never said that nothing had changed in the window (2 of 2, Dec 21). Which entries fall between two dates is arithmetic on recorded dates. Software does that exactly; the model was guessing. This follows #692, where re-check dates moved to software for the same reason.
+
+**Known limits**
+- Pending Reviews and notes added in the window are not changes to Current State, so the answer does not list them. It says "accepted change to Current State" so that what was counted is clear.
+- A windowed question about one subject ("What changed about the budget in the last 7 days?") still goes to the model, and can still show the D-04 behaviour.
+
+**Revisit when**
+Windowed questions about a subject show the same failure in use, or Paige wants the answer to also mention Reviews waiting or notes added in the window.
+
+### DEC-044 — An outdated Review points to its source note for a new proposal
+
+**Status:** Decided (Paige, Dec 23)
+**Date:** 2026-12-23
+**Related:** Dec 21 QA finding E-04, DEC-006, `implementation-context-prototype/context-open-items-view.js` (`staleNextStepHtml`), `state-stale-review-tests.js`, `test_stale_review_e04_browser.py`
+
+**Decision**
+- A Review whose Current State item changed or was removed after the change was proposed still can't be applied, and "Keep Current State as is" still closes it (E-04, released Dec 23).
+- The card now also says how to get a new proposal and links to the note it came from: choose "Keep Current State as is", then use "Propose for Current State" on the note.
+- No new button and no new model path. "Propose for Current State" is the existing explicit promotion (DEC-006). The note offers it only when no Review on that note is open, which is why the card gives the steps in that order.
+
+**Why**
+The outdated card explained what happened but left the person with one move, closing it. The note that prompted the Review is usually still relevant: the item changed, the note didn't. The way to have State read it again against the item as it is now already existed, two screens away and unnamed.
+
+**Rejected / deferred**
+- A "Propose again" button on the card that closes the Review and re-reads the note in one step. It adds a second way to start a model call and a new combined action to explain.
+- Re-reading the note automatically when a Review goes out of date. A model call nobody asked for, and a new Review appearing on its own.
+
+**Revisit when**
+People close outdated Reviews without ever using the note, or ask for the one-step version.
