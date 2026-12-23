@@ -167,6 +167,10 @@ def _answer(db_url, query, today=TODAY, zone=SEATTLE):
         return changes_window_answer(connection, query, today=today, asker_zone=zone)
 
 
+# Paige, Dec 23: when Reviews are waiting, the answer closes with their count and says they changed nothing.
+DEMO_WAITING = "7 Reviews are waiting and have not changed Current State."
+
+
 def test_nothing_in_the_window_says_so_and_gives_the_last_accepted_change(db_url):
     with _client(db_url):
         result = _answer(db_url, "What changed in the last 7 days?")
@@ -176,6 +180,7 @@ def test_nothing_in_the_window_says_so_and_gives_the_last_accepted_change(db_url
     assert [c["text"] for c in answer["claims"]] == [
         "No accepted change to Current State in the last 7 days (December 16–23).",
         "The last accepted change was on August 28.",
+        DEMO_WAITING,
     ]
     last = answer["claims"][1]
     assert (last["basis"], last["primary_record_id"], last["label"]) == ("history", LAST_DEMO_CHANGE, "History")
@@ -203,7 +208,7 @@ def test_changes_inside_the_window_are_listed_newest_first(db_url):
     with _client(db_url):
         result = _answer(db_url, "What changed since August 25?")
     answer = result["answer"]
-    assert [c["text"] for c in answer["claims"]] == ["4 accepted changes to Current State since August 25 (August 25 – December 23)."]
+    assert [c["text"] for c in answer["claims"]] == ["4 accepted changes to Current State since August 25 (August 25 – December 23).", DEMO_WAITING]
     [section] = answer["sections"]
     assert section["title"] == "Changed since August 25"
     assert [i["record_id"] for i in section["items"]] == [
@@ -217,7 +222,7 @@ def test_changes_inside_the_window_are_listed_newest_first(db_url):
 def test_one_change_is_singular_and_a_single_day_prints_one_date(db_url):
     with _client(db_url):
         answer = _answer(db_url, "what changed yesterday", today=date(2026, 8, 29))["answer"]
-    assert [c["text"] for c in answer["claims"]] == ["1 accepted change to Current State yesterday (August 28)."]
+    assert [c["text"] for c in answer["claims"]] == ["1 accepted change to Current State yesterday (August 28).", DEMO_WAITING]
 
 
 def test_more_than_eight_lists_the_eight_most_recent_and_says_so(db_url):
@@ -226,6 +231,7 @@ def test_more_than_eight_lists_the_eight_most_recent_and_says_so(db_url):
     assert [c["text"] for c in answer["claims"]] == [
         "10 accepted changes to Current State in August (August 1–31).",
         "The 8 most recent are listed here; History lists all of them.",
+        DEMO_WAITING,
     ]
     assert len(answer["sections"][0]["items"]) == 8
     assert answer["sections"][0]["items"][0]["record_id"] == LAST_DEMO_CHANGE
@@ -345,3 +351,39 @@ def test_the_starter_prompt_in_the_app_is_the_one_this_file_checks():
     from pathlib import Path
     source = (Path(__file__).resolve().parent.parent / "implementation-context-prototype" / "context-product-polish.js").read_text()
     assert json.dumps(STARTER)[1:-1] in source or STARTER in source
+
+
+def test_waiting_reviews_get_one_line_and_are_never_listed_as_changes(db_url):
+    """The line counts the Reviews waiting now. It appears with or without changes in the window, says they changed
+    nothing, cites no record, and adds no card: a waiting Review is not a change."""
+    with _client(db_url) as client:
+        waiting = len(client.get("/api/reviews").json()["items"])
+        assert waiting == 7
+        for question in ("What changed in the last 7 days?", "What changed in August?"):
+            answer = _answer(db_url, question)["answer"]
+            line = answer["claims"][-1]
+            assert line["text"] == DEMO_WAITING
+            assert not line.get("primary_record_id") and not line.get("label")
+            assert all(section["kind"] == "changes" for section in answer["sections"])
+            assert all(item["record_id"].startswith("demo-history-") for section in answer["sections"] for item in section["items"])
+
+
+def test_one_waiting_review_is_singular_and_none_adds_no_line(db_url):
+    with _client(db_url) as client:
+        reviews = client.get("/api/reviews").json()["items"]
+        for review in reviews[1:]:
+            with connect(db_url) as connection:
+                connection.execute("UPDATE review_issues SET status='resolved', resolution='not_applied' WHERE id=?", (review["id"],))
+                connection.commit()
+        assert len(client.get("/api/reviews").json()["items"]) == 1
+        answer = _answer(db_url, "What changed in the last 7 days?")["answer"]
+        assert answer["claims"][-1]["text"] == "1 Review is waiting and has not changed Current State."
+        with connect(db_url) as connection:
+            connection.execute("UPDATE review_issues SET status='resolved', resolution='not_applied' WHERE id=?", (reviews[0]["id"],))
+            connection.commit()
+        answer = _answer(db_url, "What changed in the last 7 days?")["answer"]
+        assert [c["text"] for c in answer["claims"]] == [
+            "No accepted change to Current State in the last 7 days (December 16–23).",
+            "The last accepted change was on August 28.",
+        ]
+

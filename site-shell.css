@@ -446,6 +446,8 @@ html body .portfolio-contact a:focus-visible { outline:2px solid #635d6a; outlin
 html body #ai-cs-mock .page-closing { display:flex; align-items:baseline; justify-content:space-between; gap:16px 28px; }
 html body #ai-cs-mock .page-closing p { flex:1; font-size:14px; font-weight:500; }
 html body #ai-cs-mock .page-closing .portfolio-contact { flex:0 0 auto; margin:0; padding:0; border:0; }
+/* Dec 23: a closing with no sentence (the homepage) keeps its contact row at the right edge, like the other pages. */
+@media(min-width:981px) { html body #ai-cs-mock .page-closing .portfolio-contact:only-child { margin-left:auto; } }
 html body .portfolio-contact > * { white-space:nowrap; }
 @media(max-width:980px) {
   html body #ai-cs-mock .page-closing { flex-direction:column; align-items:stretch; }

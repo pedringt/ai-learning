@@ -557,7 +557,8 @@ def changes_window_answer(connection: Any, query: str, *, asker_zone: tzinfo | N
 
     It lists the accepted changes to Current State (History entries) whose date falls in the window, in the asker's
     time zone, or says there are none and when the last accepted change was. Pending Reviews and notes added in the
-    window are not changes and are not listed. None when the question isn't a plain one about a window this can read."""
+    window are not changes and are not listed; when Reviews are waiting, one closing line gives their count and says
+    they have not changed Current State. None when the question isn't a plain one about a window this can read."""
     today = today or date.today()
     window = changes_window(query, today)
     if window is None:
@@ -594,6 +595,13 @@ def changes_window_answer(connection: Any, query: str, *, asker_zone: tzinfo | N
                                              items=[_history_card(last, asker_zone, today)]))
         else:
             claims.append(AskClaim(text="This project's History has no accepted changes yet."))
+    # Paige, Dec 23: a Review that is waiting has changed nothing, and the answer says so in one line instead of
+    # leaving it out. It counts the Reviews waiting now (whenever they were proposed) and never lists them as changes.
+    waiting = len(list_presented_reviews(connection, "open"))
+    if waiting:
+        claims.append(AskClaim(text=(
+            "1 Review is waiting and has not changed Current State." if waiting == 1
+            else f"{waiting} Reviews are waiting and have not changed Current State.")))
     answer = AskSynthesis(job="historical", headline=fixed_headline("historical"), claims=claims, sections=sections)
     return _envelope(connection, answer, pipeline="software_changes_window", started=started,
                      history_ids=[str(x["id"]) for x in shown])

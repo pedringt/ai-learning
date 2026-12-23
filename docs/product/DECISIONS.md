@@ -1030,10 +1030,11 @@ On production the model answered "What changed in the last 7 days?" and "past we
 
 **Known limits**
 - Pending Reviews and notes added in the window are not changes to Current State, so the answer does not list them. It says "accepted change to Current State" so that what was counted is clear.
+- When Reviews are waiting, the answer closes with one line: "N Reviews are waiting and have not changed Current State." (Paige, Dec 23, after reviewing the draft). It counts the Reviews waiting now, whenever they were proposed, appears only when there is at least one, cites no record and adds no card.
 - A windowed question about one subject ("What changed about the budget in the last 7 days?") still goes to the model, and can still show the D-04 behaviour.
 
 **Revisit when**
-Windowed questions about a subject show the same failure in use, or Paige wants the answer to also mention Reviews waiting or notes added in the window.
+Windowed questions about a subject show the same failure in use, or Paige wants the answer to also mention notes added in the window, or to count only the Reviews proposed inside the window.
 
 ### DEC-044 — An outdated Review points to its source note for a new proposal
 
