@@ -16,10 +16,26 @@ logger = logging.getLogger("state.upload")
 
 UPLOAD_EXTENSIONS = {".txt", ".md", ".pdf", ".docx"}
 UPLOAD_MAX_BYTES = 15_000_000
+# The most text one piece of Evidence holds: the same limit the pasted-text routes enforce (api_models.py).
+UPLOAD_MAX_CHARS = 100_000
 
 
 def unreadable(message: str, code: str = "unreadable_file") -> HTTPException:
     return HTTPException(status_code=422, detail={"code": code, "error_details": {"error_message": message}})
+
+
+def refuse_too_much_text(content: str) -> None:
+    """A file with more text than one piece of Evidence holds is refused, like pasted text over the limit (E-03).
+
+    Until Dec 23 the text was cut to the limit and reported as "Evidence added", so the model read the first part of
+    a long document and nobody was told. Paige's decision: never read a file in part.
+    """
+    if len(content) > UPLOAD_MAX_CHARS:
+        raise unreadable(
+            f"That file has more text than State can read at once ({UPLOAD_MAX_CHARS:,} characters; this file has "
+            f"{len(content):,}). Split it into smaller files and add each one.",
+            code="too_much_text",
+        )
 
 
 def extract_upload_text(raw: bytes, extension: str) -> str:

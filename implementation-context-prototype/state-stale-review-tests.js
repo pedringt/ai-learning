@@ -54,9 +54,24 @@ const removed=card({stale_reason:'state_not_active'});
 check('a Review whose item was removed says so',note(removed).includes('The item this would change has since been removed from Current State, so the proposal can no longer be applied. You can keep Current State as is.'),note(removed));
 check('and blocks Update and Adjust the same way',/ disabled/.test(btn(removed,'review-update'))&&/ disabled/.test(btn(removed,'open-adjust-review'))&&!/ disabled/.test(btn(removed,'review-keep')));
 
+// Dec 23 (Paige, "point to the note"): the outdated card says how to get a fresh proposal and links to its source note
+const nextStep=html=>(html.match(/<span class="review-blocked-next">[\s\S]*?<\/span>/)||[''])[0];
+const sourceLink=html=>(nextStep(html).match(/<button[^>]*>[^<]*<\/button>/)||[''])[0];
+check('an outdated Review says how to get a new proposal, in the order that works',/choose &ldquo;Keep Current State as is&rdquo; here, then use &ldquo;Propose for Current State&rdquo; on the note\./.test(nextStep(stale)),nextStep(stale));
+check('and links to its source note with the read-only open-source action',sourceLink(stale).includes('data-action="open-review-source"')&&sourceLink(stale).includes('data-evidence-id="e1"')&&sourceLink(stale).includes('data-review-id="r-training"')&&sourceLink(stale).includes('>Open the source note<'),sourceLink(stale));
+check('the same line shows when the item was removed',sourceLink(removed).includes('data-evidence-id="e1"'),nextStep(removed));
+check('the link is not disabled and is not one of the decision buttons',!/ disabled/.test(sourceLink(stale))&&!/review-update|review-keep|open-adjust-review|promote-evidence/.test(sourceLink(stale)),sourceLink(stale));
+check('the card adds no "propose" button of its own: the step stays on the note',!stale.includes('data-action="promote-evidence"'));
+check('the disabled buttons are described by the reason only, not by the link text',(stale.match(/<span id="review-blocked-r-training">([\s\S]*?)<\/span>/)||[])[1]?.endsWith('You can keep Current State as is.'),stale);
+check('a Review that still fits shows no such line',nextStep(fresh)==='');
+check('the names in the line are the labels the app really uses',read('context-notes-view.js').includes('>Propose for Current State</button>')&&/Keep Current State as is/.test(btn(stale,'review-keep')+stale),btn(stale,'review-keep'));
+// the note for a Review with an open decision offers no "Propose" yet, which is why the line says to keep first
+check('"Propose for Current State" is offered only once no Review on the note is open',/canProposeForCurrentState=!!n\.evidenceId && \['accepted','reviewed','no_review_needed'\]\.includes\(n\.status\)/.test(read('context-notes-view.js'))&&/:open\.length\?'pending'/.test(read('context-backend-sync.js')));
+
 // A missing source keeps its own note (one note, one id)
 const missing=card({stale_reason:'stale_state_version',evidence_content:null,evidence_items:[]});
 check('a Review with no recorded source keeps that note and shows only one',(missing.match(/class="review-blocked-note"/g)||[]).length===1&&note(missing).includes('No source Evidence is recorded'),note(missing));
+check('and offers no source-note link, since there is no note to open',nextStep(missing)==='');
 
 // A refused decision reloads the list
 const actions=read('context-app-review-actions.js');

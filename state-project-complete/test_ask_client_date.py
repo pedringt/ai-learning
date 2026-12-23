@@ -21,6 +21,9 @@ from test_ask_r9 import FakeAskProvider
 
 
 TODAY = date(2026, 3, 15)  # far from the real date, so a pin that did not apply would fail
+# A question the model answers. These tests used "What changed today?", which software answers by date since D-04
+# (Dec 23); test_the_software_answer_uses_the_askers_day_too below keeps that question covered.
+MODEL_QUESTION = "What is due today?"
 
 
 class _PinnedDate(date):
@@ -56,7 +59,7 @@ def test_the_prompt_states_the_askers_day(tmp_path):
     provider, client = _client(tmp_path)
     yesterday = TODAY - timedelta(days=1)
     with client:
-        response = client.post("/api/ask", json={"query": "What changed today?", "client_date": yesterday.isoformat()})
+        response = client.post("/api/ask", json={"query": MODEL_QUESTION, "client_date": yesterday.isoformat()})
         assert response.status_code == 200
     prompts = "\n".join(prompt for _kind, prompt in provider.prompts)
     assert f"Today's date is {yesterday.isoformat()}" in prompts
@@ -66,7 +69,7 @@ def test_the_prompt_states_the_askers_day(tmp_path):
 def test_a_request_without_client_date_still_works(tmp_path):
     provider, client = _client(tmp_path)
     with client:
-        response = client.post("/api/ask", json={"query": "What changed today?"})
+        response = client.post("/api/ask", json={"query": MODEL_QUESTION})
         assert response.status_code == 200
     assert f"Today's date is {TODAY.isoformat()}" in "\n".join(prompt for _kind, prompt in provider.prompts)
 
@@ -75,7 +78,7 @@ def test_the_cache_keys_on_the_askers_day(tmp_path):
     provider, client = _client(tmp_path)
     today, yesterday = TODAY, TODAY - timedelta(days=1)
     with client:
-        q = {"query": "What changed today?"}
+        q = {"query": MODEL_QUESTION}
         assert client.post("/api/ask", json={**q, "client_date": yesterday.isoformat()}).status_code == 200
         calls = len(provider.prompts)
         client.post("/api/ask", json={**q, "client_date": today.isoformat()})
@@ -86,6 +89,19 @@ def test_the_stream_endpoint_accepts_client_date(tmp_path):
     provider, client = _client(tmp_path)
     yesterday = TODAY - timedelta(days=1)
     with client:
-        response = client.post("/api/ask/stream", json={"query": "What changed today?", "client_date": yesterday.isoformat()})
+        response = client.post("/api/ask/stream", json={"query": MODEL_QUESTION, "client_date": yesterday.isoformat()})
         assert response.status_code == 200
         assert "event: final" in response.text
+
+
+def test_the_software_answer_uses_the_askers_day_too(tmp_path):
+    # D-04 (Dec 23): "What changed today?" is answered by software from History by date, and "today" is the asker's day.
+    provider, client = _client(tmp_path)
+    yesterday = TODAY - timedelta(days=1)
+    with client:
+        asked = client.post("/api/ask", json={"query": "What changed today?", "client_date": yesterday.isoformat()}).json()
+        unsent = client.post("/api/ask", json={"query": "What changed today?"}).json()
+    assert provider.prompts == [], "software answers this; the model is not called"
+    assert asked["timing"]["pipeline"] == unsent["timing"]["pipeline"] == "software_changes_window"
+    assert asked["answer"]["claims"][0]["text"] == "No accepted change to Current State today (March 14)."
+    assert unsent["answer"]["claims"][0]["text"] == "No accepted change to Current State today (March 15)."

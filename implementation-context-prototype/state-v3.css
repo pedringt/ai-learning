@@ -324,7 +324,7 @@ html body main .review-decision{margin:14px 0 0;padding:14px 16px 16px;border:1p
 html body main .review-decision-label{display:block;font-family:var(--v3-font-mono);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--v3-blue)}
 html body main .review-decision-question{margin:4px 0 12px!important;font-size:16px!important;font-weight:600!important;color:var(--v3-ink)!important}
 html body main .review-decision .review-actions{margin:0!important;padding:0!important;border:0!important}
-html body main .review-blocked-note{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-pink-bg)!important;color:var(--v3-ink)!important}
+html body main .review-blocked-note{border:1px solid var(--v3-ink)!important;border-radius:0!important;background:var(--v3-pink-bg)!important;color:var(--v3-ink)!important;padding:8px 10px!important}
 html body main .reasoning{border-top:0!important;margin-top:12px!important;padding-top:0!important}
 html body main .reasoning summary{font-family:var(--v3-font-mono)!important;font-size:12.5px!important;color:var(--v3-blue)!important;text-decoration:underline;text-underline-offset:3px}
 html body main .reasoning p{color:var(--v3-ink)!important}

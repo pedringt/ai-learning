@@ -42,7 +42,7 @@ from interpretation_pipeline_integrated import InterpretationProvider, new_id
 from interpretation_pipeline_integrated import process_evidence as _pipeline_process_evidence
 from openai_provider import OpenAIProvider
 from upload_text import UPLOAD_EXTENSIONS as _UPLOAD_EXTENSIONS, UPLOAD_MAX_BYTES as _UPLOAD_MAX_BYTES
-from upload_text import extract_upload_text as _extract_upload_text
+from upload_text import extract_upload_text as _extract_upload_text, refuse_too_much_text as _refuse_too_much_text
 from seed_demo import (
     SEEDED_PROJECT_IDS, bootstrap_demo_data, bootstrap_juniper_demo_data, delete_project_data, reset_demo_data,
 )
@@ -766,8 +766,7 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
                     "error_message": "That file has no readable text to add as Evidence.",
                 }},
             )
-        if len(content) > 100_000:
-            content = content[:100_000]
+        _refuse_too_much_text(content)
         return await run_in_threadpool(
             lambda: _submit_evidence(
                 request, content, "uploaded_note", source_name=filename or None,
