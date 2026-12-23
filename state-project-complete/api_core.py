@@ -912,7 +912,7 @@ def create_app(settings: Settings | None = None, provider: InterpretationProvide
                     name="review_conflict_refused",
                     project_id=request.headers.get("X-State-Project-Id") or None,
                     environment=getattr(settings, "environment", None),
-                    outcome=review_conflict_kind(str(exc)),
+                    outcome=getattr(exc, "kind", None) or review_conflict_kind(str(exc)),
                     status_code=409,
                 ))
             finally:

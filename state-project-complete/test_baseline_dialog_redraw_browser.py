@@ -159,3 +159,74 @@ def test_adding_a_manual_fact_reopens_the_dialog_even_without_a_banner_review_bu
 
     page.wait_for_function("document.querySelectorAll('.baseline-draft-fact').length === 3")
     assert errors == []
+
+
+def _edit_first_and_remove_second(page):
+    first, second = page.locator('.baseline-draft-fact').nth(0), page.locator('.baseline-draft-fact').nth(1)
+    edited_id, removed_id = first.get_attribute('data-proposal-id'), second.get_attribute('data-proposal-id')
+    first.locator('[data-baseline-statement]').fill('My own wording for this fact.')
+    first.locator('[data-baseline-topic]').fill('My title')
+    second.locator('[data-baseline-remove-fact]').click()
+    return edited_id, removed_id
+
+
+def _assert_edit_and_removal_kept(page, edited_id, removed_id):
+    edited = page.locator(f'.baseline-draft-fact[data-proposal-id="{edited_id}"]')
+    assert edited.locator('[data-baseline-statement]').input_value() == 'My own wording for this fact.'
+    assert edited.locator('[data-baseline-topic]').input_value() == 'My title'
+    removed = page.locator(f'.baseline-draft-fact[data-proposal-id="{removed_id}"]')
+    assert removed.get_attribute('data-removed') == 'true'
+    assert removed.locator('[data-baseline-remove-fact]').inner_text() == 'Restore'
+
+
+def test_adding_a_fact_keeps_unsaved_edits_and_removed_facts(flow):
+    """Dec 21 QA, E-01: "Add fact" reloaded the dialog through "Loading...", which dropped every edit and
+    brought every removed fact back, so Confirm would have written facts the person had removed."""
+    page, client, project, headers, gate, errors = flow
+    gate['analyzing'] = False
+    page.locator('[data-baseline-review-starting]').first.click()
+    page.locator('.baseline-draft-dialog').wait_for()
+    edited_id, removed_id = _edit_first_and_remove_second(page)
+
+    page.locator('[data-baseline-add-fact]').click()
+    page.locator('[data-baseline-new-area]').fill('Success')
+    page.locator('[data-baseline-new-topic]').fill('Success measure')
+    page.locator('[data-baseline-new-statement]').fill('Weekly status preparation takes under 30 minutes.')
+    gate['slow'] = True  # a real round trip, so the "Loading..." step is on screen for a while
+    page.locator('[data-baseline-save-new-fact]').click()
+    page.wait_for_function("document.querySelectorAll('.baseline-draft-fact').length === 3")
+
+    _assert_edit_and_removal_kept(page, edited_id, removed_id)
+    # What Confirm would send: the removed fact is still rejected, the edit is still the edit.
+    decisions = page.evaluate("""() => [...document.querySelectorAll('.baseline-draft-fact[data-proposal-id]')].map(card => ({
+      id: card.dataset.proposalId, removed: card.dataset.removed === 'true', statement: card.querySelector('[data-baseline-statement]').value}))""")
+    by_id = {d['id']: d for d in decisions}
+    assert by_id[removed_id]['removed'] and by_id[edited_id]['statement'] == 'My own wording for this fact.'
+    assert sum(d['removed'] for d in decisions) == 1
+    assert errors == []
+
+
+def test_a_refused_confirm_keeps_its_reason_and_the_edits(flow):
+    """Dec 21 QA, E-09: when the draft changed elsewhere, Confirm is refused (409) and the dialog reloads. The reload
+    used to overwrite the reason 0.3 s later and drop the person's edits (the same redraw as E-01)."""
+    page, client, project, headers, gate, errors = flow
+    gate['analyzing'] = False
+    page.locator('[data-baseline-review-starting]').first.click()
+    page.locator('.baseline-draft-dialog').wait_for()
+    edited_id, removed_id = _edit_first_and_remove_second(page)
+
+    added = client.post('/api/baseline/manual', headers=headers, json={'items': [
+        {'area_name': 'Scope', 'topic': 'Other tab', 'statement': 'A fact added from another tab.'}]})
+    assert added.status_code == 201, added.text
+    page.locator('[data-baseline-confirm-starting]').click()
+
+    page.wait_for_function("document.querySelectorAll('.baseline-draft-fact').length === 3")  # the reload happened
+    page.wait_for_timeout(400)
+    status = page.locator('.baseline-draft-status')
+    assert 'draft changed, so nothing was confirmed' in status.inner_text()
+    assert status.is_visible() and page.evaluate(
+        "() => { const r = document.querySelector('.baseline-draft-status').getBoundingClientRect();"
+        " return r.top >= 0 && r.bottom <= window.innerHeight; }")
+    _assert_edit_and_removal_kept(page, edited_id, removed_id)
+    assert client.get('/api/baseline', headers=headers).json()['status'] == 'baseline_setup'  # nothing was confirmed
+    assert errors == []

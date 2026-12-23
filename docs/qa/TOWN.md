@@ -17,18 +17,19 @@ make qa-town
 ```
 
 Starts its own local server on a free port, makes no deploy and no model call, and takes roughly 10 to 12 minutes.
-A pass is eight PASS lines and exit code 0: `8 checks, 0 failed. Pictures: <folder>`.
+A pass is nine PASS lines and exit code 0: `9 checks, 0 failed. Pictures: <folder>`.
 
 | Check | What it does |
 |---|---|
+| prompt | On first entry the how-to-move prompt (top left) and the Town Hall card are both showing and do not overlap |
 | errors | Loads the page by day and by night and fails on any script or shader error |
-| walks | A guided walk reaches the door of every place |
+| walks | A guided walk reaches the door of every place and the town gives up on none of them (a walk it cannot finish ends with the visitor placed at the door, so arriving alone proves nothing); six walks the town used to give up on are walked as well. Also plans the route between all 90 pairs of places and fails if one walks along the road, crosses more than once, or goes the long way round |
 | signal | Stands the visitor on the first crossing: the signal goes red, then green again after leaving |
 | bus | The bus waits at its stop, then drives on |
 | car | Clicks the parked pickup, waits for the officer's line and the return to Town Hall |
 | pictures | Saves one picture of each named camera view by day, plus the street by night |
 | weight | Adds up every file a first visit fetches (uncompressed sizes, so an upper bound on what the deployed page transfers) against the 10 MB budget |
-| season | Christmas decorations: none with the date pinned off; with the date pinned to December 25 they are built, raise no errors by day or night, and Town Hall and the park are still reachable. Saves `xmas-*-night.png` for looking at |
+| season | Christmas decorations: none with the date pinned off; with the date pinned to December 25 they are built, raise no errors by day or night, Town Hall and the park are still reachable, and the 90 planned routes still keep to the pavements. Saves `xmas-*-night.png` for looking at |
 
 Run part of it with `make qa-town ARGS="--only walks bus --out <folder>"`.
 

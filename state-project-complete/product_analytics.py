@@ -201,7 +201,9 @@ def _validate_event(payload: ProductEventInput) -> None:
 
 
 def review_conflict_kind(message: str) -> str:
-    """#522: which fail-closed rule refused the accept, from ReviewConflictError's message (no content kept)."""
+    """#522: which fail-closed rule refused the accept (no content kept). The two stale-proposal rules carry their
+    kind on the exception (ReviewConflictError.kind, used first by the caller); this is the fallback for the rest,
+    and still recognises the wording those two had before Dec 21."""
     text = (message or "").lower()
     if "changed after interpretation" in text:
         return "stale_state_version"

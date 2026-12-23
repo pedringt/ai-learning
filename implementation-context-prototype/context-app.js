@@ -61,7 +61,7 @@
   // receives the closure values its functions read and returns the functions this file and
   // the later modules call, under their original names. Order matters: each module only
   // receives functions from modules installed above it.
-  const {showToast,showDemoHelp,showDialog,closeDialog,showProjectSettings,addDialogHtml,showAddDialog,analyzingDialog,startAnalysisClock,stopAnalysisClock}=window.STATE_APP_DIALOGS.install({baselineSetupActive,dialogBody,esc,overlay,state});
+  const {showToast,showDemoHelp,showDialog,closeDialog,showProjectSettings,addDialogHtml,showAddDialog,reopenAddDialog,analyzingDialog,startAnalysisClock,stopAnalysisClock}=window.STATE_APP_DIALOGS.install({baselineSetupActive,dialogBody,esc,overlay,state});
   // #709: this tab's project no longer exists (deleted in another tab, or demo data reset). The server refused the
   // request and saved nothing; ask for a project instead of quietly opening another one. Writes stay blocked in
   // context-api.js until one is chosen.
@@ -754,18 +754,44 @@
   function refreshAfterEvidence(){
     hydrateBackend().catch(error=>console.warn('Evidence saved; refresh needed.',error));
   }
-  async function showAnalysisFailure(error,{draftMessage='This update needs another try.',safeContext='Your note'}={}){
+  // #731: a 503 without an evidence_id never shows its raw detail (it could be configuration text).
+  function analysisFailureMessage(error){
+    return error?.status===503&&!error?.payload?.detail?.error_details?.error_message
+      ? 'The analysis service could not complete this request. Please try again.'
+      : (error?.message||'Analysis failed.');
+  }
+  // Dec 21 QA, D-01 / E-02: what the reopened dialog says after a typed submit failed with nothing saved. A request
+  // that got no answer (offline, a dropped connection) or only a bare error page (the 502s during a backend deploy, a
+  // 500) says so in plain words instead of "Failed to fetch" / "API error 502". It does not claim the note was or was
+  // not saved: a connection can drop after the server stored it, and resubmitting the same text is duplicate-safe
+  // (DEC-036). Any other failure keeps the message it already had.
+  const SUBMIT_DID_NOT_GO_THROUGH='This didn’t go through. Your text is still here, so you can try again in a moment.';
+  function submitFailureNote(error){
+    const raw=String(error?.message||'').trim();
+    const noAnswer=!error?.status&&!error?.isTimeout;
+    const bareServerError=error?.status>=500&&/^API error \d+$/.test(raw);
+    if(noAnswer||bareServerError||!raw) return SUBMIT_DID_NOT_GO_THROUGH;
+    return `${analysisFailureMessage(error).replace(/[.\s]+$/,'')}. Your text is still here.`;
+  }
+  // `retry(note)` reopens the dialog the person typed in, with their text and `note`. Callers that have typed text to
+  // lose pass it; without it (a file, a saved draft) the plain failure dialog is shown as before.
+  async function showAnalysisFailure(error,{draftMessage='This update needs another try.',safeContext='Your note',retry=null}={}){
     state.isAnalyzing=false; stopAnalysisClock();
     if(error?.evidenceId){
       await hydrateBackend();
       showDialog(`<span class="eyebrow">Saved, but not analyzed</span><h2 id="dialogTitle">${esc(safeContext)} is safe.</h2><p>The Evidence was saved, but analysis did not finish. Retry analysis without submitting it again.</p><div class="dialog-actions"><button class="btn primary" data-action="retry-analysis" data-evidence-id="${esc(error.evidenceId)}">Retry analysis</button><button class="btn secondary" data-action="close-dialog">Close</button></div>`);
       return;
     }
-    // #731: a 503 without an evidence_id never shows its raw detail (it could be configuration text).
-    const message=error?.status===503&&!error?.payload?.detail?.error_details?.error_message
-      ? 'The analysis service could not complete this request. Please try again.'
-      : (error?.message||'Analysis failed.');
+    // #709: a project that no longer exists has its own dialog; there is nowhere to resubmit to.
+    if(retry&&!error?.projectUnavailable){ retry(submitFailureNote(error)); return; }
+    const message=analysisFailureMessage(error);
     showDialog(`<span class="eyebrow">Couldn’t analyze</span><h2 id="dialogTitle">${esc(draftMessage)}</h2><p>${esc(message)}</p><div class="dialog-actions"><button class="btn primary" data-action="close-dialog">Close</button></div>`);
+  }
+
+  // The "Add what you learned" dialog on a Question. `prefill` and `error` reopen it after a submit that did not go
+  // through (D-01 / E-02), like Add Evidence.
+  function answerQuestionDialogHtml(q,prefill='',error=''){
+    return `<span class="eyebrow">Answer question</span><h2 id="dialogTitle">${esc(q.text)}</h2>${error?`<p class="dialog-field-error" role="alert">${esc(error)}</p>`:''}<p>Add what you learned. It will go to Review before it can change current understanding.</p><textarea id="questionAnswer" rows="5" aria-label="Question answer" placeholder="What did you learn?">${esc(prefill)}</textarea><div class="dialog-actions"><button class="btn primary" data-action="submit-question-answer" data-question-id="${esc(q.id)}">Submit for review</button><button class="btn secondary" data-action="close-dialog">Cancel</button></div>`;
   }
 
   async function saveInformation(){
@@ -797,7 +823,7 @@
       }else{
         showDialog(`<span class="eyebrow">Evidence added</span><h2 id="dialogTitle">Evidence added</h2><p>${evidenceNoReviewCopy()}</p>`);
       }
-    }catch(e){ await showAnalysisFailure(e); }
+    }catch(e){ await showAnalysisFailure(e,{retry:note=>reopenAddDialog(text,note)}); }
   }
 
   // Issue #140: same Evidence -> interpretation -> Review flow as
@@ -1041,7 +1067,7 @@
     else if(act==='mark-blocking'){const q=state.data.questions.find(x=>x.id===a.dataset.questionId);if(q)showDialog(`<span class="eyebrow">Blocking question</span><h2 id="dialogTitle">What does this block?</h2><p>A question is blocking only when a concrete project dependency cannot move without the answer.</p><p><strong>${esc(q.text)}</strong></p><input id="questionBlocks" class="dialog-input" aria-label="Blocked dependency" placeholder="Example: Security approval for pilot data flow"><div class="dialog-actions"><button class="btn primary" data-action="save-blocking" data-question-id="${q.id}">Mark blocking</button><button class="btn secondary" data-action="close-dialog">Cancel</button></div>`);}
     else if(act==='save-blocking'){const q=state.data.questions.find(x=>x.id===a.dataset.questionId);const blocks=document.getElementById('questionBlocks')?.value.trim();if(q&&blocks){try{const updated=await API.setQuestionBlocking(q.id,true,blocks);q.blocking=!!updated.blocking;q.blocks=updated.blocks||blocks;closeDialog();renderOpenItems();}catch(err){showDialog(`<span class="eyebrow">Couldn’t update question</span><h2 id="dialogTitle">Question is still open.</h2><p>${esc(err.message)}</p>`);}}}
     else if(act==='unmark-blocking'){const q=state.data.questions.find(x=>x.id===a.dataset.questionId);if(q){try{const updated=await API.setQuestionBlocking(q.id,false,null);q.blocking=!!updated.blocking;q.blocks=updated.blocks||null;closeDialog();renderOpenItems();}catch(err){showDialog(`<span class="eyebrow">Couldn’t update question</span><h2 id="dialogTitle">Blocking status was not changed.</h2><p>${esc(err.message)}</p>`);}}}
-    else if(act==='answer-question'){ const q=state.data.questions.find(x=>x.id===a.dataset.questionId); if(q) showDialog(`<span class="eyebrow">Answer question</span><h2 id="dialogTitle">${esc(q.text)}</h2><p>Add what you learned. It will go to Review before it can change current understanding.</p><textarea id="questionAnswer" rows="5" aria-label="Question answer" placeholder="What did you learn?"></textarea><div class="dialog-actions"><button class="btn primary" data-action="submit-question-answer" data-question-id="${q.id}">Submit for review</button><button class="btn secondary" data-action="close-dialog">Cancel</button></div>`); }
+    else if(act==='answer-question'){ const q=state.data.questions.find(x=>x.id===a.dataset.questionId); if(q) showDialog(answerQuestionDialogHtml(q)); }
     else if(act==='submit-question-answer'){
       const text=document.getElementById('questionAnswer')?.value.trim();
       const q=state.data.questions.find(x=>x.id===a.dataset.questionId);
@@ -1056,7 +1082,7 @@
           state.reviewBannerDismissed=false; state.isAnalyzing=false; stopAnalysisClock(); updateNav();
           if(apiReviews.length) showDialog(`<span class="eyebrow">Added</span><h2 id="dialogTitle">Answer sent to Review.</h2><p>The question stays unresolved until you accept reviewed evidence that establishes an answer.</p><div class="dialog-actions"><button class="btn primary" data-action="go-review">Go to Review</button></div>`);
           else showDialog(`<span class="eyebrow">Reviewed</span><h2 id="dialogTitle">The question stays open.</h2><p>The evidence did not produce a State change, so it was not enough to resolve this question.</p>`);
-        }catch(e){ await showAnalysisFailure(e,{draftMessage:'The question stays open.',safeContext:'Your question response'}); }
+        }catch(e){ await showAnalysisFailure(e,{draftMessage:'The question stays open.',safeContext:'Your question response',retry:note=>showDialog(answerQuestionDialogHtml(q,text,note))}); }
       }
     }
     else if(act==='close-result'||act==='new-ask'){const oldAskInput=document.getElementById('askInput');if(oldAskInput)oldAskInput.value='';state.result=null;state.resultQuery='';state.askInputDraft='';state.refinements=[];renderOverview();requestAnimationFrame(()=>document.getElementById('askInput')?.focus());}

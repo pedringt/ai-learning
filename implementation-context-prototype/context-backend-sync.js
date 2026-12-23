@@ -99,6 +99,9 @@
       whyConsequential:r.why_consequential,
       reviewType:r.review_type,
       proposals,
+      // E-04: the server's own check that this proposal no longer fits its item ('stale_state_version' when the item
+      // changed after the proposal was made, 'state_not_active' when it was removed). Null when it still fits.
+      staleReason:r.stale_reason||null,
       affectedStateItems:affected,
       // Structural pointer only -- software never decides that a
       // differently-typed open Review touching the same State item/Question

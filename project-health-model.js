@@ -12,7 +12,13 @@
 
   const PROJECTS=[
     {
-      id:'state',name:'State',evalCheckNames:['quality','walkthrough'],description:'Human-reviewed project truth system with maintained Current State.',repo:'pedringt/ai-learning',branch:'main',stagingBranch:'staging',quality:'state',releasePaths:['implementation-context-prototype','state-project-complete'],releaseIgnore:/project health|dashboard|assertion/i,// What the controlled evals measure (Oct 27 smoke test: #566 changed ask_authority_text.py, which the old three-file
+      id:'state',name:'State',evalCheckNames:['quality','walkthrough'],
+      // PH-01 (Dec 21): eval workflows by file, so every job in them (the matrix's plan, run and aggregate too) is
+      // quality evidence, never a release check. Matched on the workflow that ran, not on a job's name.
+      evalWorkflows:['.github/workflows/question-review-live.yml','.github/workflows/state-eval-matrix.yml'],
+      // PH-02 (Dec 21): this repo deploys two Vercel projects (the portfolio and State). Only this one's statuses and
+      // deployments ("Vercel – state", "Production – state") say anything about State's delivery.
+      vercelProject:'state',description:'Human-reviewed project truth system with maintained Current State.',repo:'pedringt/ai-learning',branch:'main',stagingBranch:'staging',quality:'state',releasePaths:['implementation-context-prototype','state-project-complete'],releaseIgnore:/project health|dashboard|assertion/i,// What the controlled evals measure (Oct 27 smoke test: #566 changed ask_authority_text.py, which the old three-file
       // list missed, and the dashboard called the Oct 26 scores current). These are the modules the eval harness runs,
       // traced from its imports and stopping at infrastructure; test_project_health_eval_paths.py fails if the trace and
       // this list drift apart. Contract paths are the scenarios and graders: a change there means the scores were
@@ -136,6 +142,15 @@
     }
     return first||'Change title unavailable';
   }
+  // PH-07 (Dec 21): the only part of a commit message that leaves the server. The page shows a change's title and links
+  // its pull request, both read from the first line; for a merge commit the title is the first line of the next
+  // paragraph (the pull request's title). The rest of the body is never returned, for any project: Please Rewind's
+  // repo is private, and its commit bodies were in the public API response.
+  function publicCommitMessage(message){
+    const first=(String(message||'').split(/\r?\n/)[0]||'').trim().slice(0,300);
+    const title=commitTitle(message);
+    return /^Merge /i.test(first)&&title!==first&&title!=='Change title unavailable'?first+'\n\n'+title.slice(0,300):first;
+  }
   function repoUrl(repo){return 'https://github.com/'+repo;}
   function githubCommitUrl(repo,sha){return /^[0-9a-f]{7,40}$/i.test(String(sha||''))?repoUrl(repo)+'/commit/'+encodeURIComponent(sha):null;}
   function pullRequestNumber(message){
@@ -152,9 +167,16 @@
   function linkedRow(label,value,url){return htmlRow(label,githubLink(value,url));}
   function githubApi(path){return 'https://api.github.com'+path;}
 
-  function vercelFromStatus(status){
+  // PH-02 (Dec 21): only the project's own Vercel project counts when the repo has more than one (vercelProject), and
+  // a build Vercel skipped ("Canceled by Ignored Build Step", posted as a success) is not a deploy: with nothing else
+  // to go on it is an unknown, never "Vercel deploy healthy".
+  function vercelFromStatus(status,project){
     const statuses=Array.isArray(status?.statuses)?status.statuses:[];
-    const matches=statuses.filter(item=>/vercel/i.test(String(item.context||'')));
+    const own=String(project?.vercelProject||'').toLowerCase();
+    const all=statuses.filter(item=>/vercel/i.test(String(item.context||''))&&(!own||String(item.context).trim().toLowerCase().endsWith(' '+own)));
+    const skipped=all.filter(item=>/ignored build step/i.test(String(item.description||'')));
+    const matches=all.filter(item=>!skipped.includes(item));
+    if(!matches.length&&skipped.length) return {kind:'unknown',skipped:true,label:'Vercel build skipped',contexts:skipped};
     if(!matches.length) return {kind:'unknown',label:'No Vercel status found',contexts:[]};
     if(matches.some(item=>['failure','error'].includes(item.state))) return {kind:'bad',label:'Vercel deploy failed',contexts:matches};
     if(matches.some(item=>item.state==='pending')) return {kind:'warn',label:'Vercel deploy pending',contexts:matches};
@@ -185,26 +207,38 @@
     return 'Cloudflare deploy status unavailable';
   }
 
+  // PH-01 (Dec 21): the check suites on a commit that belong to a project's eval workflows. `workflowRuns` is GitHub's
+  // /actions/runs?head_sha= list: each run names its workflow file (path) and its check suite, and every check run
+  // carries its suite's id. Returns null when the list is missing, so a caller can tell "none" from "could not look".
+  function evalCheckSuiteIds(workflowRuns,project){
+    const paths=Array.isArray(project?.evalWorkflows)?project.evalWorkflows:[];
+    const runs=workflowRuns?.workflow_runs;
+    if(!paths.length||!Array.isArray(runs))return null;
+    return runs.filter(run=>paths.includes(String(run?.path||'').split('@')[0])&&run?.check_suite_id!=null).map(run=>String(run.check_suite_id));
+  }
   // A check counts by its latest run only (a later green re-run clears an earlier failure), and a
-  // project's eval jobs (evalCheckNames) are quality evidence shown elsewhere, never a release check.
-  function currentCheckRuns(checkRuns,evalCheckNames=[]){
+  // project's eval jobs are quality evidence shown elsewhere, never a release check: every job of an eval workflow
+  // (evalSuiteIds, from evalCheckSuiteIds), and the named jobs (evalCheckNames) when the workflow could not be looked up.
+  function currentCheckRuns(checkRuns,evalCheckNames=[],evalSuiteIds=null){
     const latest=new Map();
+    const evalSuites=new Set(Array.isArray(evalSuiteIds)?evalSuiteIds.map(String):[]);
     for(const item of Array.isArray(checkRuns?.check_runs)?checkRuns.check_runs:[]){
       const name=String(item?.name||'');
       if(evalCheckNames.includes(name))continue;
+      if(item?.check_suite?.id!=null&&evalSuites.has(String(item.check_suite.id)))continue;
       const when=Date.parse(item.completed_at||item.started_at||'')||0;
       const seen=latest.get(name);
       if(!seen||when>=seen.when)latest.set(name,{when,item});
     }
     return [...latest.values()].map(entry=>entry.item);
   }
-  function deliveryHealth(branch,status,checkRuns,project){
+  function deliveryHealth(branch,status,checkRuns,project,workflowRuns=null){
     const commit=branch?.commit||{};
-    const failedChecks=currentCheckRuns(checkRuns,project?.evalCheckNames)
+    const failedChecks=currentCheckRuns(checkRuns,project?.evalCheckNames,evalCheckSuiteIds(workflowRuns,project))
       .filter(item=>['failure','timed_out','action_required','startup_failure'].includes(String(item.conclusion||'').toLowerCase()))
       .slice(0,10)
       .map(item=>({name:String(item.name||'Failed check').slice(0,120),conclusion:String(item.conclusion||'').slice(0,40),title:String(item.output?.title||'').slice(0,160),url:/^https:\/\/github\.com\//.test(String(item.html_url||item.details_url||''))?(item.html_url||item.details_url):null}));
-    return {branch:branch?.name||'Unknown',sha:commit.sha||null,vercel:project?.host==='cloudflare'?cloudflareDeployStatus(status):vercelFromStatus(status),failedChecks,updatedAt:commit.commit?.committer?.date||commit.commit?.author?.date||null,message:commit.commit?.message||''};
+    return {branch:branch?.name||'Unknown',sha:commit.sha||null,vercel:project?.host==='cloudflare'?cloudflareDeployStatus(status):vercelFromStatus(status,project),failedChecks,updatedAt:commit.commit?.committer?.date||commit.commit?.author?.date||null,message:publicCommitMessage(commit.commit?.message)};
   }
 
   function normalizeQuality(payload){
@@ -255,7 +289,9 @@
     if(d.vercel.kind==='warn') return {kind:'warn',title:'A deployment is still finishing',detail:'No action is needed unless it stays pending longer than expected.'};
     if(d.vercel.kind==='good') return {kind:'good',title:'Delivery is healthy',detail:'The latest release completed successfully.'};
     if(project?.host==='cloudflare') return {kind:'unknown',deployUnknown:true,title:'Cloudflare deploy status is unknown',detail:'Project Health can see the latest change on main but could not read Cloudflare deploys.'};
-    return {kind:'warn',title:'Deployment status is not connected',detail:'Project Health can see the latest change but cannot confirm its Vercel result.'};
+    // deployUnconfirmed: the deploy result is unknown, which is different from a deploy that is still finishing.
+    if(d.vercel.skipped) return {kind:'warn',deployUnconfirmed:true,title:'Vercel skipped the build for the latest change',detail:'Vercel\u2019s Ignored Build Step cancelled the build, so Project Health does not count it as a deploy and cannot confirm this change is live.'};
+    return {kind:'warn',deployUnconfirmed:true,title:'Deployment status is not connected',detail:'Project Health can see the latest change but cannot confirm its Vercel result.'};
   }
   function deliveryAttentionForData(data){
     const fallback=deliveryAttention(data?.delivery,data?.project);
@@ -375,6 +411,10 @@
   function overallAttention(data){
     const pending=pendingSet(data);
     if(STATUS_SIGNALS.some(label=>pending.has(label))) return {kind:'unknown',title:'Checking project health',detail:'Core signals are still loading.'};
+    // PH-04 (Dec 21): a production outage leads whatever else is open. It was only reached when nothing else was, so
+    // with stale evals State read "Watch" while its backend was down.
+    const infra=infrastructureAttention(data.platform);
+    if(infra?.kind==='bad') return infra;
     const liveIncidents=activityReviewItems(data).filter(item=>!item.resolved);
     if(liveIncidents.length) return {kind:'bad',title:liveIncidents[0].title,detail:liveIncidents[0].impact};
     let quality=productOpenItems(data);
@@ -387,13 +427,15 @@
       if(fallback&&['bad','warn'].includes(fallback.kind)) quality=[fallback];
     }
     if(quality.some(item=>item.kind==='bad')) return quality.find(item=>item.kind==='bad');
-    if(quality.length) return quality[0];
+    // PH-04: a failed release or release check (Needs attention) is not hidden behind a quality item that only reads Watch.
     const delivery=deliveryAttentionForData(data);
     if(delivery.kind==='bad') return delivery;
-    const infra=infrastructureAttention(data.platform);
-    if(infra?.kind==='bad') return infra;
+    if(quality.length) return quality[0];
     const unchecked=uncheckedSignals(data);
     if(unchecked.length) return incompleteAttention(unchecked);
+    // PH-03 (Dec 21): a deploy result Project Health cannot confirm (no Vercel status, or a skipped build) is not
+    // healthy delivery. The card and Overview read Watch, as the Releases tab already did, never "Healthy".
+    if(data?.delivery&&delivery.deployUnconfirmed) return {...delivery,category:'delivery',owner:'Engineering'};
     if(qualityNotMeasured(data)) return {kind:'good',qualityNotMeasured:true,title:hostNotConnected(data)?LIMITED_MONITORING_LABEL:QUALITY_NOT_MEASURED_LABEL,detail:qualityNotMeasuredDetail(data)};
     const unmeasured=unmeasuredQuality(data);
     if(unmeasured.length) return {kind:'good',qualityNotMeasured:true,partialQuality:true,title:PARTLY_MEASURED_LABEL,detail:'No delivery, runtime, or measured-quality problems. '+unmeasuredText(unmeasured)};
@@ -514,8 +556,12 @@
     return items.length===1&&items[0].kind==='good'?[incomplete]:[...items,incomplete];
   }
   function openAttentionItems(data){
+    // PH-04 (Dec 21): every open item is listed, a production outage first. The list used to stop at the first
+    // category that had anything, so an outage or a failed release check was left out behind a quality item.
+    const infra=infrastructureAttention(data.platform);
+    const outage=infra?.kind==='bad'?[{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}]:[];
     const incidents=activityReviewItems(data).filter(item=>!item.resolved).map(item=>({kind:'bad',title:item.title,detail:item.impact,owner:item.owner}));
-    if(incidents.length) return incidents;
+    if(incidents.length) return [...outage,...incidents];
     let open=productOpenItems(data);
     if(!data?.project&&data?.quality){
       const fallback=qualityAttention(data.quality,data);
@@ -525,11 +571,13 @@
       const fallback=externalQualityAttention(data.externalQuality);
       if(fallback&&['bad','warn'].includes(fallback.kind)) open=[fallback];
     }
-    if(open.length) return open;
     const delivery=deliveryAttentionForData(data);
-    if(delivery.kind==='bad') return [{...delivery,category:'delivery',owner:'Engineering',nextAction:'Open the failed deployment/check evidence and identify the first actionable cause.'}];
-    const infra=infrastructureAttention(data.platform);
-    if(infra&&['bad','warn'].includes(infra.kind)) return [{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}];
+    const failedDelivery=delivery.kind==='bad'?[{...delivery,category:'delivery',owner:'Engineering',nextAction:'Open the failed deployment/check evidence and identify the first actionable cause.'}]:[];
+    const items=[...outage,...open.filter(item=>item.kind==='bad'),...failedDelivery,...open.filter(item=>item.kind!=='bad')];
+    if(items.length) return items;
+    // PH-03: listed under "What needs attention", so the Overview never says "Everything looks healthy" beside it.
+    if(data?.delivery&&delivery.deployUnconfirmed) return [{...delivery,category:'delivery',owner:'Engineering'}];
+    if(infra?.kind==='warn') return [{...infra,category:'infrastructure',owner:'Engineering',nextAction:'Verify whether this is a real service problem or a monitoring/coverage gap.'}];
     const pending=pendingSet(data);
     if(pending.size) return [{kind:'unknown',title:'Still checking',detail:'Some connected signals are still loading.'}];
     return [{kind:'good',title:'Nothing needs action right now',detail:'No current incident, product-quality action, delivery failure, or infrastructure issue is open.'}];
@@ -779,6 +827,11 @@
     if(backend) return backend.ok
       ?{kind:'good',label:'Healthy',detail:'Production is responding normally.'}
       :{kind:'bad',label:'Unavailable',detail:'The production backend is not responding successfully.'};
+    // PH-05 (Dec 21): a backend check that failed to load, or has not come back yet, says nothing about production. It
+    // used to fall through to the Vercel deploy status and read "Healthy" beside the Overview's "Couldn't check".
+    const backendFailure=signalRefreshFailure(data,['Production backend']);
+    if(backendFailure) return {kind:'unknown',label:'Couldn\u2019t check',detail:'The production backend check did not load ('+(backendFailure.reason||'request failed')+'), so Project Health cannot confirm the current production runtime.'};
+    if(pendingSet(data).has('Production backend')) return {kind:'unknown',label:'Checking\u2026',detail:'Checking the production backend.'};
     // Dec 9: a Cloudflare project's Worker logs and errors are not read, so a successful deploy never reads as runtime health.
     if(data?.project?.host==='cloudflare'){
       const deploy=cloudflareDeploy(data);
@@ -791,11 +844,18 @@
     return {kind:'unknown',label:'Unknown',detail:'Project Health cannot confirm the current production runtime.'};
   }
   function operationalNextDecision(data){
+    // PH-04: the same order as the status (overallAttention), so the next step is about the item the page leads with.
+    const infra=infrastructureAttention(data?.platform);
+    if(infra?.kind==='bad')return 'Confirm user impact and assign the infrastructure response.';
     const live=activityReviewItems(data).find(item=>!item.resolved);
     if(live?.kind==='runtime')return 'Confirm user impact from the runtime incident and decide whether engineering needs to intervene now.';
-    if(live?.kind==='deployment')return 'Decide whether to retry the failed release or supersede it with the current branch.';
+    const RETRY_RELEASE='Decide whether to retry the failed release or supersede it with the current branch.';
+    if(live?.kind==='deployment')return RETRY_RELEASE;
+    // A failed release outranks a quality item that only reads Watch, and is outranked by one that needs attention.
+    const deliveryFailed=deliveryAttentionForData(data).kind==='bad';
     if(data?.project?.quality==='state'){
       const q=qualityAttention(data.quality,data);
+      if(deliveryFailed&&q.kind!=='bad')return RETRY_RELEASE;
       if(q.unavailable)return 'Restore the missing checks before assessing project health.';
       if(data.quality&&stateEvalResultsStale(data.quality))return 'Rerun the AI evals before changing State behavior or the eval.';
       if(q.kind==='bad')return 'Review the failed high-severity scenarios before changing the prompt, product behavior, or eval.';
@@ -805,15 +865,12 @@
       if(q.kind==='warn'&&q.nextAction)return q.nextAction;
     }else{
       const q=externalQualityAttention(data?.externalQuality);
+      if(deliveryFailed&&q?.kind!=='bad')return RETRY_RELEASE;
       // DEC-025: a warning carries its own next action; the generic lines remain for one that does not.
       if(['bad','warn'].includes(q?.kind)&&q.nextAction)return q.nextAction;
       if(q?.kind==='bad')return 'Review the failing product-quality signal and decide whether the next change should address it.';
       if(q?.kind==='warn')return 'Decide whether the watched quality signal needs action before expanding scope.';
     }
-    const delivery=deliveryAttentionForData(data);
-    if(delivery.kind==='bad')return 'Decide whether to retry the failed release or supersede it with the current branch.';
-    const infra=infrastructureAttention(data?.platform);
-    if(infra?.kind==='bad')return 'Confirm user impact and assign the infrastructure response.';
     // Nov 15 (Paige): open pull requests no longer replace the project's own next decision.
     // Missing data does not support carrying on unchanged (Paige, Nov 3): with no more specific finding, restore the checks.
     if(['Delivery','Quality','Activity','Production backend','Quality behavior'].some(label=>signalRefreshFailure(data,[label])))return 'Restore the missing checks before assessing project health.';
@@ -2452,5 +2509,5 @@
     };
   }
 
-  return {cloudflareDeploy,cloudflareDeployLabel,limitedMonitoringText,evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
+  return {cloudflareDeploy,cloudflareDeployLabel,limitedMonitoringText,evalRecordedText,stateEvalFreshnessUnknown,PROJECTS,paidRunSpendText,investigationSpendText,currentCheckRuns,evalCheckSuiteIds,publicCommitMessage,esc,shortSha,commitTitle,repoUrl,githubCommitUrl,pullRequestNumber,githubPullRequestUrl,githubLink,changeUrl,commitLabel,htmlRow,linkedRow,githubApi,vercelFromStatus,deliveryHealth,normalizeQuality,percent,highSeverityFailureText,modelDisplayName,qualityAttention,deliveryAttention,deliveryAttentionForData,infrastructureAttention,externalQualityAttention,pendingSet,STATUS_SIGNALS,coreStatusKnown,activityStillLoading,productOpenItems,failureReason,uncheckedSignals,incompleteAttention,allAttentionSignals,overallAttention,projectStatus,qualityNotMeasured,unmeasuredQuality,PARTLY_MEASURED_LABEL,LIMITED_MONITORING_LABEL,githubConnected,healthySummary,investigationUsesModel,actionNotes,RUN_COOLDOWN_MINUTES,runCooldown,latestRunStart,runCooldownFor,cooldownStartFromRetryAfter,attentionItems,setupGaps,releaseReadiness,regressionSignal,recurringFailureSignal,operationalSignals,healthConsistencyIssues,releaseRiskChecklist,productionRuntime,operationalNextDecision,failureCheckCount,failureExplanation,failureStory,evalScenario,scenarioTitle,SCENARIO_TITLES,parseReviewObserved,qualityFailureClassSummary,activityTimelineItems,activityDayLabel,activityTimeRange,evalBehaviorBranch,mergePlatform,emptyProjectData,safeExternalQualitySnapshot,serializeProjectData,hydrateProjectData,investigationHistorySummary,INVESTIGATION_OUTCOMES,investigationOutcomeLabel,investigationIsOpen,investigationRecordRow,investigationOutcomeText,makeRunner,STATE_EVAL_CONTRACT_UPDATED_AT,dateMs,fmtDate,scenarioPassRate,cardScore,relativeAge,stateEvalContractStale,stateEvalBehaviorStale,stateEvalResultsStale,stateEvalStaleReason,evalCoverageNote,freshnessMeta,qualitySnapshot,visitBaseline,knownDeliveryKind,healthStateLabel,scoreDeltaPoints,evalChangeDetail,meaningfulChanges,changedSinceVisit,trendText,activityReviewItems,row,metric,durationLabel,costLabel,attentionMarkup,neonConnectionDetail,infraCardLabel,analyticsConnectionValue,analyticsGapDetail,analyticsReceiving,analyticsSignal,analyticsLabel,projectQualityLabel,stageTag,loadingCardMarkup,cardMarkup,evalSuiteLabel,evalScore,evalTrend,STATE_QUALITY_METRICS,metricScore,metricChange,runComparability,gateEligibility,scoringVersionLabel,LEGACY_SCORING_LABEL,SYNTHETIC_EXCERPT_LABEL,failedItemFindings,stateMetricCards,stateEvalCard,stateScenarioCard,scenarioPassLabel,scenarioCounts,scenarioCountDisplay,evalScenarioCountsNote,qualityProvenance,staleFailureContext,qualityResultsAt,refreshStatus,signalRefreshFailure,sectionFreshness,retainedNotice,stateEvalHistory,mockSparkline,mockTrendValues,mockDelta,investigationResultHtml,evalRunComplete,externalQualityRunComplete,evalFailureImpact,previousEvalRun,progressText,quickProjectCheck,qualityInvestigation,projectHandoff};
 });

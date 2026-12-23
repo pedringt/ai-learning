@@ -249,7 +249,10 @@ var POLES=[],WIRES=[];
   g.fillStyle='#fff';g.font='700 26px system-ui,sans-serif';g.textAlign='center';g.fillText('BUS',32,42);
   var sm=new THREE.MeshLambertMaterial({map:new THREE.CanvasTexture(c)});var bsg=box(0.14,0.6,0.6,sm,x+2.2,2.58,z+0.4),bse=new THREE.MeshLambertMaterial({color:0x1f6fb2});bsg.material=[sm,sm,bse,bse,bse,bse]})();
 parkedCar(-37,3.2,0xb8261c,'muscle');parkedCar(24,3.2,0x4f7cac);parkedCar(-8,3.2,0x3f9a8f,'hatch');parkedCar(40,3.2,0xf2efe6,'pickup');parkedCar(-52,3.2,0xe86a5c,'convert');var DRVS=[parkedCar(70,-2.6,0xe0b84a,'sedan',1),parkedCar(-50,-2.6,0xf2efe6,'hatch',1),parkedCar(150,-2.6,0x4f9fb0,'pickup',1)];
-var FESTOON={A:[[-23,-5.85],[-17.5,4.7],[-12,-5.85],[-1,4.7],[13,-5.85],[20.8,4.7],[28,-5.85]],Y:6.3};   // where the festoon strings hang (the Christmas garland follows them)
+// Dec 21 (QA C-03): the third post on the south kerb stood at x=20.8, where it, the street lamp at x=22 and the car parked at x=24
+// left no way along the pavement between them: every walk past the Post Office went by the road or round the back of the buildings.
+// It now stands 0.6 m further west, which leaves a gap she can walk through.
+var FESTOON={A:[[-23,-5.85],[-17.5,4.7],[-12,-5.85],[-1,4.7],[13,-5.85],[20.2,4.7],[28,-5.85]],Y:6.3};   // where the festoon strings hang (the Christmas garland follows them)
 // ---------- more street touches (Paige, Dec 8): festoon lights over Main St, a welcome sign, a postcard rack, coin binoculars ----------
 (function(){
   // festoon lights zigzag across the street between the utility poles on the north side and slim posts on the south kerb

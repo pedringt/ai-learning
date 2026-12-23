@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from database_migration_backed import initialize_db
 from db import DB_ERRORS, connect
 from question_review_service import persist_question_proposal
+from state_confirmations import _as_datetime, designed_confirmation_age_days
 
 # state.md #113: Northstar's own areas -- generalization means Northstar
 # fills the Current State organization with its own data instead of the
@@ -474,29 +476,114 @@ def _seed_accepted_history(connection) -> int:
 
 
 # #678 / DEC-026 (Paige, Nov 15): the demo projects show re-check reminders at 60 days, with a few items
-# deliberately old and the rest recent, relative to when they are seeded, so the demo always shows the feature.
+# deliberately old and the rest recent, so the demo always shows the feature.
+#
+# Dec 21 QA, D-02: those ages used to be stored once, as dates counted back from the moment of seeding. The "recent"
+# items then aged for real, and on a site left alone every one of them crossed 60 days: 2 flagged items became 8 in
+# five weeks, heading for all of them. The ages are now a property of the seed, applied when Current State is read
+# (state_confirmations.annotate_state_items, through the layer added below): an untouched seeded item counts as
+# confirmed that many days before today, whatever today is. Nothing is stored for it (last_confirmed_at stays NULL,
+# which is what "no person has confirmed this" already meant), so there is nothing to refresh: no job, no restart,
+# no write on a read. The moment a person confirms or changes an item it has a real date and ages like any other.
 DEMO_RECHECK_DAYS = 60
 NORTHSTAR_OLD_CONFIRMATIONS = {"k-escalation": 104, "k-vip": 78}
 JUNIPER_OLD_CONFIRMATIONS = {"j-storage": 90}
 
 
-def _seed_recheck(connection, project_id: str, items, old_confirmations: dict[str, int]) -> None:
-    """Turn on reminders for a demo project that has none set, and give its untouched seeded items a confirmation
-    date: the listed ones past 60 days, the rest within the last month. Untouched means never confirmed and still
-    the seed's wording: version 1, or version 2 with the seeded History's accepted wording (HISTORY_SCENARIOS moved
-    those to fixed August dates, which would otherwise all read as old)."""
+def _designed_age_days(index: int, item_id: str, old_confirmations: dict[str, int]) -> int:
+    """How long ago a seeded item counts as last confirmed: the listed ones past 60 days, the rest 3 to 28 days."""
+    return old_confirmations.get(item_id, 3 + (index * 7) % 26)
+
+
+@lru_cache(maxsize=None)
+def _confirmation_plan(project_id: str) -> dict[str, tuple[int, str, str | None]]:
+    """item id -> (designed age in days, the seed's wording, the seeded History's accepted wording if it has one)."""
+    seeded = {
+        "northstar": (ITEMS, NORTHSTAR_OLD_CONFIRMATIONS),
+        "juniper": (JUNIPER_ITEMS, JUNIPER_OLD_CONFIRMATIONS),
+    }.get(project_id)
+    if seeded is None:
+        return {}
+    items, old_confirmations = seeded
+    seeded_history = {state_id: after for _slug, state_id, _before, after, *_rest in HISTORY_SCENARIOS}
+    return {
+        item_id: (_designed_age_days(index, item_id, old_confirmations), statement, seeded_history.get(item_id))
+        for index, (item_id, _topic, statement, _area) in enumerate(items)
+    }
+
+
+def _still_seed_wording(version, statement, seed_statement: str, history_statement: str | None) -> bool:
+    """Version 1 with the seed's wording, or version 2 with the seeded History's accepted wording (HISTORY_SCENARIOS
+    moves those to fixed August dates, which would otherwise all read as old)."""
+    return (version == 1 and statement == seed_statement) or (
+        version == 2 and history_statement is not None and statement == history_statement)
+
+
+def demo_confirmation_age_days(project_id: str | None, item) -> int | None:
+    """The designed age of an untouched seeded demo item, or None for everything else: another project, an item a
+    visitor added, an item with a real confirmation date, or one whose wording is no longer the seed's."""
+    plan = _confirmation_plan(project_id or "")
+    entry = plan.get(item.get("id")) if plan else None
+    if entry is None or item.get("last_confirmed_at"):
+        return None
+    days, seed_statement, history_statement = entry
+    return days if _still_seed_wording(item.get("version"), item.get("statement"), seed_statement, history_statement) else None
+
+
+def _designed_age_layer(inner):
+    def designed_age(project_id, item):
+        days = demo_confirmation_age_days(project_id, item)
+        return days if days is not None else inner(project_id, item)
+    return designed_age
+
+
+designed_confirmation_age_days.add_layer("seed_demo", _designed_age_layer)
+
+
+def _clear_dates_stamped_by_the_old_seed(connection, project_id: str) -> int:
+    """One-time conversion for a database seeded before Dec 21 (production's disk): hand the old seed's stored dates
+    back to the read-time rule above by clearing them.
+
+    The old seed stamped every untouched item in one pass with ``last_confirmed_at = T - designed age``, T being that
+    seeding's own moment, so those rows (and only those) agree to the second on ``last_confirmed_at + designed age``.
+    A date a person set comes from a click at its own moment and cannot agree with them; several items confirmed in
+    one click share a date but have different designed ages, so the rule also asks for two different ages. A row is
+    cleared only as part of at least three that agree, with the seed's wording still in place. Anything else is left
+    exactly as it is.
+    """
+    plan = _confirmation_plan(project_id)
+    groups: dict = {}
+    rows = connection.execute(
+        "SELECT id, version, statement, last_confirmed_at FROM current_state_items "
+        "WHERE project_id=? AND last_confirmed_at IS NOT NULL",
+        (project_id,),
+    ).fetchall()
+    for row in rows:
+        entry = plan.get(row["id"])
+        stamped = _as_datetime(row["last_confirmed_at"])
+        if entry is None or stamped is None or not _still_seed_wording(row["version"], row["statement"], entry[1], entry[2]):
+            continue
+        groups.setdefault(stamped.replace(microsecond=0) + timedelta(days=entry[0]), []).append((row["id"], entry[0]))
+    now = datetime.now(timezone.utc)
+    cleared = 0
+    for seeded_at, members in groups.items():
+        if seeded_at > now or len(members) < 3 or len({age for _id, age in members}) < 2:
+            continue
+        for item_id, _age in members:
+            connection.execute(
+                "UPDATE current_state_items SET last_confirmed_at=NULL WHERE id=? AND project_id=?", (item_id, project_id)
+            )
+            cleared += 1
+    return cleared
+
+
+def _seed_recheck(connection, project_id: str) -> None:
+    """Turn on reminders for a demo project that has none set. The items' confirmation dates are not stored (see the
+    note above DEMO_RECHECK_DAYS); dates an older seed stored are handed back to the read-time rule."""
     if connection.execute("SELECT 1 FROM schema_migrations WHERE version='026_state_confirmations'").fetchone() is None:
         return
     connection.execute("UPDATE projects SET recheck_days=? WHERE id=? AND recheck_days IS NULL", (DEMO_RECHECK_DAYS, project_id))
-    now = datetime.now(timezone.utc)
-    seeded_history = {state_id: after for _slug, state_id, _before, after, *_rest in HISTORY_SCENARIOS}
-    for index, (item_id, _topic, statement, _area) in enumerate(items):
-        stamp = (now - timedelta(days=old_confirmations.get(item_id, 3 + (index * 7) % 26))).strftime("%Y-%m-%d %H:%M:%S")
-        connection.execute(
-            "UPDATE current_state_items SET last_confirmed_at=? WHERE id=? AND project_id=? AND last_confirmed_at IS NULL "
-            "AND ((version=1 AND statement=?) OR (version=2 AND statement=?))",
-            (stamp, item_id, project_id, statement, seeded_history.get(item_id)),
-        )
+    _clear_dates_stamped_by_the_old_seed(connection, project_id)
 
 
 def _bootstrap_project(connection, *, project_id: str, project_name: str, areas, items, questions, reviews, resolved_reviews,
@@ -773,7 +860,7 @@ def _bootstrap_project(connection, *, project_id: str, project_name: str, areas,
                 connection.execute("INSERT OR IGNORE INTO review_state_items(review_id,state_item_id) VALUES ('demo-review-retention','k-data')")
                 connection.execute("INSERT OR IGNORE INTO review_questions(review_id,question_id) VALUES ('demo-review-retention','q-retention')")
         if old_confirmations is not None:
-            _seed_recheck(connection, project_id, items, old_confirmations)
+            _seed_recheck(connection, project_id)
         if manage_transaction:
             connection.execute("COMMIT")
     except Exception:  # broad on purpose: rollback then re-raise

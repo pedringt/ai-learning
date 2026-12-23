@@ -7,6 +7,11 @@ past its re-check interval is only flagged.
 An item's last confirmation is ``last_confirmed_at``, falling back to ``updated_at`` (its last accepted change) for
 items nobody has confirmed since migration 026. Reminders are off unless the project sets ``recheck_days``; while they
 are on, an item's own ``recheck_days`` overrides the project's.
+
+The two seeded demo projects are the one exception to the fallback (Dec 21 QA, D-02): an item there that nobody has
+confirmed or changed counts as confirmed a designed number of days before today, so the demo keeps showing the same
+few items as due for a re-check however long the site is left alone. seed_demo supplies those ages through
+``designed_confirmation_age_days``.
 """
 from __future__ import annotations
 
@@ -14,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
 
 from db import Connection, project_id_of
+from extension_points import ExtensionPoint
 from interpretation_pipeline_integrated import new_id
 
 RECHECK_DAY_CHOICES = (30, 60, 90, 180)
@@ -48,12 +54,39 @@ def project_recheck_days(connection: Connection, project_id: str | None = None) 
     return row["recheck_days"] if row else None
 
 
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _no_designed_age(project_id: str | None, item: dict) -> int | None:
+    return None
+
+
+# Dec 21 QA, D-02: how many days ago an item that nobody has confirmed counts as last confirmed, when its project
+# designs that instead of using the item's own date. No project does by default. The seeded demo projects do:
+# seed_demo adds its layer when it is imported, which every process that seeds or serves the demo does. This module
+# stays free of demo data.
+designed_confirmation_age_days = ExtensionPoint("state_confirmations.designed_confirmation_age_days", _no_designed_age)
+
+
+def _designed_confirmed_at(project_id: str | None, item: dict, now: datetime) -> datetime | None:
+    """A designed age counted back from the start of today (UTC), or None when the item has none. The start of the
+    day, not this instant, so the date is the same for every reader all day: the API, Ask's re-check answers and the
+    Ask cache key all read it from here."""
+    days = designed_confirmation_age_days(project_id, item)
+    if days is None:
+        return None
+    return now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days)
+
+
 def annotate_state_items(connection: Connection, items: list[dict], *, now: datetime | None = None) -> list[dict]:
     """Add each item's last confirmation, its effective interval and whether it needs a re-check."""
-    now = now or datetime.now(timezone.utc)
+    now = now or _utcnow()
     project_days = project_recheck_days(connection)
+    project_id = project_id_of(connection)
     for item in items:
-        confirmed = _as_datetime(item.get("last_confirmed_at")) or _as_datetime(item.get("updated_at"))
+        confirmed = (_as_datetime(item.get("last_confirmed_at")) or _designed_confirmed_at(project_id, item, now)
+                     or _as_datetime(item.get("updated_at")))
         # Off means off (Paige, Nov 15): an item's own interval applies only while its project's reminders are on.
         days = (item.get("recheck_days") or project_days) if project_days else None
         item["last_confirmed_at"] = _iso(confirmed)
