@@ -1056,3 +1056,27 @@ The outdated card explained what happened but left the person with one move, clo
 
 **Revisit when**
 People close outdated Reviews without ever using the note, or ask for the one-step version.
+
+### DEC-045 — The portfolio and State ask search engines not to list them
+
+**Status:** Decided (Paige, Dec 24)
+**Date:** 2026-12-24
+**Related:** `vercel.json`, `implementation-context-prototype/vercel.json`, `robots.txt`, `implementation-context-prototype/state-search-engine-block-tests.js`
+
+**Decision**
+- Every response from the portfolio and State sites carries `X-Robots-Tag: noindex, nofollow`.
+- It is a response header, not a `<meta>` tag, so it also covers the résumé PDF, images and scripts.
+- `robots.txt` keeps allowing every path, and `sitemap.xml` stays. A crawler that is blocked from a page never sees the header, and the address can then stay listed with no description.
+- Nothing a visitor sees changes. Direct links, link previews and analytics work as before.
+- Tastemake carries the same header in its own repository.
+
+**Why**
+The sites are shared by direct link, in applications and on the résumé. They do not need search traffic.
+
+**Rejected / deferred**
+- A `<meta name="robots">` tag on each page. It needs an edit on every page and does not cover files that are not pages.
+- Blocking crawlers in `robots.txt`. It stops crawling, not listing.
+- A password on the site. Vercel's Password Protection is not available on the Hobby plan, and a script-only gate does not hide a site whose source is public.
+
+**Revisit when**
+Search traffic becomes a goal for the portfolio.

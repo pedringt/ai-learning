@@ -2,7 +2,7 @@
 
 This is the canonical current-state handoff for State and the surrounding portfolio. Read this first, then verify the repository and live environments before relying on older notes or conversation memory.
 
-_Last updated: December 23, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
+_Last updated: December 24, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
 
 ## Current state (Dec 23, 2026)
 
@@ -22,16 +22,17 @@ _Last updated: December 23, 2026, Pacific time. One dated current-state section,
   - Dec 13, #774: the town's Christmas decorations (DEC-041).
   - Dec 16, #775 and #776: town fixes.
 - **Tastemake** released its share of the Dec 21 fixes the same day (its PR #388, `main` `882002f`).
-- **Second Dec 23 release: PR #779** (`staging` to `main`; check `git log origin/main` for the merge). Three decisions Paige made on Dec 23 from the QA follow-ups, and her homepage copy:
+- **Second Dec 23 release: PR #779** (`main` `484e2cc`). Three decisions Paige made on Dec 23 from the QA follow-ups, and her homepage copy:
   - A file with more text than Evidence holds is refused (DEC-042).
   - Ask answers "what changed in <a time window>" from History by date, in software, and names waiting Reviews in one line (DEC-043). Questions with a subject still go to the model.
   - An outdated Review points to its source note (DEC-044).
   - Homepage rewrite, new link-preview descriptions for nine pages, regenerated preview cards (the homepage card uses the new headline), and the homepage contact row kept on the right.
 
   No schema change, so no backup. Checks before the merge: `make qa-fast` 1945 passed; a hands-on pass of every changed flow on staging `e9e7861`, including a genuinely outdated Review (add a note that proposes a change to an item an open Review already targets, then accept the older Review); the State AI quality check on staging (run 51457833041): review and Ask suites pass, 0 high-severity, 0 flaked, 113 model calls, about $0.09.
-- **Tastemake, not merged:** branch `docs/setup-favorites-tried` (local, `02564ab`) rewrites the setup-favorites rule in its docs and comments to match the app (Paige, Dec 23). Merging its `main` deploys production and needs her OK.
-- **Follow-up from this release:** #778, keep the demo's dates fresh and clear out visitors' leftovers (Backlog; product questions for Paige inside).
-- **`staging`:** the same content as `main` after PR #779.
+- **Tastemake** then merged its docs rewrite of the setup-favorites rule to match the app (its PR #389, `main` `4bc2b3a`, Dec 23).
+- **Follow-ups from this release:** #778, keep the demo's dates fresh and clear out visitors' leftovers (Backlog; product questions for Paige inside). #780, Ask's time-window check takes some questions that are not the plain "what changed" question (Backlog, P2).
+- **A final QA pass on Dec 23 was paused part-way** at Paige's request: no new P0, P1 or P2 in what it covered, but most browser checks never ran. Partial reports are in `docs/qa/prod-deep-qa-2026-12-23-*.md` (untracked in the main checkout), each ending with its resume list. There is no summary report.
+- **`staging`** is one change ahead of `main` (Dec 24, not promoted): both sites send `X-Robots-Tag: noindex, nofollow` on every path, asking search engines not to list them (DEC-045). Tastemake has the same change on its local branch `chore/search-engine-block`, not merged. Promotion and that merge each need Paige's OK.
 - **Production:** portfolio `https://www.contextswitch.tech/`, State `https://state.contextswitch.tech/`, API `https://state-api-6waw.onrender.com`.
   - **Data:** SQLite on the `state-api` persistent disk (`/var/data/state.db`), not Postgres; backups per `CLAUDE.md`.
   - **Backups on the disk:** `state-pre-qa-dec21.db` (Dec 23; raise deleting it around Jan 6, 2027) plus the older ones listed in `docs/history/PROJECT_STATUS_2026-11-30.md`, which Paige chose to keep.
