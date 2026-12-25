@@ -2,7 +2,7 @@
 
 This is the canonical current-state handoff for State and the surrounding portfolio. Read this first, then verify the repository and live environments before relying on older notes or conversation memory.
 
-_Last updated: December 24, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
+_Last updated: December 25, 2026, Pacific time. One dated current-state section, then durable reference. Earlier handoff sections (Sept 19 to Oct 27) were moved verbatim to `docs/history/PROJECT_STATUS_THROUGH_2026-10-27.md` (#630). When you update this file, replace "Current state" rather than adding a new dated section above it; move what it replaces to `docs/history/` if it is worth keeping._
 
 ## Current state (Dec 23, 2026)
 
@@ -32,7 +32,8 @@ _Last updated: December 24, 2026, Pacific time. One dated current-state section,
 - **Tastemake** then merged its docs rewrite of the setup-favorites rule to match the app (its PR #389, `main` `4bc2b3a`, Dec 23).
 - **Follow-ups from this release:** #778, keep the demo's dates fresh and clear out visitors' leftovers (Backlog; product questions for Paige inside). #780, Ask's time-window check takes some questions that are not the plain "what changed" question (Backlog, P2).
 - **A final QA pass on Dec 23 was paused part-way** at Paige's request: no new P0, P1 or P2 in what it covered, but most browser checks never ran. Partial reports are in `docs/qa/prod-deep-qa-2026-12-23-*.md` (untracked in the main checkout), each ending with its resume list. There is no summary report.
-- **`staging`** is one change ahead of `main` (Dec 24, not promoted): both sites send `X-Robots-Tag: noindex, nofollow` on every path, asking search engines not to list them (DEC-045). Tastemake has the same change on its local branch `chore/search-engine-block`, not merged. Promotion and that merge each need Paige's OK.
+- **Dec 24 release: PR #781** (`main` `c76729d`): the portfolio and State send `X-Robots-Tag: noindex, nofollow` on every path (DEC-045). Tastemake released the same change (its PR #390, `main` `6e4be9e`). Both domains are verified in Google Search Console through TXT records in Vercel DNS, which must stay. Temporary removal requests submitted Dec 25 last about six months.
+- **`staging`** is ahead of `main` (Dec 25, not promoted): the pages and the town no longer show their owner's name, email address or LinkedIn link (DEC-046). The résumé stays linked.
 - **Production:** portfolio `https://www.contextswitch.tech/`, State `https://state.contextswitch.tech/`, API `https://state-api-6waw.onrender.com`.
   - **Data:** SQLite on the `state-api` persistent disk (`/var/data/state.db`), not Postgres; backups per `CLAUDE.md`.
   - **Backups on the disk:** `state-pre-qa-dec21.db` (Dec 23; raise deleting it around Jan 6, 2027) plus the older ones listed in `docs/history/PROJECT_STATUS_2026-11-30.md`, which Paige chose to keep.

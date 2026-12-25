@@ -1080,3 +1080,26 @@ The sites are shared by direct link, in applications and on the résumé. They d
 
 **Revisit when**
 Search traffic becomes a goal for the portfolio.
+
+### DEC-046 — The portfolio's pages do not name their owner
+
+**Status:** Decided (Paige, Dec 25)
+**Date:** 2026-12-25
+**Related:** DEC-045, `site-shell.css`, `town-src/00-core.js`, `implementation-context-prototype/state-portfolio-home-nav-tests.js`
+
+**Decision**
+- The page endings no longer show a name, an email address or a LinkedIn link. They hold the résumé link only.
+- The homepage and town descriptions start without a name. The town's welcome box, Town Hall card and Post Office follow the same rule.
+- The résumé stays linked on every page. It is the one place on the site that names its owner and gives contact details.
+- A first name still appears in a few project write-ups (Project Health's Please Rewind entry, and Tastemake's Example Profile).
+
+**Why**
+The site is shared by direct link with people who already have the résumé.
+
+**Rejected / deferred**
+- A first name, or a first name and initial.
+- An email address at the site's own domain. It needs a forwarding service.
+- Taking the résumé off the site. It would leave no way to make contact from the site.
+
+**Revisit when**
+Visitors who arrive without the résumé need a direct way to make contact.

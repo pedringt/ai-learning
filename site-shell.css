@@ -436,9 +436,8 @@ select:focus-visible,
 @media(prefers-reduced-motion:reduce){.mnav-panel{animation:none}}
 @media print{.mnav{display:none!important}}
 
-/* Compact author and contact details shared by portfolio pages. */
+/* Compact page ending shared by portfolio pages: the résumé link (DEC-046). */
 html body .portfolio-contact { display:flex; flex-wrap:wrap; justify-content:flex-end; text-align:right; align-items:center; gap:8px 24px; margin:32px 0 0; padding:20px 0 0; border-top:1px solid #e5e2e9; color:#635d6a; font-size:13px; line-height:1.6; }
-html body .portfolio-contact .portfolio-contact-name { font-weight:650; }
 html body .portfolio-contact a { color:inherit; font:inherit; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere; }
 html body .portfolio-contact a:hover { color:#171419; }
 html body .portfolio-contact a:focus-visible { outline:2px solid #635d6a; outline-offset:4px; }
@@ -453,11 +452,10 @@ html body .portfolio-contact > * { white-space:nowrap; }
   html body #ai-cs-mock .page-closing { flex-direction:column; align-items:stretch; }
   html body #ai-cs-mock .page-closing .portfolio-contact { align-self:flex-end; }
 }
-/* Phones: the row does not fit, and a right-aligned wrap left the last link alone on its own line. Left-aligned in three tidy lines: name, email, then LinkedIn and resume. */
+/* Phones: left-aligned, like the text above it. */
 @media(max-width:560px) {
   html body .portfolio-contact { gap:4px 20px; justify-content:flex-start; text-align:left; }
   html body #ai-cs-mock .page-closing .portfolio-contact { align-self:stretch; }
-  html body .portfolio-contact .portfolio-contact-name, html body .portfolio-contact a[href^="mailto:"] { flex:0 0 100%; }
 }
 
 /* Classic | Town switch beside the dark mode button; mirrors the switch inside /town.

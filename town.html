@@ -6,11 +6,11 @@
 <title>Context Switch Town</title>
 <link href="favicon.svg" rel="icon"/>
 <meta name="robots" content="noindex">
-<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around." name="description"/>
+<meta content="A portfolio as a small town you can walk around." name="description"/>
 <meta content="website" property="og:type"/>
 <meta content="https://www.contextswitch.tech/town" property="og:url"/>
 <meta content="Context Switch Town" property="og:title"/>
-<meta content="Paige Edrington&#x27;s portfolio as a small town you can walk around." property="og:description"/>
+<meta content="A portfolio as a small town you can walk around." property="og:description"/>
 <meta content="https://www.contextswitch.tech/assets/social/town.jpg?v=1" property="og:image"/>
 <meta content="2400" property="og:image:width"/>
 <meta content="1260" property="og:image:height"/>
@@ -171,7 +171,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card h2{margin:1px 0 4px;font-size:19px}
 #card p{margin:0 0 10px;color:var(--muted);font-size:14px}
 #card .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-#card .note{font-size:13px;color:var(--muted);margin-top:8px}
 @media (max-width:640px){#card{left:12px!important;right:12px;top:auto!important;bottom:140px;width:auto}}
 /* Loading screen, in the same style: the name, a line saying what is happening, and a bar that fills as the town arrives. */
 #boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 120%,#3a2a3c 0%,#161c28 45%,#0c1016 100%);color:#fff;transition:opacity .5s}
@@ -184,7 +183,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #boot a{display:none;margin:22px auto 0;padding:9px 16px;border:2px solid rgba(255,255,255,.88);border-radius:8px;color:#fff;text-decoration:none;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;background:rgba(8,12,18,.55)}
 #boot a:hover,#boot a:focus{background:rgba(255,255,255,.16)}
 @media (prefers-reduced-motion:reduce){#boot em{animation:none;transform:scaleX(.3);transition:none}#boot{transition:none}}
-#card.mini{padding:10px 104px 10px 14px}#card.mini p,#card.mini .acts,#card.mini .note,#card.mini .items{display:none}#card.mini h2{font-size:16px;margin:0}
+#card.mini{padding:10px 104px 10px 14px}#card.mini p,#card.mini .acts,#card.mini .items{display:none}#card.mini h2{font-size:16px;margin:0}
 #card .cbtn{position:absolute;top:7px;width:40px;height:40px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:var(--card);border:1px solid var(--line);color:var(--ink)}
 #card .cx{right:8px}#card .cmore{right:54px}
 #card .items{max-height:min(28vh,230px);overflow-y:auto;margin:4px -6px 0;padding:0 6px;border-top:1px solid var(--line)}
@@ -207,8 +206,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .kind,#itemCard .kind{position:absolute;left:14px;top:-13px;background:#ffb38f;color:#141a22;font-size:11px;font-weight:900;letter-spacing:.18em;padding:4px 10px;border-radius:6px;white-space:nowrap}
 #card h2,#itemCard strong{font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;line-height:1.15;color:#fff;margin:2px 0 6px}
 #card.mini h2{font-size:16px;margin:0}
-#card p,#itemCard p,#card .note{color:#c9d2dc}
-#card .note a{color:#ffb38f}
+#card p,#itemCard p{color:#c9d2dc}
 #card .acts{gap:0;align-items:stretch;border-top:1px solid rgba(255,255,255,.2)}
 #card .pill,#itemCard .pill{display:block;position:relative;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;color:#fff;font:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-align:left;padding:12px 6px 12px 24px;cursor:pointer;transition:color .12s,padding .12s}
 #itemCard .pill{border-top:1px solid rgba(255,255,255,.2);border-bottom:0;padding-bottom:4px}
@@ -309,7 +307,7 @@ addEventListener('pagehide',function(){if(window.__townReady||window.__townLeft)
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
   <div>
     <h1 id="introTitle">Welcome to Context Switch</h1>
-    <p>Hi, I'm Paige. I build and test AI products, with more than eight years in software QA and project management behind me. Wander around to see my work, starting with the buildings with orange tags. If you'd rather just read, the classic site has everything too.</p>
+    <p>I build and test AI products, with more than eight years in software QA and project management behind me. Wander around to see my work, starting with the buildings with orange tags. If you'd rather just read, the classic site has everything too.</p>
     <div class="row">
       <button id="go" class="pill" type="button">Explore the town</button>
       <a class="pill alt" href="/">Classic site</a>

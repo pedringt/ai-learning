@@ -7,8 +7,8 @@ var G='Guide',S1='Product and strategy',S2='Architecture and building',S3='Evals
 // ---------- Places. actions: [label,url]. items: [title,url,kicker,sub] shown on objects in the world ----------
 var places=[
  {id:'hall',name:'Town Hall',kind:'Welcome',x:-24,z:14,w:10,d:8,h:6,color:0xe8d9b5,roof:0x7a4b3a,classic:SITE,
-  blurb:'Paige Edrington: eight-plus years in software QA and project management, now applied-AI product work.',
-  actions:[['About Paige',SITE],['Skills and career','#skills']]},
+  blurb:'Eight-plus years in software QA and project management, now applied-AI product work.',
+  actions:[['About me',SITE],['Skills and career','#skills']]},
  {id:'state',name:'State',kind:'Workshop Row',inside:true,rf:'flat',wall:'siding',x:-28,z:-13,w:8,d:7,h:7.4,color:0x4f7cac,roof:0x2f4a66,classic:SITE+'implementation-context.html',
   blurb:'Prototype that tracks what a project should treat as true now.',
   actions:[['Try the live tool','https://state.contextswitch.tech/'],['Read the case study',SITE+'implementation-context.html'],['Architecture and cost',SITE+'state-architecture-cost.html']]},
@@ -64,8 +64,8 @@ var places=[
    ['Project manager',null,'Plaque 2','Synapse Studios, 2016 to 2022. Several client teams at once.'],
    ['Applied-AI product work',null,'Plaque 3','Independent: State, Tastemake, Project Health']]},
  {id:'post',name:'Post Office',kind:'Contact',inside:true,rf:'flat',x:27,z:14,w:9,d:7,h:5,color:0xd98c5f,roof:0x7a3f25,classic:SITE,
-  blurb:'Get in touch, or take a résumé with you.',note:'paige.edrington@gmail.com',
-  actions:[['Résumé (PDF)',SITE+'resume.pdf'],['LinkedIn','https://www.linkedin.com/in/paige-edrington-38214722']]},
+  blurb:'Take a résumé with you.',
+  actions:[['Résumé (PDF)',SITE+'resume.pdf']]},
  {id:'arcade',name:'Arcade',kind:'Side project',inside:true,rf:'flat',wall:'stucco',x:38,z:-13,w:8,d:7,h:4,color:0x8d7bd6,roof:0x4a3f8a,classic:SITE,
   blurb:'Please Rewind is a daily movie puzzle game set in an independent video store. I designed it and run it, and it\'s live now with a new puzzle every day.',
   actions:[["Play today's puzzle",'https://pleaserewindgame.com/']]},
@@ -117,9 +117,9 @@ function openDirectory(){
     row.appendChild(el('p',p.blurb));row.appendChild(pills(p.actions.map(function(a){return [short(a[0]),a[1]]})));box.appendChild(row)});
   box.appendChild(el('h3','Writing'));
   [['cases','Case studies'],['library','Library: guides and cheat sheets']].forEach(function(f){var d=fold(P(f[0]),f[1]);d.setAttribute('data-place',f[0]);box.appendChild(d)});
-  box.appendChild(el('h3','About Paige'));
+  box.appendChild(el('h3','About me'));
   var post=P('post');
-  box.appendChild(pills([['About',SITE],['Experience',SITE+'#experience']].concat(post.actions.map(function(a){return [a[0].replace(' (PDF)',''),a[1]]})).concat([['Email','mailto:'+post.note]])));
+  box.appendChild(pills([['About',SITE],['Experience',SITE+'#experience']].concat(post.actions.map(function(a){return [a[0].replace(' (PDF)',''),a[1]]}))));
   sheetBody.appendChild(box);
   sheetShow();
 }
@@ -160,7 +160,6 @@ function fillCard(p){
   if(p.actions.length){var d=el('div',null,'acts'),lead=p.id==='hall'&&TOWN3D;
     if(lead){var sw=el('button','See my work','pill');sw.type='button';sw.addEventListener('click',function(){walkToPlace(places.filter(function(q){return q.id==='cases'})[0])});d.appendChild(sw)}   // every visitor starts here (Paige, Dec 8)
     p.actions.forEach(function(a,i){if(lead)i=1;if(a[1]==='#skills'){var b=el('button',a[0],'pill alt');b.type='button';b.addEventListener('click',openSkills);d.appendChild(b)}else d.appendChild(link(arrow(a[0],a[1]),a[1],i?'pill alt':'pill'))});card.appendChild(d)}
-  if(p.note){var nt=el('div',null,'note');nt.appendChild(link(p.note,'mailto:'+p.note));card.appendChild(nt)}
   if(p.items.length){ // the objects are small to tap on a phone, so list them too, grouped by their kicker
     var box=el('div',null,'items'),ul=null,grp=null;
     p.items.forEach(function(it){var g=it[1]?it[2]:null;
@@ -191,8 +190,7 @@ try{var mv=JSON.parse(localStorage.getItem(MKEY)||'null');if(mv&&mv.stops&&mv.ur
 function saveProg(){try{localStorage.setItem(MKEY,JSON.stringify(prog))}catch(e){}}
 var URLMAP={}; // url -> [{id,label}]
 places.forEach(function(p){(p.actions||[]).forEach(function(a){(URLMAP[a[1]]=URLMAP[a[1]]||[]).push({id:p.id,label:a[0]})});
-  (p.items||[]).forEach(function(it){if(it[1])(URLMAP[it[1]]=URLMAP[it[1]]||[]).push({id:p.id,label:'item'})});
-  if(p.note&&/@/.test(p.note))(URLMAP['mailto:'+p.note]=URLMAP['mailto:'+p.note]||[]).push({id:p.id,label:'Email'})});
+  (p.items||[]).forEach(function(it){if(it[1])(URLMAP[it[1]]=URLMAP[it[1]]||[]).push({id:p.id,label:'item'})})});
 function urlsWhere(f){var out=[];Object.keys(URLMAP).forEach(function(u){if(URLMAP[u].some(f))out.push(u)});return out}
 var LIVE=urlsWhere(function(h){return /^(Try the live tool|Open the dashboard)$/.test(h.label)});
 var ACH=[

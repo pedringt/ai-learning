@@ -13,9 +13,8 @@ const html=withoutEditMarkers(fs.readFileSync(path.join(root,'index.html'),'utf8
 const between=(start,end)=>{const i=html.indexOf(start);return i<0?'':html.slice(i,html.indexOf(end,i));};
 
 const hero=between('<div class="rd-hero-copy">','</aside>');
-// Nov 5 (Paige): the name and descriptor line above the headline is removed again; her name stays in the contact footer.
+// Nov 5 (Paige): the name and descriptor line above the headline is removed again.
 check('the hero opens with the headline, with no name or role line above it',/^<div class="rd-hero-copy"><h1/.test(hero)&&!/rd-identity|rd-descriptor/.test(html));
-check('her name is still in the contact footer',/<span class="portfolio-contact-name">Paige Edrington<\/span>/.test(html));
 // Nov 5 (Paige): headline and subheading wording is edited in the portfolio editor (#617), so these
 // checks cover structure, not words. The Nov 4 rule against repeating "eight years" here is dropped.
 // Plain <span>s are the pink words; any number (including none) is fine.
@@ -85,6 +84,16 @@ const missing=contactPages.filter(f=>{const page=fs.readFileSync(path.join(root,
   return !blocks.length||!blocks.every(b=>b.includes('<a href="'+href+'" target="_blank" rel="noopener">Résumé (PDF)</a>'));});
 // 16 since the How State Works page was retired behind a redirect (Nov 3).
 check('every page with a contact footer links the résumé ('+contactPages.length+' pages)',contactPages.length>=16&&!missing.length,missing.join(', '));
+// DEC-046 (Paige, Dec 25): the pages carry no owner's name, email address or LinkedIn link. The résumé link is the only
+// thing in the page ending. The town is part of the site, so it follows the same rule.
+const rows=contactPages.flatMap(f=>fs.readFileSync(path.join(root,f),'utf8').match(/<(nav|footer) class="portfolio-contact"[\s\S]*?<\/(nav|footer)>/g)||[]);
+check('every page ending holds the résumé link and nothing else ('+rows.length+' rows)',
+  rows.length>=18&&rows.every(r=>/^<(nav|footer) class="portfolio-contact" aria-label="Résumé"><a href="\/?resume\.pdf" target="_blank" rel="noopener">Résumé \(PDF\)<\/a><\/\1>$/.test(r)));
+const sitePages=fs.readdirSync(root).filter(f=>f.endsWith('.html')).concat('town-src/00-core.js','assets/town/town.js');
+const personal=sitePages.filter(f=>/mailto:\w|linkedin\.com\/in\//i.test(fs.readFileSync(path.join(root,f),'utf8')));
+check('no page or town file links an email address or a LinkedIn profile',!personal.length,personal.join(', '));
+const named=fs.readdirSync(root).filter(f=>f.endsWith('.html')).filter(f=>/<meta [^>]*\bPaige\b[^>]*>/.test(fs.readFileSync(path.join(root,f),'utf8')));
+check('no page description names the owner',!named.length,named.join(', '));
 const pdf=fs.readFileSync(path.join(root,'resume.pdf'));
 check('resume.pdf is a PDF with two pages',pdf.slice(0,5).toString()==='%PDF-'&&(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)||[]).length===2);
 

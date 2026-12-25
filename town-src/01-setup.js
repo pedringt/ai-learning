@@ -446,7 +446,7 @@ function furnish(p){ // interiors: the building's links live on objects, readabl
     [-1.8,0,1.8].forEach(function(q){var pn=box(1.7,0.62,0.02,PANE,x+q,F+1.87,z-0.3,null,true);pn.renderOrder=2;box(1.7,0.04,0.05,0xc9a24a,x+q,F+1.55,z-0.3)});
     var rx=x-2.8,rz=z+2.1;box(0.12,1,0.12,0x8a8f96,rx,F+0.5,rz);tag(box(1.2,1.5,0.5,0x2f4a66,rx,F+1.7,rz),p,it(0,'In the résumé rack'));
     [1,-1].forEach(function(f){for(var i=0;i<3;i++){box(0.9,0.36,0.03,0xfdf8ea,rx,F+1.25+i*0.45,rz+f*0.27,null,true);box(0.6,0.05,0.02,0x9aa3ab,rx,F+1.3+i*0.45,rz+f*0.29,null,true)}});
-    var bx=x+2.8,bz=z+2.1;tag(box(0.95,1.5,0.85,0x2f5fa8,bx,F+0.75,bz),p,it(1,'In the blue postbox'));var top=cyl(0.475,0.475,0.85,12,0x2f5fa8,bx,F+1.5,bz);top.rotation.x=Math.PI/2;
+    var bx=x+2.8,bz=z+2.1;box(0.95,1.5,0.85,0x2f5fa8,bx,F+0.75,bz);var top=cyl(0.475,0.475,0.85,12,0x2f5fa8,bx,F+1.5,bz);top.rotation.x=Math.PI/2;
     [1,-1].forEach(function(f){box(0.6,0.1,0.02,0x1c1c22,bx,F+1.25,bz+f*0.44,null,true);box(0.5,0.22,0.02,0xffffff,bx,F+0.8,bz+f*0.44,null,true)});
     box(3.4,2.3,0.5,DARKWOOD,x,F+1.9,z-2.6);[1,-1].forEach(function(f){for(var i=0;i<12;i++)box(0.62,0.5,0.02,i%4===1?0xfdf8ea:0xc9a876,x-1.2+(i%4)*0.8,F+1.2+Math.floor(i/4)*0.7,z-2.6+f*0.26,null,true)});
     [[3,-2.4,0.9],[3.1,-1.5,0.7],[2.9,-2.3,0.6]].forEach(function(b,i){box(b[2],b[2]*0.8,b[2],0xc19a6b,x+b[0],F+(i===2?1.05:b[2]*0.4),z+b[1])});
