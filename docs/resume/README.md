@@ -1,6 +1,6 @@
 # Portfolio résumé source
 
-`Paige_Edrington_Portfolio_Resume.docx` is the source for `/resume.pdf` (served from the repo root). This folder is not deployed: `.vercelignore` serves only an allowlist from the root.
+`Portfolio_Resume.docx` is the source for `/resume.pdf` (served from the repo root). This folder is not deployed: `.vercelignore` serves only an allowlist from the root.
 
 ## Regenerate the PDF
 
@@ -8,8 +8,8 @@ LibreOffice must be able to find Inter. In a sandboxed or headless shell it may 
 
 ```bash
 mkdir -p /tmp/lo-resume/user/fonts && cp ~/Library/Fonts/Inter-*.otf /tmp/lo-resume/user/fonts/
-soffice -env:UserInstallation=file:///tmp/lo-resume --headless --convert-to pdf --outdir /tmp docs/resume/Paige_Edrington_Portfolio_Resume.docx
-cp /tmp/Paige_Edrington_Portfolio_Resume.pdf resume.pdf
+soffice -env:UserInstallation=file:///tmp/lo-resume --headless --convert-to pdf --outdir /tmp docs/resume/Portfolio_Resume.docx
+cp /tmp/Portfolio_Resume.pdf resume.pdf
 ```
 
 Then check:
