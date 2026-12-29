@@ -10,7 +10,7 @@ from bl_ext.blender_org.mpfb.services.humanservice import HumanService
 from bl_ext.blender_org.mpfb.services.targetservice import TargetService
 
 U = os.path.expanduser('~/Library/Application Support/Blender/5.3/extensions/.user/blender_org/mpfb/data')
-REPO = '/Users/paigeedrington/code/ai-learning-wt/town'
+REPO = os.path.expanduser('~/code/ai-learning-wt/town')
 OUT = REPO + '/assets/models/people'
 TMP = '/private/tmp/claude-501/s/330469286916/scratchpad/people'
 os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
