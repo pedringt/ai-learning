@@ -1,7 +1,7 @@
 // BUILT FILE: do not edit. Edit town-src/*.js and run `make town-build`. Sources, in order: 00-core.js, 01-setup.js, 02-buildings.js, 03-street.js, 04-nature.js, 04b-xmas.js, 05-people.js, 06-play.js, 07-extras.js
 (function(){
 'use strict';
-var TOWN_BUILD='433b51ebaa7d';
+var TOWN_BUILD='a0c34c667b17';
 // Internal links follow the host the page is served from (staging stays on staging); file:// falls back to production.
 // Touch screens (no hover): instructions say tap, and item buildings list their items in the card.
 var TOUCH=!!(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches);
@@ -11,8 +11,8 @@ var G='Guide',S1='Product and strategy',S2='Architecture and building',S3='Evals
 // ---------- Places. actions: [label,url]. items: [title,url,kicker,sub] shown on objects in the world ----------
 var places=[
  {id:'hall',name:'Town Hall',kind:'Welcome',x:-24,z:14,w:10,d:8,h:6,color:0xe8d9b5,roof:0x7a4b3a,classic:SITE,
-  blurb:'Paige Edrington: eight-plus years in software QA and project management, now applied-AI product work.',
-  actions:[['About Paige',SITE],['Skills and career','#skills']]},
+  blurb:'Eight-plus years in software QA and project management, now applied-AI product work.',
+  actions:[['About me',SITE],['Skills and career','#skills']]},
  {id:'state',name:'State',kind:'Workshop Row',inside:true,rf:'flat',wall:'siding',x:-28,z:-13,w:8,d:7,h:7.4,color:0x4f7cac,roof:0x2f4a66,classic:SITE+'implementation-context.html',
   blurb:'Prototype that tracks what a project should treat as true now.',
   actions:[['Try the live tool','https://state.contextswitch.tech/'],['Read the case study',SITE+'implementation-context.html'],['Architecture and cost',SITE+'state-architecture-cost.html']]},
@@ -68,8 +68,8 @@ var places=[
    ['Project manager',null,'Plaque 2','Synapse Studios, 2016 to 2022. Several client teams at once.'],
    ['Applied-AI product work',null,'Plaque 3','Independent: State, Tastemake, Project Health']]},
  {id:'post',name:'Post Office',kind:'Contact',inside:true,rf:'flat',x:27,z:14,w:9,d:7,h:5,color:0xd98c5f,roof:0x7a3f25,classic:SITE,
-  blurb:'Get in touch, or take a résumé with you.',note:'paige.edrington@gmail.com',
-  actions:[['Résumé (PDF)',SITE+'resume.pdf'],['LinkedIn','https://www.linkedin.com/in/paige-edrington-38214722']]},
+  blurb:'Take a résumé with you.',
+  actions:[['Résumé (PDF)',SITE+'resume.pdf']]},
  {id:'arcade',name:'Arcade',kind:'Side project',inside:true,rf:'flat',wall:'stucco',x:38,z:-13,w:8,d:7,h:4,color:0x8d7bd6,roof:0x4a3f8a,classic:SITE,
   blurb:'Please Rewind is a daily movie puzzle game set in an independent video store. I designed it and run it, and it\'s live now with a new puzzle every day.',
   actions:[["Play today's puzzle",'https://pleaserewindgame.com/']]},
@@ -121,9 +121,9 @@ function openDirectory(){
     row.appendChild(el('p',p.blurb));row.appendChild(pills(p.actions.map(function(a){return [short(a[0]),a[1]]})));box.appendChild(row)});
   box.appendChild(el('h3','Writing'));
   [['cases','Case studies'],['library','Library: guides and cheat sheets']].forEach(function(f){var d=fold(P(f[0]),f[1]);d.setAttribute('data-place',f[0]);box.appendChild(d)});
-  box.appendChild(el('h3','About Paige'));
+  box.appendChild(el('h3','About me'));
   var post=P('post');
-  box.appendChild(pills([['About',SITE],['Experience',SITE+'#experience']].concat(post.actions.map(function(a){return [a[0].replace(' (PDF)',''),a[1]]})).concat([['Email','mailto:'+post.note]])));
+  box.appendChild(pills([['About',SITE],['Experience',SITE+'#experience']].concat(post.actions.map(function(a){return [a[0].replace(' (PDF)',''),a[1]]}))));
   sheetBody.appendChild(box);
   sheetShow();
 }
@@ -164,7 +164,6 @@ function fillCard(p){
   if(p.actions.length){var d=el('div',null,'acts'),lead=p.id==='hall'&&TOWN3D;
     if(lead){var sw=el('button','See my work','pill');sw.type='button';sw.addEventListener('click',function(){walkToPlace(places.filter(function(q){return q.id==='cases'})[0])});d.appendChild(sw)}   // every visitor starts here (Paige, Dec 8)
     p.actions.forEach(function(a,i){if(lead)i=1;if(a[1]==='#skills'){var b=el('button',a[0],'pill alt');b.type='button';b.addEventListener('click',openSkills);d.appendChild(b)}else d.appendChild(link(arrow(a[0],a[1]),a[1],i?'pill alt':'pill'))});card.appendChild(d)}
-  if(p.note){var nt=el('div',null,'note');nt.appendChild(link(p.note,'mailto:'+p.note));card.appendChild(nt)}
   if(p.items.length){ // the objects are small to tap on a phone, so list them too, grouped by their kicker
     var box=el('div',null,'items'),ul=null,grp=null;
     p.items.forEach(function(it){var g=it[1]?it[2]:null;
@@ -195,8 +194,7 @@ try{var mv=JSON.parse(localStorage.getItem(MKEY)||'null');if(mv&&mv.stops&&mv.ur
 function saveProg(){try{localStorage.setItem(MKEY,JSON.stringify(prog))}catch(e){}}
 var URLMAP={}; // url -> [{id,label}]
 places.forEach(function(p){(p.actions||[]).forEach(function(a){(URLMAP[a[1]]=URLMAP[a[1]]||[]).push({id:p.id,label:a[0]})});
-  (p.items||[]).forEach(function(it){if(it[1])(URLMAP[it[1]]=URLMAP[it[1]]||[]).push({id:p.id,label:'item'})});
-  if(p.note&&/@/.test(p.note))(URLMAP['mailto:'+p.note]=URLMAP['mailto:'+p.note]||[]).push({id:p.id,label:'Email'})});
+  (p.items||[]).forEach(function(it){if(it[1])(URLMAP[it[1]]=URLMAP[it[1]]||[]).push({id:p.id,label:'item'})})});
 function urlsWhere(f){var out=[];Object.keys(URLMAP).forEach(function(u){if(URLMAP[u].some(f))out.push(u)});return out}
 var LIVE=urlsWhere(function(h){return /^(Try the live tool|Open the dashboard)$/.test(h.label)});
 var ACH=[
@@ -707,7 +705,7 @@ function furnish(p){ // interiors: the building's links live on objects, readabl
     [-1.8,0,1.8].forEach(function(q){var pn=box(1.7,0.62,0.02,PANE,x+q,F+1.87,z-0.3,null,true);pn.renderOrder=2;box(1.7,0.04,0.05,0xc9a24a,x+q,F+1.55,z-0.3)});
     var rx=x-2.8,rz=z+2.1;box(0.12,1,0.12,0x8a8f96,rx,F+0.5,rz);tag(box(1.2,1.5,0.5,0x2f4a66,rx,F+1.7,rz),p,it(0,'In the résumé rack'));
     [1,-1].forEach(function(f){for(var i=0;i<3;i++){box(0.9,0.36,0.03,0xfdf8ea,rx,F+1.25+i*0.45,rz+f*0.27,null,true);box(0.6,0.05,0.02,0x9aa3ab,rx,F+1.3+i*0.45,rz+f*0.29,null,true)}});
-    var bx=x+2.8,bz=z+2.1;tag(box(0.95,1.5,0.85,0x2f5fa8,bx,F+0.75,bz),p,it(1,'In the blue postbox'));var top=cyl(0.475,0.475,0.85,12,0x2f5fa8,bx,F+1.5,bz);top.rotation.x=Math.PI/2;
+    var bx=x+2.8,bz=z+2.1;box(0.95,1.5,0.85,0x2f5fa8,bx,F+0.75,bz);var top=cyl(0.475,0.475,0.85,12,0x2f5fa8,bx,F+1.5,bz);top.rotation.x=Math.PI/2;
     [1,-1].forEach(function(f){box(0.6,0.1,0.02,0x1c1c22,bx,F+1.25,bz+f*0.44,null,true);box(0.5,0.22,0.02,0xffffff,bx,F+0.8,bz+f*0.44,null,true)});
     box(3.4,2.3,0.5,DARKWOOD,x,F+1.9,z-2.6);[1,-1].forEach(function(f){for(var i=0;i<12;i++)box(0.62,0.5,0.02,i%4===1?0xfdf8ea:0xc9a876,x-1.2+(i%4)*0.8,F+1.2+Math.floor(i/4)*0.7,z-2.6+f*0.26,null,true)});
     [[3,-2.4,0.9],[3.1,-1.5,0.7],[2.9,-2.3,0.6]].forEach(function(b,i){box(b[2],b[2]*0.8,b[2],0xc19a6b,x+b[0],F+(i===2?1.05:b[2]*0.4),z+b[1])});
